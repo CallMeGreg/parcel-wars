@@ -57,6 +57,10 @@ func _ready() -> void:
 		hud.shout("WAVE %d" % battle.wave, battle.plan.name, Color.WHITE, 1.7)
 
 
+func _exit_tree() -> void:
+	battle.boss = null  # the two refer to each other and would never be freed
+
+
 func _music(name_: String) -> void:
 	Sfx.music(name_)
 

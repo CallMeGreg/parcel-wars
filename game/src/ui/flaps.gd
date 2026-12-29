@@ -15,6 +15,19 @@ func _init() -> void:
 	visible = false
 
 
+## The game begins as a closed box, which is also what the phone shows while it loads. Opens once there is something to see.
+func begin() -> void:
+	shut = 1.0
+	for i in 3:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var t := create_tween()
+	t.tween_interval(0.25)
+	t.tween_callback(func() -> void: App.play("tape"))
+	t.tween_property(self, "shut", 0.0, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	await t.finished
+
+
 ## Closes, calls `middle` while nobody can see, opens.
 func cover(middle: Callable) -> void:
 	var t := create_tween()

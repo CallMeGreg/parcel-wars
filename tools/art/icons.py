@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Turns the two rendered pictures (game/tests/look.gd, --what=icon) into the icon files the exports need.
+"""Turns rendered pictures (game/tests/look.gd) into the icon files and the launch picture that the exports need.
 
-    tools/art/icons.py            renders both and writes game/assets/icons/
+    tools/art/icons.py            renders everything and writes game/assets/icons/
 
-iOS wants a full square without transparency and rounds it itself. macOS wants the rounded shape with its margin and shadow drawn in.
+iOS wants a full square without transparency and rounds it itself. macOS wants the rounded shape with its margin and shadow drawn in. The
+launch picture is the closed box the game begins with.
 """
 import os, pathlib, subprocess, tempfile
 from PIL import Image, ImageDraw, ImageFilter
@@ -13,11 +14,11 @@ GODOT = os.environ.get("GODOT") or str(pathlib.Path.home() / "Library/Caches/tot
 OUT = ROOT / "game/assets/icons"
 
 
-def render(variant, folder):
-    path = pathlib.Path(folder) / f"{variant}.png"
-    subprocess.run([GODOT, "--path", str(ROOT / "game"), "--resolution", "320x200", "res://tests/look.tscn", "--", "--what=icon", f"--icon={variant}",
-                    "--size=2048x2048", "--frames=6", f"--out={path}"], check=True, capture_output=True, timeout=90)
-    return Image.open(path).convert("RGB").resize((1024, 1024), Image.LANCZOS)
+def render(folder, size, *options):
+    path = pathlib.Path(folder) / "picture.png"
+    subprocess.run([GODOT, "--path", str(ROOT / "game"), "--resolution", "320x200", "res://tests/look.tscn", "--", *options, f"--size={size}",
+                    "--frames=10", f"--out={path}"], check=True, capture_output=True, timeout=90)
+    return Image.open(path).convert("RGB")
 
 
 def mac(square):
@@ -41,10 +42,14 @@ if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
         for variant, name in (("prod", "icon"), ("test", "icon_test")):
-            square = render(variant, folder)
+            square = render(folder, "2048x2048", "--what=icon", f"--icon={variant}").resize((1024, 1024), Image.LANCZOS)
             square.save(OUT / f"{name}_1024.png", optimize=True)
             mac(square).save(OUT / f"{name}_macos_1024.png", optimize=True)
             if variant == "prod":
                 square.resize((256, 256), Image.LANCZOS).save(OUT / "app.png", optimize=True)
                 mac(square).save(OUT / "icon.ico", sizes=[(n, n) for n in (256, 128, 64, 48, 32, 16)])
+        # Few colours are enough for cardboard, and keep the app small.
+        lid = render(folder, "1170x2532", "--what=screen", "--screen=lid")
+        lid.quantize(96, dither=Image.Dither.FLOYDSTEINBERG).convert("RGB").save(OUT / "icon_launch@3x.png", optimize=True)
+        lid.resize((780, 1688), Image.LANCZOS).quantize(96, dither=Image.Dither.FLOYDSTEINBERG).convert("RGB").save(OUT / "icon_launch@2x.png", optimize=True)
     print(*sorted(p.name for p in OUT.iterdir() if p.suffix in (".png", ".ico")))

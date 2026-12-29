@@ -140,7 +140,7 @@ func _convoy(dt: float) -> void:
 		n.rotation = Vector3(0, sin(_t * 1.3 + p.lane) * 0.05, sin(_t * 17.0 + p.lane) * 0.012)
 		_glow(n.get_children(), clampf(p.flash * 8.0, 0.0, 0.6))
 		view.shadow(p.x + 0.35, -p.d - 0.3, 3.6, 5.2, true)
-		view.digits.write(str(ceili(p.hp)), Vector3(p.x, 3.9, -p.d + 1.0), 0.66, Color.WHITE, view.stage.camera.basis)
+		view.digits.write(str(ceili(p.hp)), Vector3(p.x, 0.75, -p.d + 2.3), 0.66, Color.WHITE, view.stage.camera.basis)
 		if p.id == "tow" and boss.parts.size() > 1 and randf() < 0.12:
 			for q in boss.parts:
 				if q != p and q.hp < q.max_hp:

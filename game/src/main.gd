@@ -11,6 +11,8 @@ var flaps := Flaps.new()
 var screen: Control
 var sheet: Control
 var _busy := false
+var _frame := 1.0 / 60.0  ## how long frames take lately
+var _patience := 6.0
 
 
 func _ready() -> void:
@@ -29,6 +31,24 @@ func _ready() -> void:
 	App.settings_changed.connect(_apply)
 	_show(TitleScreen.new(self))
 	add_child(Warm.new(stage))
+	if get_viewport() == get_window():  # tools show single screens and don't want to wait
+		_busy = true
+		await flaps.begin()
+		_busy = false
+
+
+## On a phone that can't keep up, the road gets a softer picture rather than a stuttering one. Everything flat stays sharp.
+func _process(dt: float) -> void:
+	_frame = lerpf(_frame, minf(dt, 0.1), 0.03)
+	_patience -= dt
+	if _patience > 0.0 or _frame < 1.0 / 50.0 or Engine.is_editor_hint():
+		return
+	_patience = 3.0
+	var v := get_viewport()
+	if v.msaa_3d > Viewport.MSAA_2X:
+		v.msaa_3d = Viewport.MSAA_2X
+	elif v.scaling_3d_scale > 0.55:
+		v.scaling_3d_scale -= 0.15
 
 
 func _apply() -> void:

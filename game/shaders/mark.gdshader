@@ -27,10 +27,13 @@ void fragment() {
 		float edge = smoothstep(0.80, 0.84, r) * (1.0 - smoothstep(0.95, 0.99, r));
 		a = max(inner * 0.42, edge * 0.95) * (1.0 - smoothstep(0.97, 1.0, r));
 	} else if (kind == 1) {
+		// Red and yellow between two solid lines, so that it shows on dark asphalt and on white paper alike. The beat comes from t, not
+		// from the clock: it gets faster towards the end, and it never flickers.
 		float s = step(0.5, fract((v_world.x * 0.5 + v_world.z * 0.5) * 0.8 + TIME * 1.4));
-		float side = smoothstep(1.0, 0.93, abs(v_at.x));
-		a = side * (0.25 + 0.42 * s) * (0.55 + 0.45 * sin(TIME * 18.0 * (0.5 + t))) * smoothstep(0.0, 0.12, t);
-		c = mix(paint.rgb, vec3(1.0, 0.78, 0.10), s);
+		float side = 1.0 - smoothstep(0.97, 1.0, abs(v_at.x));
+		float edge = smoothstep(0.90, 0.92, abs(v_at.x));
+		a = side * mix(mix(0.46, 0.66, s), 0.96, edge) * (0.86 + 0.14 * sin(t * t * 24.0)) * smoothstep(0.0, 0.12, t);
+		c = mix(mix(paint.rgb, vec3(1.0, 0.78, 0.10), s), paint.rgb, edge);
 	} else if (kind == 2) {
 		float side = 1.0 - abs(v_at.x);
 		a = smoothstep(0.0, 0.5, side) * mix(0.45, 1.0, t);

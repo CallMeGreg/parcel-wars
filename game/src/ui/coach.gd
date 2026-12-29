@@ -128,7 +128,7 @@ func tick(dt: float) -> void:
 		if _walked > 2.6:
 			_walk_hint = false
 			App.profile.seen["walk"] = true
-		screen.hud.show_hints()
+		screen.hud.show_hints(not blocking())
 	if blocking():
 		_layout()
 	queue_redraw()

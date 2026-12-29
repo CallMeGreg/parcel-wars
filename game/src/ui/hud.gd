@@ -119,8 +119,8 @@ func hurt() -> void:
 	_hurt = minf(_hurt + 0.34, 1.0)
 
 
-func show_hints() -> void:
-	_hint = 3.0
+func show_hints(on := true) -> void:
+	_hint = 3.0 if on else 0.0
 
 
 func chaos_center() -> Vector2:
@@ -330,8 +330,8 @@ func _draw_tile(s: Slot, c: Rect2, gone: bool) -> void:
 
 func _draw_boss() -> void:
 	var y := belts_bottom() + 8.0
-	var r := Rect2(24, y + 18, size.x - 48, 20)
-	Kit.write(self, battle.plan.name.to_upper(), Kit.STENCIL, 19.0 / Kit.text_scale, Vector2(size.x * 0.5, y + 7), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 3.0)
+	var r := Rect2(24, y + 19, size.x - 48, 20)
+	Kit.write(self, battle.plan.name.to_upper(), Kit.STENCIL, 21.0 / Kit.text_scale, Vector2(size.x * 0.5, y + 5), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 7.0)
 	Kit.plate(self, r, Paint.INK, 10)
 	var inner := r.grow(-3)
 	Kit.plate(self, inner, Color("5a2430"), 7)

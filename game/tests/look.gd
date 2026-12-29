@@ -19,6 +19,10 @@ func _ready() -> void:
 	view.handle_input_locally = false
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(view)
+	if a.what == "perf":
+		await _perf(view)
+		get_tree().quit()
+		return
 	if a.what == "reel":
 		await _reel(view)
 		get_tree().quit()
@@ -110,6 +114,44 @@ func _reel(view: SubViewport) -> void:
 			i += 1
 	print("people ", b.people(), " signed ", b.signed, " delivered ", b.delivered, " done ", b.done, " won ", b.won, " time ", snappedf(b.time, 0.1))
 	sheet.save_png(a.out)
+
+
+## How long a wave's frames take, split into the battle and the view with everything around it. Options as for the reel.
+func _perf(view: SubViewport) -> void:
+	a.screen = "wave"
+	view.size = Vector2i(1170, 2532)
+	_screen(view)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var w := (view.get_child(0) as Main).screen as WaveScreen
+	var b := w.battle
+	w.autoplay = null
+	w.held = true  # driven from here
+	var bot := Bot.new("both", 0.85, 3)
+	var logic := []
+	var pictures := []
+	var most := 0
+	while not b.done and b.time < 60.0:
+		b.move = bot.walk(b, 1.0 / 60.0)
+		var t1 := Time.get_ticks_usec()
+		b.step(1.0 / 60.0)
+		var t2 := Time.get_ticks_usec()
+		w.held = false
+		w._process(1.0 / 60.0)
+		w.held = true
+		var t3 := Time.get_ticks_usec()
+		logic.append(t2 - t1)
+		pictures.append(t3 - t2)
+		most = maxi(most, b.fn)
+		if b.sn < 20:
+			b._join(20)
+		if int(b.time * 60.0) % 10 == 0:
+			await get_tree().process_frame
+	for pair: Array in [["battle", logic], ["view", pictures]]:
+		var v: Array = pair[1]
+		v.sort()
+		print("%-7s half %5.2f ms   95%% %5.2f ms   99%% %5.2f ms   worst %5.2f ms" % [pair[0], v[v.size() / 2] / 1000.0, v[v.size() * 95 / 100] / 1000.0, v[v.size() * 99 / 100] / 1000.0, v[-1] / 1000.0])
+	print("most foes at once ", most, ", ", b.time, " s")
 
 
 func _parcels(text: String) -> Array:
@@ -300,6 +342,7 @@ func _screen(view: SubViewport) -> void:
 	await get_tree().process_frame
 	match what:
 		"title": pass
+		"lid": main.flaps.shut = float(a.get("shut", "1"))
 		"depot", "receipt": main._show(DepotScreen.new(main))
 		"tour":
 			p.seen = {}
