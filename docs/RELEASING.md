@@ -33,8 +33,9 @@ picture can take minutes and it never runs smoothly. Judge speed on a device.
 1. Sign in at appstoreconnect.apple.com and accept any pending agreement. Uploads fail while one is open.
 2. Run `tools/build/ios.sh test upload` (or `prod`). The first time it signs the app, which registers its bundle id, and then says
    that App Store Connect has no such app yet.
-3. Apps > + > New App: iOS, the bundle id from the list, any SKU. Names must be unique across the whole App Store, so the test app may
-   need something like "Chaos Test by CallMeGreg"; the name under the icon stays the same.
+3. Apps > + > New App: iOS, the bundle id from the list, any SKU. Names must be unique across the whole App Store and have at most 30
+   characters. There already is a game called "Total Chaos", so ours needs a longer name there, for example "Total Chaos: Pick Your Lane".
+   The name under the icon stays the same.
 4. Run the upload again. TestFlight > Internal Testing > + : add yourself. New builds then arrive on your phone without a review.
    Testers outside your team need an external group, whose first build Apple reviews.
 
@@ -42,6 +43,9 @@ For the real release of Total Chaos, App Store Connect also wants: App Privacy (
 age rating questionnaire (cartoon violence), screenshots for a 6.9" iPhone and a 13" iPad, a support page and a privacy policy URL. The
 game has no credits page: its font and engine licences are in `game/credits.txt`, which ships inside the app, and belong on the support
 page too. Never submit Chaos Test for review.
+
+**The name.** Besides that iOS game, "Total Chaos" is a survival horror game by Trigger Happy Interactive and Apogee (PC, PlayStation 5
+and Xbox in November 2025, Switch 2 in April 2026). Decide whether to keep the name before the store page, not after.
 
 ## Releasing a version
 
