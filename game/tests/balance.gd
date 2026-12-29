@@ -26,7 +26,7 @@ func _init() -> void:
 			var before := run.people
 			var b := bot.fight(run)
 			var strength := b.power * b.fire_rate * (1.0 + b.luck * 2.0)
-			rows.append([w, before, b.people(), b.kills, b.lost, snappedf(b.time, 0.1), run.coins, b.signed.size(), b.delivered.size(), b.denied.size(), snappedf(strength, 0.01)])
+			rows.append([w, before, b.people(), b.kills, b.lost, snappedf(b.time, 0.1), run.coins, b.signed.size(), b.delivered.size(), b.denied.size(), snappedf(strength, 0.01), Bot._harm(run.theirs)])
 		print("RUN ", JSON.stringify({seed = s, won = run.phase == "won", wave = run.wave if run.phase != "won" else 21, rows = rows,
 			belt = run.belt.map(func(p: Dictionary) -> String: return "%s%d" % [p.id, p.lv]),
 			theirs = run.theirs.map(func(p: Dictionary) -> String: return "%s%d" % [p.id, p.lv])}))
