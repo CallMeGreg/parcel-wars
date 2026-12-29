@@ -163,6 +163,7 @@ var bkind := PackedInt32Array()  ## 0 plain, 1 lucky, 2 rocket
 var bpierce := PackedInt32Array()
 var bbounce := PackedInt32Array()
 var blast := PackedInt32Array()
+var bdrawn := PackedInt32Array()  ## 1 for a shot their Magnet has got hold of
 
 var props: Array[Prop] = []
 var coins: Array = []  ## [x, d, vx, vd, value, age]
@@ -260,7 +261,7 @@ func _init(setup: Dictionary) -> void:
 		a.resize(MAX_FOES)
 	for a: PackedFloat32Array in [bx, bd, bvx, bdmg, bleft]:
 		a.resize(MAX_SHOTS)
-	for a: PackedInt32Array in [bkind, bpierce, bbounce, blast]:
+	for a: PackedInt32Array in [bkind, bpierce, bbounce, blast, bdrawn]:
 		a.resize(MAX_SHOTS)
 	for a: PackedFloat32Array in [sx, sd, scool, sborn, sfire]:
 		a.resize(MAX_PEOPLE)
@@ -445,7 +446,7 @@ func tune() -> void:
 	rocket_every = int(mine("fireworks"))
 	ignite = mine("sauce") / 100.0
 	chill = mine("ice") / 100.0
-	shoving = 1.0 + mine("gloves") / 100.0
+	shoving = maxf(mine("gloves"), 1.0)
 	reach = 27.0 * (1.0 + stamp("long_reach") / 100.0)
 	gate_bonus = mine("flyers") / 100.0
 	gate_plus = -1 if chaos_level >= 5 else 0
@@ -891,6 +892,7 @@ func _fire(dt: float) -> void:
 		bpierce[b] = pierce
 		bbounce[b] = bounce
 		blast[b] = 0
+		bdrawn[b] = 1 if h_pull > 0.0 and rng.randf() < h_pull else 0
 		spin += 1
 		if rocket_every > 0 and spin % rocket_every == 0:
 			bkind[b] = 2
@@ -925,7 +927,7 @@ func _shots(dt: float) -> void:
 	while b >= 0:
 		var x := bx[b]
 		var d := bd[b]
-		if h_pull > 0.0 and (b + _tick) % 3 == 0:
+		if bdrawn[b] == 1 and (b + _tick) % 3 == 0:
 			bvx[b] = _pull(x, d, bvx[b])
 		x += bvx[b] * dt
 		var nd := d + move_d
@@ -973,6 +975,7 @@ func _shots(dt: float) -> void:
 				bpierce[b] = bpierce[bn]
 				bbounce[b] = bbounce[bn]
 				blast[b] = blast[bn]
+				bdrawn[b] = bdrawn[bn]
 		b -= 1
 
 
@@ -989,7 +992,7 @@ func _pull(x: float, d: float, vx: float) -> float:
 				best = fx[j] - x
 	if best > 8.0:
 		return vx * 0.9
-	return clampf(vx + signf(best) * 9.0 * h_pull, -13.0 * h_pull - 1.0, 13.0 * h_pull + 1.0)
+	return clampf(vx + signf(best) * 2.4, -4.5, 4.5)
 
 
 ## Shot b meets foe j. True if the shot is used up.
@@ -1560,7 +1563,7 @@ func _touch(i: int, k: int) -> void:
 	_take(k, "touch")
 	if them.has("gloves") and shove_t <= 0.0 and sn > 0:
 		shove_t = 0.16
-		squad_v = (1.0 if fx[i] < squad_x else -1.0) * yours("gloves") * 0.14
+		squad_v = (1.0 if fx[i] < squad_x else -1.0) * yours("gloves") / 100.0 * 3.0 / 0.16
 		say([Ev.SHOVE, squad_x])
 	ftouch[i] -= 1
 	# A wounded brute has less left to hit with.

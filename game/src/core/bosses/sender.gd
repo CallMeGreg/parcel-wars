@@ -92,7 +92,7 @@ func step(dt: float) -> void:
 		return
 	act_t += dt
 	age_warnings(dt)
-	var fast := battle.h_rate * (1.0 + 0.22 * (phase - 1)) * (0.85 if battle.them.has("bricks") else 1.0)
+	var fast := haste() * (1.0 + 0.22 * (phase - 1)) * (0.85 if battle.them.has("bricks") else 1.0)
 	match act:
 		"enter":
 			d = move_toward(d, STAY, 9.0 * dt)

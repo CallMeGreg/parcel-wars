@@ -81,6 +81,11 @@ func part(name: String, px: float, pd: float, hw: float, hd: float, health_: flo
 	return p
 
 
+## Bosses lose patience: a fight that drags on gets faster and faster.
+func haste() -> float:
+	return battle.h_rate * (1.0 + maxf(battle.time - 70.0, 0.0) / 60.0)
+
+
 func go(name: String) -> void:
 	act = name
 	act_t = 0.0

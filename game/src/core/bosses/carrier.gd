@@ -23,7 +23,7 @@ func step(dt: float) -> void:
 		return
 	act_t += dt
 	age_warnings(dt)
-	var fast := battle.h_rate * (1.35 if hp < max_hp * 0.4 else 1.0)
+	var fast := haste() * (1.35 if hp < max_hp * 0.4 else 1.0)
 	drift += dt * 0.55 * battle.h_speed
 	match act:
 		"enter":

@@ -3,7 +3,7 @@ class_name Content
 ## its label says.
 ##
 ## A parcel has one `rule`, true for whoever holds it, and a number for each side that grows with every copy stacked on the same place
-## of a belt. "{n}" in a text is that number. Where the code says `lv`, it means how many copies there are.
+## of a belt. "{n}" in a text is that number, and "{one|many}" follows it. Where the code says `lv`, it means how many copies there are.
 
 const WAVES := 20
 const MOST := 5  ## copies on one place
@@ -37,7 +37,7 @@ const PARCELS := {
 		you = [25, 37, 48, 58, 68], you_text = "{n}% of your fallen take a crowd with them.",
 		them = [20, 42, 65, 85, 100], them_text = "{n}% of them blow up and hurt whoever is near."},
 	party = {name = "Party Hats", rule = "Drops coins when they fall.", price = 5, tier = 0, lean = "leave",
-		you = [1, 2, 3, 4, 5], you_text = "Everyone you lose leaves {n} coins.",
+		you = [1, 2, 3, 4, 5], you_text = "Everyone you lose leaves {n} {coin|coins}.",
 		them = [8, 13, 18, 23, 28], them_text = "{n}% of them drop a coin."},
 	empty = {name = "Empty Box", rule = "Nothing inside. Takes up a place.", price = 2, tier = 0, lean = "leave",
 		you = [0, 0, 0, 0, 0], you_text = "It really is empty.",
@@ -47,13 +47,13 @@ const PARCELS := {
 		them = [20, 46, 72, 92, 100], them_text = "{n}% of their hits set someone else on fire too."},
 	fireworks = {name = "Fireworks", rule = "Every now and then, a rocket.", price = 10, tier = 0, lean = "take",
 		you = [14, 10, 8, 6, 5], you_text = "Every {n}th shot is a rocket.",
-		them = [1, 2, 4, 6, 8], them_text = "{n} more pitchers a wave, and they throw rockets."},
+		them = [1, 2, 4, 6, 8], them_text = "{n} more {pitcher|pitchers} a wave, with rockets."},
 	bandage = {name = "Bandages", rule = "Some get back up.", price = 9, tier = 0, lean = "both",
 		you = [15, 25, 34, 43, 52], you_text = "{n}% of your fallen get back up.",
 		them = [16, 38, 60, 80, 98], them_text = "{n}% of their fallen get back up."},
 	gloves = {name = "Boxing Gloves", rule = "Hits push back.", price = 8, tier = 0, lean = "take",
-		you = [250, 420, 580, 740, 900], you_text = "Your shots push them back. They have to walk it again.",
-		them = [50, 80, 110, 140, 170], them_text = "Their hits knock your whole squad sideways."},
+		you = [3.5, 5, 7, 8.5, 10], you_text = "Your shots push them back {n} times as far.",
+		them = [40, 60, 80, 105, 125], them_text = "Their hits knock your whole squad sideways, {n}% of a lane."},
 	ice = {name = "Ice Pops", rule = "Hits slow you down.", price = 9, tier = 0, lean = "take",
 		you = [15, 23, 31, 38, 45], you_text = "Your shots slow them by {n}%.",
 		them = [15, 32, 48, 60, 70], them_text = "Their hits slow you by {n}% for a while."},
@@ -66,14 +66,14 @@ const PARCELS := {
 		them = [15, 40, 65, 88, 100], them_text = "{n}% of their hits take one more."},
 	marksman = {name = "Marksman", rule = "A sharpshooter, by mail.", price = 12, tier = 1, lean = "take",
 		you = [2.2, 1.8, 1.4, 1.1, 0.9], you_text = "One shot through a whole lane, every {n} seconds.",
-		them = [1, 2, 4, 6, 8], them_text = "{n} of them aim along a line. Don't stand on it."},
+		them = [1, 2, 4, 6, 8], them_text = "{n} of them {aims|aim} along a line. Don't stand on it."},
 
 	magnet = {name = "Magnet", rule = "Everything flies towards them.", price = 6, tier = 2, lean = "leave",
 		you = [100, 100, 100, 100, 100], you_text = "Coins come to you. So do their throws.",
-		them = [15, 21, 27, 33, 39], them_text = "Your shots curve into them."},
+		them = [35, 50, 65, 80, 95], them_text = "{n}% of your shots curve into them."},
 	muscle = {name = "Muscle", rule = "A very big guy, by mail.", price = 12, tier = 2, lean = "take",
 		you = [8, 14, 20, 26, 32], you_text = "Walks in front and takes {n} hits a wave.",
-		them = [1, 2, 4, 6, 8], them_text = "{n} more brutes a wave."},
+		them = [1, 2, 4, 6, 8], them_text = "{n} more {brute|brutes} a wave."},
 	clover = {name = "Clover", rule = "Gets lucky.", price = 10, tier = 2, lean = "both",
 		you = [12, 21, 30, 38, 46], you_text = "{n}% of your shots hit three times as hard.",
 		them = [8, 20, 32, 43, 52], them_text = "{n}% of your shots miss them."},
@@ -83,10 +83,10 @@ const PARCELS := {
 		them = [40, 70, 102, 132, 162], them_text = "Half as many. Each takes {n}% more to drop, and takes two of yours."},
 	offers = {name = "Better Offer", rule = "Some of the fallen change sides.", price = 11, tier = 3, lean = "both",
 		you = [4, 7, 10, 13, 16], you_text = "{n}% of those you drop join you.",
-		them = [1, 2, 3, 5, 6], them_text = "For everyone you lose, {n} more of them turn up."},
+		them = [1, 2, 3, 5, 6], them_text = "For everyone you lose, {n} more of them {turns|turn} up."},
 	rubber = {name = "Bouncy Balls", rule = "Everything bounces.", price = 10, tier = 3, lean = "take",
 		you = [1, 2, 3, 4, 5], you_text = "Your shots bounce to {n} more.",
-		them = [1, 1, 2, 2, 3], them_text = "Their throws bounce and land again."},
+		them = [1, 2, 3, 4, 5], them_text = "Their throws bounce and land {n} more {time|times}."},
 
 	chopper = {name = "Toy Helicopter", rule = "Shoots whatever is closest.", price = 13, tier = 4, lean = "take",
 		you = [4, 7, 10, 13, 16], you_text = "Fires {n} shots a second at the nearest of them.",
@@ -198,17 +198,17 @@ const STAMPS := {
 	quick_hands = {name = "Quick Hands", you = [7, 12, 17], text = "Shoot {n}% faster.", them_text = "They throw 15% faster."},
 	welcome = {name = "Warm Welcome", you = [50, 100, 150], text = "The first gate of every wave brings {n}% more.", them_text = "Their first gate of every wave counts double."},
 	opener = {name = "Letter Opener", you = [18, 30, 42], text = "Parcels are {n}% easier to open.", them_text = "Parcels are 10% harder to open."},
-	skeet = {name = "Clay Pigeon", you = [1, 2, 3], text = "Couriers fall twice as fast and drop {n} coins.", them_text = "Couriers fly 15% faster."},
-	regular = {name = "Regular Customer", you = [1, 2, 3], text = "The first {n} shuffles in every Depot are free.", them_text = "Shuffling costs 1 more."},
+	skeet = {name = "Clay Pigeon", you = [1, 2, 3], text = "Couriers fall twice as fast and drop {n} {coin|coins}.", them_text = "Couriers fly 15% faster."},
+	regular = {name = "Regular Customer", you = [1, 2, 3], text = "The first {|{n} }{shuffle|shuffles} in every Depot {is|are} free.", them_text = "Shuffling costs 1 more."},
 	haggler = {name = "Haggler", you = [8, 14, 20], text = "The Depot is {n}% cheaper.", them_text = "The Depot is 5% dearer."},
 	overtime = {name = "Overtime", you = [18, 32, 46], text = "Total Chaos fills {n}% faster.", them_text = "Total Chaos fills 10% slower."},
 	tips = {name = "Tip Jar", you = [2, 4, 6], text = "After a wave, 1 coin for every 5 you hold, up to {n}.", them_text = "You earn 1 coin less a wave."},
 	last_stand = {name = "Last Stand", you = [4, 6, 8], text = "Once a run, your captain alone can't be hurt for {n} seconds.", them_text = "Their last ten of a wave march faster."},
-	deep_breath = {name = "Deep Breath", you = [1, 1.6, 2.2], text = "Once a wave, losing five at once stops them for {n} seconds.", them_text = "Their brutes are a little faster."},
+	deep_breath = {name = "Deep Breath", you = [1, 1.6, 2.2], text = "Once a wave, losing five at once stops them for {n} {second|seconds}.", them_text = "Their brutes are a little faster."},
 	big_game = {name = "Big Game", you = [14, 24, 34], text = "Hit bosses {n}% harder.", them_text = "Bosses are 8% tougher."},
 	long_reach = {name = "Long Reach", you = [10, 18, 26], text = "Shots reach {n}% further.", them_text = "Pitchers throw from further away."},
 	junk_mail = {name = "Junk Mail", you = [2, 2, 3], text = "An Empty Box takes {n} places on their belt.", them_text = "They never get an Empty Box."},
-	fine_print = {name = "Fine Print", you = [1, 2, 3], text = "What you sell reaches them {n} waves late.", them_text = "They get one more of whatever you sell."},
+	fine_print = {name = "Fine Print", you = [1, 2, 3], text = "What you sell reaches them {n} {wave|waves} late.", them_text = "They get one more of whatever you sell."},
 	spare_strap = {name = "Spare Strap", you = [1, 1, 1], text = "One more place on your belt.", them_text = "One more place on their belt until the first boss."},
 	inside_man = {name = "Inside Man", you = [35, 55, 80], text = "The counter opens {n}% more often.", them_text = "The counter opens less often."},
 	bubble_wrap = {name = "Bubble Wrap", you = [1, 1, 2], text = "The first parcel on your belt counts {n} more.", them_text = "The first parcel on their belt counts one more."},
@@ -249,10 +249,21 @@ static func number(value_: float) -> String:
 	return str(int(value_)) if is_equal_approx(value_, roundf(value_)) else "%.1f" % value_
 
 
+## Fills in "{n}", and chooses from "{one|many}".
+static func filled(text: String, n: float) -> String:
+	text = text.replace("{n}", number(n))
+	var from := text.find("{")
+	while from >= 0:
+		var to := text.find("}", from)
+		text = text.substr(0, from) + text.substr(from + 1, to - from - 1).get_slice("|", 0 if n == 1.0 else 1) + text.substr(to + 1)
+		from = text.find("{")
+	return text
+
+
 static func effect(id: String, side: String, copies: int) -> String:
-	return String(PARCELS[id][side + "_text"]).replace("{n}", number(value(id, side, copies)))
+	return filled(PARCELS[id][side + "_text"], value(id, side, copies))
 
 
 static func stamp_text(id: String, level: int) -> String:
 	var steps: Array = STAMPS[id].you
-	return String(STAMPS[id].text).replace("{n}", number(float(steps[clampi(level, 1, steps.size()) - 1])))
+	return filled(STAMPS[id].text, float(steps[clampi(level, 1, steps.size()) - 1]))

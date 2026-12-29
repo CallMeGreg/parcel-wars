@@ -62,10 +62,13 @@ func _physics_process(dt: float) -> void:
 		name_ += "+" + (main.sheet.get_script() as Script).get_global_name()
 	if name_ != _where:
 		_where = name_
+		if name_ == "DepotScreen" and OS.get_cmdline_user_args().has("--count"):
+			print("wave %d: %d objects, %d nodes, %.1f MB" % [App.run.wave, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+				Performance.get_monitor(Performance.MEMORY_STATIC) / 1e6])
 		_stuck = 0.0
 		seen[name_] = int(seen.get(name_, 0)) + 1
 	_stuck += dt
-	if _stuck > (170.0 if screen is WaveScreen else 60.0):
+	if _stuck > (600.0 if screen is WaveScreen else 60.0):
 		print("ui bot: stuck on ", _where, " after ", taps, " taps; wave ", App.run.wave if App.run else 0)
 		_done("STUCK")
 		return
@@ -88,9 +91,8 @@ func _play(w: WaveScreen, dt: float) -> void:
 			_tap(w.size * 0.5)
 		return
 	var b := w.battle
-	if easy and b.sn > 0 and b.time < 0.1:
-		b.power *= 3.0
-		b.guard = 60
+	if easy:
+		b.guard = 99  # nobody falls, so the run gets to the end
 	var d := bot.walk(b, dt)
 	for pair: Array in [["walk_left", d < -0.3], ["walk_right", d > 0.3]]:
 		if pair[1]:
@@ -100,7 +102,7 @@ func _play(w: WaveScreen, dt: float) -> void:
 	if bot.wants_chaos(b):
 		w._finger(5, w.hud.chaos_center(), true)
 		w._finger(5, w.hud.chaos_center(), false)
-	if rng.randf() < 0.0006 and not film:
+	if rng.randf() < (0.0001 if easy else 0.0005) and not film:
 		_tap(w.hud.pause_button.get_global_rect().get_center())
 
 

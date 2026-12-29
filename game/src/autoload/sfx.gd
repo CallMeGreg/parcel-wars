@@ -60,6 +60,10 @@ func names() -> Array:
 	return _sounds.keys()
 
 
+func tracks() -> Array:
+	return _music.keys()
+
+
 ## Reads a sound's files, so that the first explosion does not wait for the disk.
 func ready_up(name_: String) -> void:
 	_streams(name_)

@@ -52,7 +52,7 @@ func step(dt: float) -> void:
 		return
 	act_t += dt
 	age_warnings(dt)
-	var fast := battle.h_rate * (1.0 + battle.time / 110.0)  # it loses patience
+	var fast := haste() * (1.0 + battle.time / 110.0)
 	match act:
 		"enter":
 			d = move_toward(d, STAY, 11.0 * dt)

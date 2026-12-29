@@ -58,7 +58,7 @@ func step(dt: float) -> void:
 	else:
 		d = maxf(d - 0.13 * dt * battle.h_speed, 12.0)
 	var angry := parts.size() == 1
-	var fast := battle.h_rate * (1.7 if angry else 1.0)
+	var fast := haste() * (1.7 if angry else 1.0)
 	if battle.chaos_level >= 6 and act != "enter" and not angry:
 		shuffle_t -= dt
 		if shuffle_t <= 0.0:

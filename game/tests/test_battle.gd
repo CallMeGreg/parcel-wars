@@ -1,0 +1,219 @@
+extends TestSuite
+
+const STEP := 1.0 / 60.0
+
+
+## An empty road with a squad on it.
+func road(more := {}) -> Battle:
+	var setup := {wave = 6, people = 10, room = 35, plan = {name = "", spawns = [], parcels = []}, seed = 5}
+	setup.merge(more, true)
+	setup.plan.spawns.append({what = "gate", t = 9999.0, x = 0.0, d = 50.0, value = 1})  # keeps the wave from ending
+	return Battle.new(setup)
+
+
+func go(b: Battle, seconds: float) -> void:
+	for i in int(seconds / STEP):
+		b.step(STEP)
+
+
+func test_what_you_sign_for_works_at_once() -> void:
+	var b := road({belt = belt("coffee"), places = 4})
+	b._sign_for("hats", 5)
+	same(b.shat.slice(0, b.sn).count(1), 10, "everybody puts a hat on")
+	var fast := b.run_speed
+	b._sign_for("coffee", 2)
+	check(b.run_speed > fast, "more coffee")
+	same(short(b.belt), "coffee:3 hats:5", "the belt")
+
+
+func test_a_full_belt_still_works() -> void:
+	var b := road({belt = belt("coffee"), places = 1})
+	b._sign_for("weights", 1)
+	same([short(b.belt), short(b.spare)], ["coffee:1", "weights:1"], "no place for it")
+	check(b.power > 1.0, "but it works from your hands")
+
+
+func test_nobody_signed() -> void:
+	var b := road({theirs = belt("ice:2 party"), their_places = 2})
+	b.move = 0.0
+	b.sn = 0  # nobody shoots
+	b.back.append(99.0)
+	b.add_parcel(3.0, 1.0, "hats", 5)
+	go(b, 6.0)
+	same(b.delivered, ["hats"], "a courier has brought it")
+	same([short(b.theirs), short(b.fell)], ["party:1 hats:5", "ice:2"], "their oldest has fallen off")
+
+
+func test_whoever_is_far_away_puts_it_on() -> void:
+	var b := road({their_places = 2})
+	var far := b.add_foe(Content.Foe.BRUTE, -3.0, 40.0)
+	var near := b.add_foe(Content.Foe.BRUTE, -3.0, 9.0)
+	b._deliver("hats", 5)
+	same([b.fhat[far], b.fhat[near]], [1, 0], "those close by have no time")
+	b.spawn_group({type = Content.Foe.GRUNT, n = 4, x = 0.0, d = 50.0})
+	same(b.fhat.slice(b.fn - 4, b.fn).count(1), 4, "and so does everybody who comes now")
+
+
+func test_nobody_gets_what_a_dead_courier_carried() -> void:
+	var b := road()
+	var p := b.add_prop(Battle.Kind.COURIER, 0.0, 5.0, 0.7, 0.6, 1.0)
+	p.id = "hats"
+	b._hit_prop(p, 5.0)
+	go(b, 1.0)
+	same([b.denied, b.delivered, b.signed], [["hats"], [], []], "it is nobody's")
+
+
+func test_help_by_mail_comes_in_the_same_wave() -> void:
+	var b := road({theirs = belt("muscle"), their_places = 3})
+	b._deliver("muscle", 2)
+	var brutes := b._spawns.slice(b._next).filter(func(s: Dictionary) -> bool: return s.what == "foes" and s.type == Content.Foe.BRUTE)
+	same(brutes.size(), int(Content.value("muscle", "them", 3) - Content.value("muscle", "them", 1)), "only the ones that are new")
+	for i in range(1, b._spawns.size()):
+		check(b._spawns[i].t >= b._spawns[i - 1].t, "spawns stay in order")
+
+
+func test_gates() -> void:
+	var b := road()
+	b._through_gate(b.add_gate(0.0, 0.0, 4))
+	same(b.people(), 14, "+4")
+	b._through_gate(b.add_gate(0.0, 0.0, -5))
+	same(b.people(), 9, "-5")
+	b._through_gate(b.add_gate(0.0, 0.0, -50))
+	same(b.people(), 1, "a gate never takes the last one")
+	b = road({people = 33})
+	b._through_gate(b.add_gate(0.0, 0.0, 8))
+	same(b.people(), 35, "there is room for so many")
+	check(b.coins.size() > 0, "the others leave coins")
+	b = road({you = {flyers = 1}, people = 1})
+	b._through_gate(b.add_gate(0.0, 0.0, 8))
+	same(b.people(), 11, "Now Hiring brings a quarter more")
+
+
+func test_gates_work_for_them_too() -> void:
+	var b := road()
+	b.sn = 0
+	b.back.append(99.0)
+	b.add_gate(3.0, 30.0, 5)
+	b.add_foe(Content.Foe.GRUNT, 3.0, 30.4)
+	go(b, 1.0)
+	same(b.fn, 6, "one went in, six came out")
+
+
+func test_a_divider_divides() -> void:
+	var b := road({people = 3})
+	b.squad_x = -2.0
+	var w := b.add_prop(Battle.Kind.WALL, 1.5, 6.0, 0.12, 12.0, 1.0)
+	w.value = 1
+	b.move = 1.0
+	go(b, 1.5)
+	check(b.squad_x < 1.5 and b.squad_x > 0.9, "it stops at the wall: %.2f" % b.squad_x)
+
+
+func test_hats_and_guards_take_a_hit() -> void:
+	var b := road({people = 2, you = {hats = 5}})
+	b._take(1, "touch")
+	same([b.people(), b.shat[1]], [2, 0], "the hat went, the head did not")
+	b._take(1, "touch")
+	same(b.people(), 1, "the next one counts")
+	b = road({people = 2, captain = "moose"})
+	for i in 4:
+		b._take(1, "touch")
+	same(b.people(), 2, "Moose shrugs off four")
+	b._take(1, "touch")
+	same(b.people(), 1, "but not a fifth")
+
+
+func test_jumbo_halves_and_doubles() -> void:
+	var b := road({people = 9})
+	b._sign_for("jumbo", 1)
+	same([b.people(), b.sn], [9, 5], "nine people in five bodies")
+	b.taken["jumbo"] = true
+	b._change()
+	same([b.people(), b.sn], [9, 9], "and back when it is gone")
+
+
+func test_a_thief_brings_it_back_when_shot() -> void:
+	var r := Run.start({seed = 2, unlocked = Content.PARCELS.keys()})
+	r.wave = 15
+	r.people = 30
+	r.belt = belt("weights:3")
+	var b := Battle.new(r.setup())
+	var strong := b.power
+	b.boss._thief()
+	check(b.power < strong, "without it you are weaker")
+	b.hurt(b.ftype.find(Content.Foe.THIEF), 1e9, false, true)
+	check(is_equal_approx(b.power, strong), "and as strong as before when it falls")
+	same(b.taken, {}, "nothing is missing")
+	b.boss = null
+
+
+func test_the_sender_gives_back_and_loses_it() -> void:
+	var r := Run.start({seed = 2, unlocked = Content.PARCELS.keys()})
+	r.wave = 20
+	r.people = 30
+	r.places = 7
+	r.theirs = belt("empty gloves:3")
+	var b := Battle.new(r.setup())
+	b.boss._move("returns")
+	same(short(b.theirs), "empty:1", "it is off their belt while it lies on the road")
+	var p: Battle.Prop = b.props.filter(func(q: Battle.Prop) -> bool: return q.kind == Battle.Kind.PARCEL)[0]
+	var hp := b.boss.hp
+	b._open(p)
+	check(b.boss.hp < hp, "signing for it hurts")
+	check(Belts.find(b.belt, "gloves") >= 0 and b.belt[Belts.find(b.belt, "gloves")].lv == 3, "and all three are yours")
+	b.boss = null
+
+
+func test_mix_borrows_and_returns() -> void:
+	var b := road({captain = "mix", belt = belt("coffee"), theirs = belt("weights:2 coffee"), their_places = 3})
+	b.meter = 1.0
+	b.start_chaos()
+	same([b.you, b.them], [{coffee = 2, weights = 2}, {}], "everything is yours")
+	go(b, 10.2)
+	same([b.you, b.them], [{coffee = 1}, {weights = 2, coffee = 1}], "for ten seconds")
+
+
+func test_the_same_wave_plays_the_same() -> void:
+	var ends := []
+	for i in 2:
+		var r := Run.start({seed = 77, unlocked = Content.PARCELS.keys()})
+		r.wave = 8
+		r.people = 24
+		var b := Battle.new(r.setup())
+		while not b.done and b.time < 80.0:
+			b.move = sin(b.time * 0.9)
+			b.step(STEP)
+		ends.append([b.people(), b.kills, b.lost, b.purse, b.signed, b.delivered, snappedf(b.time, 0.01)])
+	same(ends[1], ends[0], "twice the same steps")
+
+
+## Every recipe and boss, against squads that carry every parcel at once and hordes that do, with good and with idle hands: whatever
+## happens, a wave has to come to an end, and nothing may break.
+func test_every_wave_ends() -> void:
+	var all := Content.PARCELS.keys()
+	for w in range(1, 21):
+		var ids: Array = ["boss"] if Content.BOSS_WAVES.has(w) else Content.RECIPES.keys().filter(func(id: String) -> bool:
+			return w >= Content.RECIPES[id].from and w <= Content.RECIPES[id].to)
+		for id: String in ids:
+			var r := Run.start({seed = w * 31 + ids.find(id), captain = Content.CAPTAINS.keys()[(w + ids.find(id)) % 6], unlocked = all,
+				chaos = 8 if w % 2 else 0})
+			r.wave = w
+			r.recipes[w] = id
+			r.people = 30
+			r.room = 55
+			r.places = 8
+			r.their_places()
+			r.belt = belt(" ".join(all.slice((w * 5) % 20, (w * 5) % 20 + 8)))
+			r.theirs = belt(" ".join(all.slice((w * 7) % 22, (w * 7) % 22 + 5)))
+			var b := Battle.new(r.setup())
+			var bot := Bot.new("random", 0.7, w)
+			bot.run = r
+			while not b.done and b.time < 400.0:
+				b.move = bot.walk(b, 1.0 / 30.0) if w % 3 else 0.0
+				if b.can_chaos():
+					b.start_chaos()
+				b.step(1.0 / 30.0)
+				b.events.clear()
+			check(b.done, "wave %d (%s) is still going after %d s: %d foes, %d things on the road" % [w, id, int(b.time), b.fn, b.props.size()])
+			r.finish(b)
+			b.boss = null
