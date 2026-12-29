@@ -12,6 +12,8 @@ static func draw(on: CanvasItem, name: String, at: Vector2, s: float, color: Col
 			on.draw_colored_polygon(_shift([Vector2(-0.30, -0.42), Vector2(0.45, 0.0), Vector2(-0.30, 0.42)], at, s), color)
 		"back":
 			_line(on, [Vector2(0.18, -0.38), Vector2(-0.22, 0.0), Vector2(0.18, 0.38)], at, s, color, w)
+		"next":
+			_line(on, [Vector2(-0.18, -0.38), Vector2(0.22, 0.0), Vector2(-0.18, 0.38)], at, s, color, w)
 		"left":
 			_line(on, [Vector2(0.10, -0.34), Vector2(-0.30, 0.0), Vector2(0.10, 0.34)], at, s, color, w)
 			_line(on, [Vector2(-0.26, 0.0), Vector2(0.40, 0.0)], at, s, color, w)

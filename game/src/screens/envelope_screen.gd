@@ -86,7 +86,7 @@ func _chaos(p: Profile) -> Control:
 		App.save_profile()
 		rebuild(), 40.0)
 	less.disabled = p.chaos <= 0
-	var more := Btn.sign_("plus", func() -> void:
+	var more := Btn.sign_("next", func() -> void:
 		p.chaos = mini(p.chaos + 1, p.chaos_open)
 		App.save_profile()
 		rebuild(), 40.0)
@@ -150,7 +150,7 @@ class Letter:
 		resized.connect(func() -> void: row.position = Vector2(size.x - row.size.x - 14, 14))
 		row.position = Vector2(size.x - row.size.x - 14, 14)
 		var left := Btn.sign_("back", owner_.turn.bind(-1), 38.0, "kraft")
-		var right := Btn.sign_("play", owner_.turn.bind(1), 38.0, "kraft")
+		var right := Btn.sign_("next", owner_.turn.bind(1), 38.0, "kraft")
 		left.position = Vector2(10, 92)
 		right.position = Vector2(156, 92)
 		add_child(left)
