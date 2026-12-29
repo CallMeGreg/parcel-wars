@@ -4,14 +4,14 @@
 
 | | | | |
 |---|---|---|---|
-| ![Two parcels come up the bridge, and there is time for one](docs/screenshots/lane.jpg) | ![The Depot: their belt, the next delivery, the shelf and your belt](docs/screenshots/depot.jpg) | ![Total Chaos: the squad stampedes through a crowd](docs/screenshots/total-chaos.jpg) | ![The last boss, built from the parcels you refused](docs/screenshots/last-boss.jpg) |
+| ![Two parcels come up the bridge, and there is time for one](docs/screenshots/lane.jpg) | ![The Depot: Enemy Upgrades, the next delivery, the shelf and Your Upgrades](docs/screenshots/depot.jpg) | ![Total Chaos: the squad stampedes through a crowd](docs/screenshots/total-chaos.jpg) | ![The last boss, built from the parcels you refused](docs/screenshots/last-boss.jpg) |
 
 ## How it plays
 
 - Hold the left or right half of the screen to walk that way, or switch to tilt in the settings. The squad shoots straight ahead by itself.
-- Parcels come up the road side by side. What you sign for works for your whole squad at once. What you leave is flown to the horde, and
+- Parcels come up the road side by side. What you sign for works for your whole squad at once. What you leave is flown to your enemies, and
   they turn up wearing it.
-- Between waves, the Depot shows both belts and the next delivery, and sells parcels, people and favours. What you sell goes to them, too.
+- Between waves, the Depot shows Your Upgrades, the Enemy Upgrades and the next delivery, and sells parcels, people and favours.
 - Twenty waves, a boss every fifth. The last one is made of everything you refused.
 - Most runs end early. Stamps, captains and new parcels stay.
 
