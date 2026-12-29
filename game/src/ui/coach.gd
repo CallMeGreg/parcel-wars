@@ -22,7 +22,7 @@ const NOTES := {
 	barrel = "Barrels blow up. They don't care who is standing there.",
 	roller = "Nothing stops a steamroller. Not you, and not them.",
 	their_gate = "Gates work for anyone. That one was theirs.",
-	full = "Your squad is full. Whoever does not fit leaves a coin.",
+	full = "Your squad is full. Some of those who don't fit leave a coin.",
 	three = "Three parcels now. One for you, two for them. Choose what they get, too.",
 	coins = "A strongbox. Shoot it open.",
 }

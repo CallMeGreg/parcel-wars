@@ -175,7 +175,7 @@ const CAPTAINS := {
 	moose = {name = "Moose", title = "Freight", parcel = "weights", trait_text = "Shrugs off the first 4 hits of every wave.",
 		move = "Stampede", move_text = "Everyone charges up the road and flattens what is in the way.", chaos = 2.6,
 		need = {wave = 6}, need_text = "Beat the Forklift"},
-	dash = {name = "Dash", title = "Same-day", parcel = "needles", trait_text = "Runs 30% faster.",
+	dash = {name = "Dash", title = "Same-day", parcel = "needles", copies = 2, trait_text = "Runs 30% faster.",
 		move = "Rush Order", move_text = "Everyone else slows to a crawl.", chaos = 10.0,
 		need = {wave = 9}, need_text = "Reach wave 9"},
 	fuse = {name = "Fuse", title = "Handle with care", parcel = "dynamite", copies = 2, trait_text = "Every explosion is a third bigger. All of them.",

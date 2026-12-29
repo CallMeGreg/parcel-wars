@@ -296,7 +296,12 @@ func _draw_belts() -> void:
 		var r := _belt_box(side)
 		Kit.plate(self, r, Color(Paint.INK, 0.72), 9)
 		if side != "spare":
-			Kit.plate(self, Rect2(r.position.x + 6, r.end.y - 3, r.size.x - 12, 3), Kit.side_color(side), 1.5)
+			# During a Mix-Up everything on their belt is yours, and it looks it.
+			var owner_ := "you" if battle.borrowed else side
+			if battle.borrowed and side == "them":
+				Kit.plate(self, r.grow(3.0 + sin(_t * 9.0)), Paint.BLUE, 11)
+				Kit.plate(self, r, Color(Paint.INK, 0.72), 9)
+			Kit.plate(self, Rect2(r.position.x + 6, r.end.y - 3, r.size.x - 12, 3), Kit.side_color(owner_), 1.5)
 		for i in n:
 			Kit.plate(self, _tile(side, i).grow(-1), Color(1, 1, 1, 0.10), 6)
 		for s: Slot in _slots[side]:
