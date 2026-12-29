@@ -72,7 +72,7 @@ func health(seconds: float) -> float:
 	for id_: String in battle.them:
 		if Bot.VALUE[id_][1] > 0:
 			fed += int(battle.them[id_])
-	return Tune.pace(battle.wave) * seconds * battle.h_hp * (1.0 + 0.025 * fed) * (1.08 if battle.against == "big_game" else 1.0)
+	return Tune.pace(battle.wave) * seconds * battle.h_hp * (1.0 + 0.025 * fed)
 
 
 func part(name: String, px: float, pd: float, hw: float, hd: float, health_: float) -> Battle.Prop:

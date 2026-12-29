@@ -58,7 +58,7 @@ func _open(t: StampTile) -> void:
 	if t.lv <= 0:
 		var s := Sheet.new(300.0)
 		s.body.add_child(Kit.words("Not in your album yet", Kit.HEAD, 24, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
-		s.body.add_child(Kit.words("Five holes in your loyalty card are worth a stamp.", Kit.BOLD, 16, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
+		s.body.add_child(Kit.words("%d holes in your loyalty card are worth a stamp." % Profile.HOLES, Kit.BOLD, 16, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
 		add_child(s)
 		return
 	var on := p.envelope.has(t.id)

@@ -102,7 +102,7 @@ func _next() -> void:
 		main.title()
 
 
-# --- a stamp for you, one for them --------------------------------------------------------------------------------------------------------
+# --- a stamp to keep ---------------------------------------------------------------------------------------------------------------------
 
 func _picks() -> void:
 	_clear()
@@ -114,12 +114,8 @@ func _picks() -> void:
 		return
 	_root.add_child(Kit.space(true))
 	_root.add_child(Kit.words("Keep one", Kit.STENCIL, 42, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
-	if two.size() > 1:
-		_root.add_child(Kit.words("They get the other one, for your next run.", Kit.BOLD, 18, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
 	var row := Kit.row(12, BoxContainer.ALIGNMENT_CENTER)
-	for i in two.size():
-		var id: String = two[i]
-		var other: String = two[1 - i] if two.size() > 1 else ""
+	for id: String in two:
 		var card := DepotScreen.Card.new(Paint.PAPER)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var c := Kit.column(7)
@@ -131,12 +127,8 @@ func _picks() -> void:
 		var you := Kit.words(Content.stamp_text(id, lv), Kit.BOLD, 15, Paint.BLUE_DARK, HORIZONTAL_ALIGNMENT_CENTER)
 		you.custom_minimum_size.y = 62
 		c.add_child(you)
-		if two.size() > 1:
-			var them := Kit.words("Them: " + Content.STAMPS[id].them_text, Kit.BOLD, 14, Paint.RED_DARK, HORIZONTAL_ALIGNMENT_CENTER)
-			them.custom_minimum_size.y = 56
-			c.add_child(them)
 		var b := Btn.make("Keep", "blue", 23.0, func() -> void:
-			p.take(id, other)
+			p.take(id)
 			App.save_profile()
 			App.play("stamp")
 			App.play("reward")
@@ -268,6 +260,7 @@ class Verdict:
 ## The card with the holes.
 class Loyalty:
 	extends Control
+	const ROW := 5
 	var had := 0
 	var more := 0
 	var shown := 0
@@ -277,7 +270,7 @@ class Loyalty:
 		had = had_
 		more = more_
 		shown = had
-		custom_minimum_size = Vector2(300, 118)
+		custom_minimum_size = Vector2(300, 132)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func punch() -> void:
@@ -301,27 +294,28 @@ class Loyalty:
 
 	func _draw() -> void:
 		var w := minf(size.x, 340.0)
-		var r := Rect2((size.x - w) * 0.5, 0, w, 112)
+		var r := Rect2((size.x - w) * 0.5, 0, w, 126)
 		Kit.slab(self, r, Color("bfe0ff"), null, 12.0, 3.0, 5.0)
 		Kit.write(self, "LOYALTY CARD", Kit.STENCIL, 19.0, Vector2(r.position.x + 16, 20), Paint.INK, HORIZONTAL_ALIGNMENT_LEFT)
-		Kit.write(self, "5 waves = 1 stamp", Kit.SUB, 15.0, Vector2(r.end.x - 16, 20), Color(Paint.INK, 0.7), HORIZONTAL_ALIGNMENT_RIGHT)
+		Kit.write(self, "%d waves = 1 stamp" % Profile.HOLES, Kit.SUB, 15.0, Vector2(r.end.x - 16, 20), Color(Paint.INK, 0.7), HORIZONTAL_ALIGNMENT_RIGHT)
 		var full := shown / Profile.HOLES
 		var here := shown % Profile.HOLES
 		if here == 0 and shown > 0:
 			here = Profile.HOLES
 			full -= 1
 		for i in Profile.HOLES:
-			var at := Vector2(r.position.x + w * (0.12 + 0.19 * i), 66)
+			var at := Vector2(r.position.x + w * (0.12 + 0.19 * (i % ROW)), 56 + 40 * (i / ROW))
 			var k := 1.0 + (0.35 * pop if i == here - 1 else 0.0)
 			if i < here:
-				draw_circle(at, 21 * k, Paint.INK, true, -1, true)
-				draw_circle(at, 18 * k, Paint.KRAFT_DARK, true, -1, true)
+				draw_circle(at, 17 * k, Paint.INK, true, -1, true)
+				draw_circle(at, 14.5 * k, Paint.KRAFT_DARK, true, -1, true)
 				if i == Profile.HOLES - 1:
-					Glyph.draw(self, "star", at, 26 * k, Paint.YELLOW)
+					Glyph.draw(self, "star", at, 22 * k, Paint.YELLOW)
 			else:
-				draw_arc(at, 19, 0, TAU, 36, Color(Paint.INK, 0.5), 2.0, true)
-				Kit.write(self, str(i + 1) if i < Profile.HOLES - 1 else "", Kit.HEAD, 18.0, at, Color(Paint.INK, 0.45))
+				draw_arc(at, 15.5, 0, TAU, 36, Color(Paint.INK, 0.5), 2.0, true)
 				if i == Profile.HOLES - 1:
-					Glyph.draw(self, "stamp", at, 20, Color(Paint.INK, 0.5))
+					Glyph.draw(self, "stamp", at, 17, Color(Paint.INK, 0.5))
+				else:
+					Kit.write(self, str(i + 1), Kit.HEAD, 16.0, at, Color(Paint.INK, 0.45))
 		if full > 0:
-			Kit.write(self, "+%d full" % full, Kit.HEAD, 17.0, Vector2(r.get_center().x, 98), Paint.RED_DARK)
+			Kit.write(self, "+%d full" % full, Kit.HEAD, 17.0, Vector2(r.position.x + w * 0.5, 20), Paint.RED_DARK)

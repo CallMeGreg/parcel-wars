@@ -80,14 +80,12 @@ var places := 99
 var their_places := 99
 var junk := 1
 var wrap := 0
-var their_wrap := 0
 var their_extra := 0  ## copies they get on top of what is in the parcel
 var borrowed := false  ## Mix-Up: for a while everything on their belt is yours, and they have nothing
 ## What the belts amount to, {id: level}.
 var you := {}
 var them := {}
 var stamps := {}
-var against := ""
 var captain := "pip"
 var chaos_level := 0
 var base_hp := 2.0
@@ -194,7 +192,6 @@ var delivered: Array = []
 var denied: Array = []
 var taken := {}  ## parcels a thief has lifted off your belt; shot down in time, they come back
 var first_gate := true
-var their_first_gate := true
 var _uid := 1
 var _tick := 0
 var _biggest := 0.4
@@ -235,18 +232,17 @@ var h_rate := 1.0
 var blast_size := 1.0
 
 
-## setup: {wave, people, belt, theirs, places, their_places, junk, wrap, their_wrap, their_extra, captain, stamps, against, chaos, meter, plan,
-## seed}. All but `plan` have defaults; tools may pass `you` and `them` as {id: level} instead of belts.
+## setup: {wave, people, belt, theirs, places, their_places, junk, wrap, their_extra, captain, stamps, chaos, meter, plan, seed}. All but
+## `plan` have defaults; tools may pass `you` and `them` as {id: level} instead of belts.
 func _init(setup: Dictionary) -> void:
 	wave = setup.get("wave", 1)
 	belt = setup.get("belt", _as_belt(setup.get("you", {}))).duplicate(true)
 	theirs = setup.get("theirs", _as_belt(setup.get("them", {}))).duplicate(true)
-	for key: String in ["places", "their_places", "junk", "wrap", "their_wrap", "their_extra"]:
+	for key: String in ["places", "their_places", "junk", "wrap", "their_extra"]:
 		if setup.has(key):
 			set(key, setup[key])
 	captain = setup.get("captain", "pip")
 	stamps = setup.get("stamps", {})
-	against = setup.get("against", "")
 	chaos_level = setup.get("chaos", 0)
 	meter = setup.get("meter", 0.0)
 	rng.seed = setup.get("seed", 1)
@@ -269,7 +265,7 @@ func _init(setup: Dictionary) -> void:
 		a.resize(MAX_PEOPLE)
 	_head.resize(COLS * ROWS)
 	_add_up()
-	meter_need = Tune.meter(wave) * (1.1 if against == "overtime" else 1.0) / (1.0 + stamp("overtime") / 100.0) / (1.6 if captain == "mix" else 1.0)
+	meter_need = Tune.meter(wave) / (1.0 + stamp("overtime") / 100.0) / (1.6 if captain == "mix" else 1.0)
 	chaos_len = Content.CAPTAINS[captain].chaos
 	guard = (4 if captain == "moose" else 0) + int(stamp("box_fort")) * belt.filter(func(p: Dictionary) -> bool: return p.id == "empty").size()
 	muscle = int(mine("muscle"))
@@ -299,7 +295,7 @@ func _new_goose(side: int, bites: int) -> void:
 func _add_up() -> void:
 	var held := belt.filter(func(p: Dictionary) -> bool: return not taken.has(p.id)) + spare
 	you = Belts.effective(held, theirs, wrap)
-	them = Belts.effective(theirs, held, their_wrap)
+	them = Belts.effective(theirs, held)
 	if borrowed:
 		for id: String in them:
 			you[id] = int(you.get(id, 0)) + int(them[id])
@@ -392,11 +388,9 @@ func _sign_for(id: String, lv: int) -> void:
 	_change()
 
 
-## Theirs now, unless somebody has seen to it that they never get an Empty Box. `alone`: nobody comes along with it.
+## Theirs now. `alone`: nobody comes along with it.
 func _deliver(id: String, lv: int, alone := false) -> void:
 	delivered.append(id)
-	if id == "empty" and against == "junk_mail":
-		return
 	var had: int = them.get(id, 0)
 	fell.append_array(Belts.push(theirs, their_places, id, lv, junk))
 	theirs[-1].age = -1
@@ -456,17 +450,15 @@ func tune() -> void:
 		power *= 1.0 + mine("jumbo") / 100.0
 	blast_size = 1.33 if captain == "fuse" else 1.0
 
-	h_speed = (1.0 + yours("coffee") / 100.0) * (1.04 if against == "light_feet" else 1.0) * (0.82 if them.has("bricks") else 1.0)
-	h_rate = (1.0 + yours("coffee") / 50.0) * (1.15 if against == "quick_hands" else 1.0)
-	h_hp = (1.0 + yours("weights") / 100.0) * (1.0 + yours("bricks") / 100.0) * (1.04 if against == "sure_shot" else 1.0)
-	h_count = (1.0 + yours("flyers") / 100.0) * (1.04 if against == "headcount" else 1.0) * (1.0 - yours("chain") / 100.0)
+	h_speed = (1.0 + yours("coffee") / 100.0) * (0.82 if them.has("bricks") else 1.0)
+	h_rate = 1.0 + yours("coffee") / 50.0
+	h_hp = (1.0 + yours("weights") / 100.0) * (1.0 + yours("bricks") / 100.0)
+	h_count = (1.0 + yours("flyers") / 100.0) * (1.0 - yours("chain") / 100.0)
 	if chaos_level >= 8:
 		h_count *= 1.15
 	if them.has("jumbo"):
 		h_hp *= 1.0 + yours("jumbo") / 100.0
 		h_count *= 0.5
-	if against == "box_fort" and them.has("empty"):
-		h_hp *= 1.04
 	h_hats = yours("hats") / 100.0
 	h_dynamite = yours("dynamite") / 100.0
 	h_party = yours("party") / 100.0
@@ -571,7 +563,7 @@ func add_gate(x: float, d: float, value: int, top := 0) -> Prop:
 
 func add_parcel(x: float, d: float, id: String, lv := 0) -> Prop:
 	var hp := Tune.parcel_hp(wave)
-	hp *= (1.2 if chaos_level >= 2 else 1.0) * (1.1 if against == "opener" else 1.0) * (1.0 - stamp("opener") / 100.0)
+	hp *= (1.2 if chaos_level >= 2 else 1.0) * (1.0 - stamp("opener") / 100.0)
 	var p := add_prop(Kind.PARCEL, x, d, 1.02, 0.6, maxf(hp, 6.0))
 	p.id = id
 	p.value = lv if lv > 0 else int(Content.ZONES[Content.zone(wave)].stack)
@@ -619,7 +611,7 @@ func add_foe(type: int, x: float, d: float, minor := false) -> int:
 	var big := 1.42 if them.has("jumbo") and plain else 1.0
 	fr[i] = float(stats.r) * big
 	_biggest = maxf(_biggest, fr[i])
-	fwalk[i] = float(stats.walk) * rng.randf_range(0.92, 1.08) * (1.15 if type == Content.Foe.BRUTE and against == "deep_breath" else 1.0)
+	fwalk[i] = float(stats.walk) * rng.randf_range(0.92, 1.08)
 	fhome[i] = fx[i]
 	fslow[i] = 0.0
 	fburn[i] = 0.0
@@ -1244,7 +1236,7 @@ func _props(dt: float, scroll: float) -> void:
 					p.d = -1.6
 				else:
 					# Once it is out of reach it hurries, so that what it brings arrives while you still remember it.
-					p.d += (9.0 if p.d < 28.0 else 18.0) * (1.15 if against == "skeet" else 1.0) * dt
+					p.d += (9.0 if p.d < 28.0 else 18.0) * dt
 					if p.d > 46.0:
 						p.gone = true
 						_deliver(p.id, p.value + their_extra, p.state == RETURNED)
@@ -1300,9 +1292,6 @@ func _horde_gate(p: Prop) -> void:
 				p.gone = true
 				var n := p.value
 				if n > 0:
-					if their_first_gate and against == "welcome":
-						n *= 2
-					their_first_gate = false
 					for k in n:
 						add_foe(Content.Foe.GRUNT, p.x + rng.randf_range(-1.1, 1.1), p.d - 0.4 + rng.randf_range(0.0, 1.0), true)
 				else:
@@ -1397,9 +1386,6 @@ func _foes(dt: float, scroll: float) -> void:
 			walls.append(p)
 	var stampede := chaos_t > 0.0 and captain == "moose"
 	var near := squad_r + 1.0
-	var pace_up := 1.0
-	if against == "last_stand" and _next >= _spawns.size() and fn < 11:
-		pace_up = 1.3
 	for i in fn:
 		if fdead[i] == 1:
 			continue
@@ -1417,7 +1403,7 @@ func _foes(dt: float, scroll: float) -> void:
 				_fell(i, "fire")
 				continue
 		# How fast it comes closer, road and all. Coffee, bricks and ice work on that whole speed, or nobody would notice them.
-		var walk := (fwalk[i] + road) * h_speed * pace_up
+		var walk := (fwalk[i] + road) * h_speed
 		if fslow[i] > 0.0:
 			fslow[i] -= dt
 			walk *= 0.6 if chill <= 0.0 else 1.0 - chill
@@ -1431,7 +1417,7 @@ func _foes(dt: float, scroll: float) -> void:
 		var side := 1.5
 		match type:
 			Content.Foe.PITCHER, Content.Foe.MARKSMAN:
-				var line := (19.0 if type == Content.Foe.PITCHER else 23.0) + fphase[i] * 3.0 + (3.0 if against == "long_reach" else 0.0)
+				var line := (19.0 if type == Content.Foe.PITCHER else 23.0) + fphase[i] * 3.0
 				if d < line and fstate[i] < 5:
 					walk = -scroll / maxf(dt, 0.0001) + (line - 0.6 - d) * 0.0
 					_shooter(i, dt)

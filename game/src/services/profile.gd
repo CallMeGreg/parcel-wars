@@ -2,7 +2,7 @@ class_name Profile
 extends RefCounted
 ## What stays between runs: the loyalty card, stamps, captains, the catalogue. Nothing here is bought; it is all played for.
 
-const HOLES := 5  ## on the loyalty card
+const HOLES := 10  ## on the loyalty card
 const FIRST_PLACES := 3
 
 var best := 1  ## the furthest wave ever reached
@@ -12,7 +12,6 @@ var punches := 0
 var picks := 0  ## stamps still to choose
 var stamps := {}  ## id -> level
 var envelope: Array = []
-var against := ""  ## what they hold in the next run
 var captain := "pip"
 var chaos := 0
 var chaos_open := 0
@@ -22,7 +21,7 @@ var tally := {kills = 0, lost = 0, waves = 0, denied = 0, sold = 0, empties = 0,
 var fastest := 0
 var offers := 0  ## counts stamp offers, so each is drawn anew and stays the same until it is taken
 
-const KEEP := ["best", "wins", "runs", "punches", "picks", "stamps", "envelope", "against", "captain", "chaos", "chaos_open", "seen", "known", "tally",
+const KEEP := ["best", "wins", "runs", "punches", "picks", "stamps", "envelope", "captain", "chaos", "chaos_open", "seen", "known", "tally",
 	"fastest", "offers"]
 
 
@@ -85,7 +84,6 @@ func close(run: Run) -> Dictionary:
 	if room_for_stamps() == 0:
 		full = 0
 	picks += full
-	against = ""
 	return {had = had, punched = cleared, picks = full, best = best > before_best, tier = tier() if tier() > before_tier else 0,
 		captains = captains().filter(func(id: String) -> bool: return not before_captains.has(id)), places = stamp_places() - before_places,
 		chaos = chaos_open if won else 0}
@@ -114,9 +112,8 @@ func offer() -> Array:
 	return can.slice(0, 2)
 
 
-func take(id: String, other: String) -> void:
+func take(id: String) -> void:
 	stamps[id] = int(stamps.get(id, 0)) + 1
-	against = other
 	picks = maxi(picks - 1, 0)
 	offers += 1
 	if not envelope.has(id) and envelope.size() < stamp_places():

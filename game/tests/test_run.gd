@@ -27,7 +27,7 @@ func test_a_seed_is_a_whole_run() -> void:
 
 
 func test_saving_changes_nothing() -> void:
-	var a := start({stamps = {headcount = 2, bubble_wrap = 1}, against = "tips", chaos = 2})
+	var a := start({stamps = {headcount = 2, bubble_wrap = 1}, chaos = 2})
 	a.wave = 8
 	a.coins = 99
 	a._open_depot()

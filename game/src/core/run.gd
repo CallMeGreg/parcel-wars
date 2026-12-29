@@ -14,7 +14,6 @@ var seed_ := 1
 var wave := 1  ## the wave that comes next
 var captain := "pip"
 var stamps := {}
-var against := ""  ## the stamp they hold for this run
 var chaos := 0
 var people := START_PEOPLE
 var coins := START_COINS
@@ -46,7 +45,6 @@ static func start(setup: Dictionary) -> Run:
 	r.seed_ = setup.seed
 	r.captain = setup.get("captain", "pip")
 	r.stamps = setup.get("stamps", {})
-	r.against = setup.get("against", "")
 	r.chaos = setup.get("chaos", 0)
 	r.guided = setup.get("guided", false)
 	r.people = START_PEOPLE + int(r.stamp("headcount"))
@@ -55,8 +53,6 @@ static func start(setup: Dictionary) -> Run:
 	r._draw_catalogue(setup.get("unlocked", _tier_ids(0)))
 	r._draw_recipes()
 	Belts.put(r.belt, r.places, Content.CAPTAINS[r.captain].parcel, Content.CAPTAINS[r.captain].get("copies", 1))
-	if r.against == "allowance":
-		r._to_them(r._pick(r.stream("gift", 0), r._stock(1), []))
 	if r.chaos >= 4:
 		r._to_them(r._pick(r.stream("gift", 1), r._stock(1), []))
 	r._open_depot()
@@ -83,7 +79,7 @@ func junk() -> int:
 
 
 func their_places() -> int:
-	return Content.ZONES[Content.zone(wave)].places + (1 if chaos >= 1 else 0) + (1 if against == "spare_strap" and wave <= 5 else 0)
+	return Content.ZONES[Content.zone(wave)].places + (1 if chaos >= 1 else 0)
 
 
 # --- what this run is made of -------------------------------------------------------------------------------------------------------
@@ -197,8 +193,6 @@ func price(id: String, lv := 1, red := false) -> int:
 	p *= 1.0 - stamp("haggler") / 100.0
 	if captain == "penny":
 		p *= 0.85
-	if against == "haggler":
-		p *= 1.05
 	if red:
 		p *= 1.0 - stamp("red_tape") / 100.0
 	return maxi(1, roundi(p))
@@ -221,7 +215,7 @@ func _open_depot() -> void:
 func _open_counter() -> void:
 	counter = {}
 	var g := stream("counter%d" % served)
-	var chance: float = [0.30, 0.45, 1.0, 1.0][Content.zone(wave)] * (1.0 + stamp("inside_man") / 100.0) * (0.7 if against == "inside_man" else 1.0)
+	var chance: float = [0.30, 0.45, 1.0, 1.0][Content.zone(wave)] * (1.0 + stamp("inside_man") / 100.0)
 	if served > 0:
 		chance = 0.0 if wave < 11 else (1.0 if served < 3 else 0.0)
 	if wave < 4 or g.randf() >= chance:
@@ -249,7 +243,7 @@ func _stock_shelf() -> void:
 	var red: float = [0.0, 0.35, 0.5, 0.65][zone]
 	if chaos >= 3 and wave >= 3:
 		red = 1.0
-	if g.randf() < red or (against == "red_tape" and wave == 2):
+	if g.randf() < red:
 		# They ask for what hurts: never junk.
 		var can := range(3).filter(func(i: int) -> bool: return Content.PARCELS[shelf[i].id].lean != "leave")
 		if not can.is_empty():
@@ -307,26 +301,21 @@ func sell(pile: Array, i: int) -> Dictionary:
 	pile.remove_at(i)
 	coins += worth(p)
 	tally.sold += 1
-	var lv: int = p.lv
-	if against == "fine_print":
-		lv += 1
 	if stamps.has("fine_print"):
-		late.append({id = p.id, lv = lv, waves = int(stamp("fine_print"))})
+		late.append({id = p.id, lv = p.lv, waves = int(stamp("fine_print"))})
 		return {dropped = [], late = true}
-	return {dropped = _to_them(p.id, lv), late = false}
+	return {dropped = _to_them(p.id, p.lv), late = false}
 
 
 func bin(pile: Array, i: int) -> void:
 	pile.remove_at(i)
 	coins += int(stamp("recycling"))
-	if against == "recycling":
-		coins = maxi(0, coins - 1)
 
 
 func shuffle_price() -> int:
 	if shuffles < int(stamp("regular")):
 		return 0
-	return 2 + shuffles - int(stamp("regular")) + (1 if against == "regular" else 0)
+	return 2 + shuffles - int(stamp("regular"))
 
 
 func shuffle_shelf() -> bool:
@@ -393,8 +382,6 @@ func use_counter(target := 0) -> bool:
 
 ## Delivers a parcel to them. Returns what fell off their belt.
 func _to_them(id: String, lv := 1) -> Array:
-	if id == "empty" and against == "junk_mail":
-		return []
 	tally.delivered += 1
 	if id == "empty":
 		tally.empties += 1
@@ -428,7 +415,7 @@ func levels() -> Dictionary:
 
 
 func their_levels() -> Dictionary:
-	return Belts.effective(theirs, belt, 1 if against == "bubble_wrap" else 0)
+	return Belts.effective(theirs, belt)
 
 
 ## Everything a Battle needs. Building it again gives the same wave, so a wave can be restarted.
@@ -443,9 +430,8 @@ func setup() -> Dictionary:
 	if last_stand_used:
 		stamps_now.erase("last_stand")
 	return {wave = wave, people = n, room = room, belt = belt, theirs = theirs, places = places, their_places = their_places(), junk = junk(),
-		wrap = int(stamp("bubble_wrap")), their_wrap = 1 if against == "bubble_wrap" else 0,
-		their_extra = 1 if chaos >= 7 and wave >= 11 else 0, captain = captain, stamps = stamps_now, against = against, chaos = chaos,
-		meter = meter, plan = plan, seed = stream("battle").seed}
+		wrap = int(stamp("bubble_wrap")), their_extra = 1 if chaos >= 7 and wave >= 11 else 0, captain = captain, stamps = stamps_now,
+		chaos = chaos, meter = meter, plan = plan, seed = stream("battle").seed}
 
 
 ## Books the result of a wave.
@@ -463,7 +449,7 @@ func finish(b: Battle) -> void:
 	last_stand_used = last_stand_used or b.last_stand_used
 	people = maxi(1, b.people())
 	meter = b.meter
-	var wage := Tune.wage(wave) - (1 if against == "tips" else 0)
+	var wage := Tune.wage(wave)
 	var tips := mini(coins / 5, int(stamp("tips"))) if stamps.has("tips") else 0
 	coins += b.purse + wage + tips
 	tally.coins += b.purse + wage + tips
@@ -526,7 +512,7 @@ func _chain(news: Array) -> void:
 
 # --- saving -------------------------------------------------------------------------------------------------------------------------
 
-const KEEP := ["seed_", "wave", "captain", "stamps", "against", "chaos", "people", "coins", "belt", "places", "room", "theirs", "hand", "late", "meter",
+const KEEP := ["seed_", "wave", "captain", "stamps", "chaos", "people", "coins", "belt", "places", "room", "theirs", "hand", "late", "meter",
 	"last_stand_used", "catalogue", "recipes", "guided", "phase", "shelf", "counter", "shuffles", "hired", "strap_sold", "served", "receipt", "tally"]
 
 

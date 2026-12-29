@@ -1,6 +1,6 @@
 class_name EnvelopeScreen
 extends Control
-## A run is a letter to wave 20: who sends it, which stamps are on it, and what the other side has got hold of.
+## A run is a letter to wave 20: who sends it, and which stamps are on it.
 
 var main: Main
 
@@ -50,19 +50,6 @@ func rebuild() -> void:
 	var wide := size.x > size.y
 	var side := Kit.column(12)
 	side.add_child(who)
-	if p.against != "":
-		var card := DepotScreen.Card.new(Paint.PAPER, Paint.RED)
-		card.strip_h = 30.0
-		var cc := Kit.column(6)
-		cc.add_child(Kit.label("THEY GOT THE OTHER ONE", Kit.HEAD, 17, Color.WHITE))
-		var row := Kit.row(12)
-		row.add_child(StampTile.make(p.against, 1, 46.0))
-		var w := Kit.words("%s: %s" % [Content.STAMPS[p.against].name, Content.STAMPS[p.against].them_text], Kit.BOLD, 16)
-		w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(w)
-		cc.add_child(row)
-		card.add_child(Kit.pad(cc, 12, 5, 12, 10))
-		side.add_child(card)
 	if p.chaos_open > 0:
 		side.add_child(_chaos(p))
 	side.add_child(Kit.space())
@@ -126,7 +113,7 @@ func turn(step: int) -> void:
 func _send() -> void:
 	var p := App.profile
 	App.save_profile()
-	main.start_run(Run.start({seed = randi() % 2000000000, captain = p.captain, unlocked = p.parcels(), stamps = p.on_envelope(), against = p.against,
+	main.start_run(Run.start({seed = randi() % 2000000000, captain = p.captain, unlocked = p.parcels(), stamps = p.on_envelope(),
 		chaos = mini(p.chaos, p.chaos_open)}))
 
 

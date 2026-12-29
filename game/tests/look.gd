@@ -310,7 +310,6 @@ func _screen(view: SubViewport) -> void:
 	p.runs = 6
 	p.stamps = {headcount = 2, sure_shot = 1, junk_mail = 1, haggler = 1, overtime = 1, light_feet = 3}
 	p.envelope = ["headcount", "sure_shot", "junk_mail"]
-	p.against = "quick_hands"
 	p.captain = a.get("captain", "pip")
 	p.picks = 1
 	p.wins = int(a.get("wins", "0"))
