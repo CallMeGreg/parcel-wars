@@ -33,7 +33,6 @@ func rebuild() -> void:
 
 	var who := DepotScreen.Card.new(Paint.PAPER)
 	var c := Kit.column(5)
-	c.add_child(Kit.label(info.title, Kit.SUB, 16, Color(Paint.INK, 0.6)))
 	if open:
 		var trait_ := Kit.row(9)
 		trait_.add_child(Tile.make(info.parcel, 1, "you", 46.0, func(_t: Tile) -> void: main.open_sheet(ParcelCard.new(info.parcel, 1))))
@@ -47,10 +46,10 @@ func rebuild() -> void:
 		c.add_child(Kit.words("To unlock: %s." % info.need_text, Kit.BOLD, 17))
 	who.add_child(Kit.pad(c, 14, 9, 14, 12))
 
-	var root := Kit.column(12)
-	root.add_child(head)
-	root.add_child(envelope)
-	root.add_child(who)
+	# A wide screen has the envelope on the left and everything else beside it.
+	var wide := size.x > size.y
+	var side := Kit.column(12)
+	side.add_child(who)
 	if p.against != "":
 		var card := DepotScreen.Card.new(Paint.PAPER, Paint.RED)
 		card.strip_h = 30.0
@@ -63,19 +62,34 @@ func rebuild() -> void:
 		row.add_child(w)
 		cc.add_child(row)
 		card.add_child(Kit.pad(cc, 12, 5, 12, 10))
-		root.add_child(card)
+		side.add_child(card)
 	if p.chaos_open > 0:
-		root.add_child(_chaos(p))
-	root.add_child(Kit.space())
+		side.add_child(_chaos(p))
+	side.add_child(Kit.space())
 	var go := Btn.make("Send it", "blue", 29.0, _send)
 	go.sound = "stamp"
 	go.disabled = not open
-	root.add_child(go)
+	side.add_child(go)
+
+	var root := Kit.column(12)
+	root.add_child(head)
+	side.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if wide:
+		var both := Kit.row(18)
+		both.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		for c_: Control in [envelope, side]:
+			c_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			both.add_child(c_)
+		envelope.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		root.add_child(both)
+	else:
+		root.add_child(envelope)
+		root.add_child(side)
 
 	var i := App.insets
-	var most := 480.0
+	var most := 940.0 if wide else 480.0
 	var gap := maxi(14, roundi((size.x - most) * 0.5))
-	var m := Kit.pad(root, gap, roundi(maxf(i.y, 10.0)) + 4, gap, roundi(maxf(i.w, 12.0)) + 6)
+	var m := Kit.pad(Fit.of(root), gap, roundi(maxf(i.y, 10.0)) + 4, gap, roundi(maxf(i.w, 12.0)) + 6)
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(m)
 
@@ -150,10 +164,10 @@ class Letter:
 		row.reset_size()
 		resized.connect(func() -> void: row.position = Vector2(size.x - row.size.x - 14, 14))
 		row.position = Vector2(size.x - row.size.x - 14, 14)
-		var left := Btn.sign_("back", owner_.turn.bind(-1), 40.0, "kraft")
-		var right := Btn.sign_("play", owner_.turn.bind(1), 40.0, "kraft")
-		left.position = Vector2(14, 176)
-		right.position = Vector2(128, 176)
+		var left := Btn.sign_("back", owner_.turn.bind(-1), 38.0, "kraft")
+		var right := Btn.sign_("play", owner_.turn.bind(1), 38.0, "kraft")
+		left.position = Vector2(9, 88)
+		right.position = Vector2(138, 88)
 		add_child(left)
 		add_child(right)
 
@@ -172,9 +186,10 @@ class Letter:
 			x += 25.0
 			k += 1
 		Kit.write(self, "FROM", Kit.MONO, 12.0 / Kit.text_scale, Vector2(20, 26), Color(Paint.INK, 0.6), HORIZONTAL_ALIGNMENT_LEFT)
-		var face := Rect2(24, 36, 134, 134)
+		var face := Rect2(36, 40, 112, 112)
 		draw_texture_rect(Kit.icon("captain_" + p.captain), face, false, Color.WHITE if open else Color(0.1, 0.12, 0.25, 0.75))
-		Kit.write(self, info.name if open else "???", Kit.HEAD, 31.0 / Kit.text_scale, Vector2(91, 192), Paint.INK)
+		Kit.write(self, info.name if open else "???", Kit.HEAD, 31.0 / Kit.text_scale, Vector2(92, 176), Paint.INK)
+		Kit.write(self, info.title if open else "", Kit.SUB, 16.0 / Kit.text_scale, Vector2(92, 202), Color(Paint.INK, 0.6))
 		var ax := 186.0
 		Kit.write(self, "TO", Kit.MONO, 12.0 / Kit.text_scale, Vector2(ax, 134), Color(Paint.INK, 0.6), HORIZONTAL_ALIGNMENT_LEFT)
 		Kit.write(self, "Wave 20", Kit.HEAD, 31.0 / Kit.text_scale, Vector2(ax, 158), Paint.INK, HORIZONTAL_ALIGNMENT_LEFT)

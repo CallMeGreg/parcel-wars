@@ -1,10 +1,12 @@
 extends Boss
 ## Wave 10. Three trucks, one per lane. The van lets runners out, the tanker rolls barrels down its lane, the tow truck repairs the
-## other two. They come closer all the time, and the last one drives angry.
+## other two. They come closer all the time, and the last one drives angry. (From chaos level 6 on they change lanes.)
 
 const JOBS := ["van", "tanker", "tow"]
 
 var timers := {van = 4.0, tanker = 6.0, tow = 0.0}
+var shuffle_t := 7.0
+var passing := {}  ## the uid of a truck that pulls out to change lanes -> seconds left
 
 
 func begin() -> void:
@@ -17,7 +19,7 @@ func begin() -> void:
 		order[i] = order[j]
 		order[j] = t
 	for i in 3:
-		var p := part(order[i], lane(i), d + i * 1.5, 1.2, 1.5, health(9.0 if order[i] != "tow" else 7.0))
+		var p := part(order[i], lane(i), d + i * 1.5, 1.2, 1.5, health(8.2 if order[i] != "tow" else 6.4))
 		max_hp += p.hp
 	hp = max_hp
 
@@ -33,7 +35,7 @@ func hit(p: Battle.Prop, dmg: float) -> void:
 		parts.erase(p)
 		battle.booms.append({t = 0.0, x = p.x, d = p.d, r = 3.0, dmg = battle.base_hp * 8.0, people = 0, source = "ours"})
 		battle.say([Battle.Ev.BOSS, "part", p.x, p.d, p.id])
-		for i in 6:
+		for i in 4:
 			battle.drop_coin(p.x, minf(p.d, 16.0), 1)
 		x = p.x
 		d = p.d
@@ -57,12 +59,28 @@ func step(dt: float) -> void:
 		d = maxf(d - 0.13 * dt * battle.h_speed, 12.0)
 	var angry := parts.size() == 1
 	var fast := battle.h_rate * (1.7 if angry else 1.0)
+	if battle.chaos_level >= 6 and act != "enter" and not angry:
+		shuffle_t -= dt
+		if shuffle_t <= 0.0:
+			shuffle_t = 8.0
+			var a := parts[battle.rng.randi() % parts.size()]
+			var others := parts.filter(func(q: Battle.Prop) -> bool: return q != a)
+			var b: Battle.Prop = others[battle.rng.randi() % others.size()]
+			var l := a.lane
+			a.lane = b.lane
+			b.lane = l
+			passing = {a.uid: 1.6}
+			battle.say([Battle.Ev.BOSS, "swap", a.x, a.d])
 	for i in parts.size():
 		var p := parts[i]
-		var want := d + sin(battle.time * 0.7 + p.lane * 2.1) * 1.2
+		var out := 0.0
+		if passing.has(p.uid):
+			passing[p.uid] -= dt
+			if passing[p.uid] > 0.0:
+				out = 5.0  # drops back, so that they don't drive through each other
+		var want := d + out + sin(battle.time * 0.7 + p.lane * 2.1) * 1.2
 		p.d = move_toward(p.d, want, 12.0 * dt)
-		if angry:
-			p.x = move_toward(p.x, clampf(battle.squad_x, -3.0, 3.0), 1.5 * dt)
+		p.x = move_toward(p.x, clampf(battle.squad_x, -3.0, 3.0) if angry else lane(p.lane), (1.5 if angry else 3.4) * dt)
 		if act == "enter":
 			continue
 		timers[p.id] -= dt * fast

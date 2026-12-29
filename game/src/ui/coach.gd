@@ -11,9 +11,10 @@ const NOTES := {
 	fire = "You fire by yourself. Stand in front of what you want to hit.",
 	touch = "One touch costs one person. When nobody is left, it is over.",
 	parcel = "Two parcels, and time for one. Shoot it down to zero to sign for it.",
-	signed = "Yours. It works for everybody in your squad, for the rest of the run.",
+	signed = "Yours. It works for everybody in your squad, from now on.",
 	courier = "Nobody signed for this one, so it goes to them. You can still shoot it down.",
-	wear = "Look what they are wearing. That is what you left behind.",
+	theirs = "They have it now, and so does everyone who comes after them.",
+	spare = "Your belt is full. It works for now, but the Depot has to find it a place.",
 	throw = "Something lands where the ring is. Don't be there.",
 	chaos = "Total Chaos is ready. Press it when things get tight.",
 	minus = "This one takes people away. Leave it to them, and don't shoot it up.",
@@ -28,6 +29,7 @@ const NOTES := {
 
 var screen: WaveScreen
 var _open := {}  ## notes that have not been read yet
+var _due := {}  ## a note that waits until a parcel has landed: {id, side, parcel, t}
 var _text := ""
 var _target := Vector2.ZERO
 var _t := 0.0
@@ -35,6 +37,7 @@ var _walk_hint := false
 var _walked := 0.0
 var _last_x := 0.0
 var _label: Label
+var _box := Rect2()
 
 
 func _init(screen_: WaveScreen) -> void:
@@ -81,8 +84,16 @@ func _say(id: String, text: String, target: Vector2) -> void:
 		add_child(_label)
 	_label.text = text
 	_label.add_theme_font_size_override("font_size", Kit.size(19))
-	_label.size = Vector2(minf(size.x - 72.0, 320.0), 10)
 	_label.visible = true
+	_layout()
+
+
+## Not in _draw(): a child that is moved there stays where it was until something else redraws it. The height starts from nothing each
+## time, because a label that was once measured narrow keeps the height it needed then.
+func _layout() -> void:
+	_label.size = Vector2(minf(size.x - 72.0, 320.0), 0.0)
+	_box = place(_label, _target, size)
+	_label.position = _box.position + Vector2(18, 13)
 	queue_redraw()
 
 
@@ -95,11 +106,14 @@ func react(e: Array) -> void:
 		return
 	match e[0]:
 		Ev.LOST: _say("touch", NOTES.touch, _where(e[1], e[2]))
-		Ev.OPENED: _say("signed", NOTES.signed, Vector2(size.x - 60.0, screen.hud.top() + 84.0))
+		Ev.OPENED: _due = {id = "signed" if e[5] else "spare", side = "you", parcel = e[3], t = 0.75}
+		Ev.DELIVERED: _due = {id = "theirs", side = "them", parcel = e[3], t = 0.75}
 		Ev.UNCLAIMED: _say("courier", NOTES.courier, _where(e[1], -0.5, 2.0))
 		Ev.THROW: _say("throw", NOTES.throw, _where(screen.battle.squad_x, 0.0))
 		Ev.CHAOS_READY: _say("chaos", NOTES.chaos, screen.hud.chaos_center() - Vector2(0, 30))
-		Ev.GATE_THEM: _say("their_gate", NOTES.their_gate, _where(e[1], e[2]))
+		Ev.GATE_THEM:
+			if not _open.has("gate") and e[2] < 40.0:
+				_say("their_gate", NOTES.their_gate, _where(e[1], e[2]))
 		Ev.JOIN:
 			if e[1] == 0:
 				_say("full", NOTES.full, _where(e[2], 0.0))
@@ -115,8 +129,17 @@ func tick(dt: float) -> void:
 			_walk_hint = false
 			App.profile.seen["walk"] = true
 		screen.hud.show_hints()
+	if blocking():
+		_layout()
 	queue_redraw()
-	if _open.is_empty() or blocking() or b.done:
+	if blocking():
+		return
+	if not _due.is_empty():
+		_due.t -= dt
+		if _due.t <= 0.0:
+			_say(_due.id, NOTES[_due.id], screen.hud.place_of(_due.side, _due.parcel) + Vector2(0, 8))
+			_due = {}
+	if _open.is_empty() or b.done:
 		return
 	if b.wave == 1 and b.time < 1.6:
 		return  # first the walking
@@ -132,7 +155,7 @@ func tick(dt: float) -> void:
 					_say("minus", NOTES.minus, at.call())
 			K.PARCEL:
 				if p.d < 30.0:
-					if b.plan.parcels.size() >= 3:
+					if b.props.filter(func(q: Battle.Prop) -> bool: return q.kind == K.PARCEL and absf(q.d - p.d) < 1.0).size() == 3:
 						_say("three", NOTES.three, at.call())
 					_say("parcel", NOTES.parcel, at.call())
 			K.WALL:
@@ -152,16 +175,9 @@ func tick(dt: float) -> void:
 			continue
 		if b.fd[i] < 24.0:
 			_say("fire", NOTES.fire, _where(b.fx[i], b.fd[i]))
-		if b.wave >= 3 and not b.them.is_empty() and _wears(i):
-			_say("wear", NOTES.wear, _where(b.fx[i], b.fd[i]))
 		var foe: Dictionary = Content.FOES[b.ftype[i]]
 		if foe.note != "" and _open.has("foe_" + foe.id):
 			_say("foe_" + foe.id, "%s. %s" % [foe.name, foe.note], _where(b.fx[i], b.fd[i]))
-
-
-func _wears(i: int) -> bool:
-	var b := screen.battle
-	return b.fhat[i] > 0 or b.fflags[i] != 0 or b.them.has("coffee") or b.them.has("gloves") or b.them.has("clover")
 
 
 func _gui_input(e: InputEvent) -> void:
@@ -193,27 +209,29 @@ func _draw() -> void:
 		Kit.write(self, text, Kit.HEAD, 24, Vector2(size.x * 0.5, y), Paint.INK)
 	if not blocking():
 		return
-	bubble(self, _label, _target, size, _t)
+	bubble(self, _box, _target, size, _t)
 
 
-## A paper label that points at something. The label keeps clear of what it points at.
-static func bubble(on: Control, label: Label, target: Vector2, room: Vector2, t: float, hint := "Tap to go on") -> void:
+## Where the label goes: near what it points at, but clear of it and inside the screen.
+static func place(label: Label, target: Vector2, room: Vector2) -> Rect2:
 	var w := label.size.x + 36.0
 	var h := label.get_minimum_size().y + 54.0
-	var above := target.y > room.y * 0.5
-	var y := target.y - h - 46.0 if above else target.y + 46.0
+	var y := target.y - h - 46.0 if target.y > room.y * 0.5 else target.y + 46.0
 	y = clampf(y, maxf(App.insets.y, 8.0) + 60.0, room.y - h - maxf(App.insets.w, 10.0) - 20.0)
-	var x := clampf(target.x - w * 0.5, 14.0, room.x - w - 14.0)
+	return Rect2(clampf(target.x - w * 0.5, 14.0, room.x - w - 14.0), y, w, h)
+
+
+## A paper label that points at something.
+static func bubble(on: Control, r: Rect2, target: Vector2, room: Vector2, t: float, hint := "Tap to go on") -> void:
+	var above := target.y > room.y * 0.5
 	var pop := 1.0 - pow(1.0 - clampf(t / 0.16, 0.0, 1.0), 3.0)
-	var r := Rect2(x, y, w, h)
 	on.draw_rect(Rect2(Vector2.ZERO, room), Color(0.07, 0.06, 0.14, 0.34 * pop))
 	on.draw_arc(target, 30.0 + 5.0 * sin(t * 6.0), 0, TAU, 40, Paint.INK, 7.0, true)
 	on.draw_arc(target, 30.0 + 5.0 * sin(t * 6.0), 0, TAU, 40, Paint.YELLOW, 4.0, true)
-	var tip := clampf(target.x, x + 28.0, x + w - 28.0)
+	var tip := clampf(target.x, r.position.x + 28.0, r.end.x - 28.0)
 	var edge := r.end.y if above else r.position.y
 	var dir := 1.0 if above else -1.0
 	on.draw_colored_polygon(PackedVector2Array([Vector2(tip - 15, edge - dir * 4), Vector2(tip + 15, edge - dir * 4), Vector2(tip, edge + dir * 20)]), Paint.INK)
-	Kit.slab(on, r, Paint.PAPER, Kit.PAPER, 12.0, 3.0, 4.0 if above else 4.0)
+	Kit.slab(on, r, Paint.PAPER, Kit.PAPER, 12.0, 3.0, 4.0)
 	on.draw_colored_polygon(PackedVector2Array([Vector2(tip - 10, edge - dir * 6), Vector2(tip + 10, edge - dir * 6), Vector2(tip, edge + dir * 13)]), Paint.PAPER)
-	label.position = r.position + Vector2(18, 13)
 	Kit.write(on, hint, Kit.SUB, 15, Vector2(r.get_center().x, r.end.y - 19), Color(Paint.INK, 0.45 + 0.2 * sin(t * 4.0)))

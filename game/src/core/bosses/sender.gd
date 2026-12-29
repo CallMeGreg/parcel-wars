@@ -1,31 +1,46 @@
 extends Boss
-## Wave 20. A walking heap of everything you refused. It has a few moves of its own; the rest it takes from their belt.
+## Wave 20. A walking heap of everything you refused. It has a few moves of its own; the rest comes from their belt. Now and then it
+## throws one of those parcels back on the road: sign for it, and the thing is yours and the Sender has one move less.
 
 const STAY := 18.5
 
 var body: Battle.Prop
 var turn := 0
 var lanes: Array = []
-var moves: Array = ["slam", "rain", "slam", "returns"]
+var again := false  ## chaos level 6: the second slam lands where you ran to
 var small := false  ## the one that pops out of the big one, if they have Nesting Dolls
 var healed := false
 var shell := 0.0  ## Hard Hats: what the first hits of a phase go into
 
 
 func begin() -> void:
-	max_hp = health(38.0)
+	max_hp = health(43.0)
 	hp = max_hp
 	d = 60.0
 	body = part("body", 0.0, d, 2.2 if not battle.them.has("jumbo") else 2.7, 1.4, max_hp)
+	_shell()
+
+
+## Its own moves and the ones their belt gives it, as it is right now.
+func moves() -> Array:
+	var out := ["slam", "rain", "slam"]
 	for id_: String in battle.them:
 		match id_:
-			"fireworks": moves.append("rockets")
-			"dynamite": moves.append("barrels")
-			"marksman": moves.append("lines")
-			"gloves", "weights", "bricks": moves.append("slam")
-			"flyers", "offers": moves.append("crowd")
-			"rubber", "sauce": moves.append("rain")
-	_shell()
+			"fireworks": out.append("rockets")
+			"dynamite": out.append("barrels")
+			"marksman": out.append("lines")
+			"gloves", "weights", "bricks": out.append("slam")
+			"flyers", "offers": out.append("crowd")
+			"rubber", "sauce": out.append("rain")
+	return out
+
+
+func signed(p: Battle.Prop) -> void:
+	if p.state != Battle.RETURNED:
+		return
+	# It hurts to lose something.
+	battle.say([Battle.Ev.BOSS, "lost", x, d, p.id])
+	hit(body, max_hp * 0.03 * p.value)
 
 
 func _shell() -> void:
@@ -91,14 +106,19 @@ func step(dt: float) -> void:
 			d = move_toward(d, STAY - phase * 1.5, 3.0 * dt)
 			if act_t > 1.75 / fast:
 				turn += 1
-				_move(moves[(turn + battle.rng.randi() % 2) % moves.size()])
+				var can := moves()
+				_move("returns" if turn % 3 == 2 and _can_return() else can[(turn + battle.rng.randi() % 2) % can.size()])
 		"slam":
 			if act_t > 1.2:
 				battle.say([Battle.Ev.BOSS, "slam", x, d, lanes.duplicate()])
 				for l: int in lanes:
 					strike(lane(l), 1.4, 4 + phase * 2)
 					battle.say([Battle.Ev.BOOM, lane(l), 1.5, 2.0, "boss"])
-				go("walk")
+				again = battle.chaos_level >= 6 and not again
+				if again:
+					_move("slam")
+				else:
+					go("walk")
 		"lines":
 			if act_t > 1.0:
 				for w: float in lanes:
@@ -143,9 +163,19 @@ func _move(name: String) -> void:
 			b.spawn_group({type = Content.Foe.GRUNT, n = 14 + phase * 4, x = x, d = d - 2.0, w = 5.0})
 			go("walk")
 		"returns":
-			# Throws one of the parcels back on the road. Sign for it, or it goes round again.
-			if not b.them.is_empty() and b.props.filter(func(p: Battle.Prop) -> bool: return p.kind == Battle.Kind.PARCEL).is_empty():
-				var ids := b.them.keys()
-				var back_: String = ids[b.rng.randi() % ids.size()]
-				b.add_parcel(lane(b.rng.randi() % 3), d - 2.0, back_)
+			var from := b.theirs.filter(func(p: Dictionary) -> bool: return p.id not in ["empty", "sticker", "ticking", "chain"])
+			var back_: Dictionary = from[b.rng.randi() % from.size()]
+			b.theirs.erase(back_)
+			b._change()
+			var p := b.add_parcel(lane(b.rng.randi() % 3), d - 2.0, back_.id, back_.lv)
+			p.state = Battle.RETURNED
+			p.hp *= 0.42
+			p.max_hp = p.hp
+			b.say([Battle.Ev.BOSS, "returns", p.x, p.d, p.id])
 			go("walk")
+
+
+## One at a time, and only if there is something to give back.
+func _can_return() -> bool:
+	return battle.theirs.any(func(p: Dictionary) -> bool: return p.id not in ["empty", "sticker", "ticking", "chain"]) \
+			and not battle.props.any(func(p: Battle.Prop) -> bool: return p.kind in [Battle.Kind.PARCEL, Battle.Kind.COURIER])

@@ -11,6 +11,8 @@ const LANES: Array[float] = [-3.0, 0.0, 3.0]
 const FAR := 56.0
 const SHOT_SPEED := 42.0
 
+const DRESSED := 24.0  ## whoever is closer than this has no time to put anything on
+
 const MAX_FOES := 460
 const MAX_SHOTS := 420
 const MAX_PEOPLE := 110
@@ -34,6 +36,7 @@ const COIN := 2
 const DOLL := 4
 const REVIVE := 8
 const GOLD := 16
+const RETURNED := 5  ## the state of a parcel the last boss has thrown back
 
 
 class Prop:
@@ -68,6 +71,19 @@ var events: Array = []
 var quiet := false  ## without a view nobody collects the events
 
 # --- both sides
+## The belts, as parcels. Whatever is signed for goes on them at once, in the middle of the wave; Run takes them over afterwards.
+var belt: Array = []
+var theirs: Array = []
+var spare: Array = []  ## signed for with a full belt: it works from your hands, and the Depot finds it a place
+var fell: Array = []  ## what has dropped off their belt in this wave
+var places := 99
+var their_places := 99
+var junk := 1
+var wrap := 0
+var their_wrap := 0
+var their_extra := 0  ## copies they get on top of what is in the parcel
+var borrowed := false  ## Mix-Up: for a while everything on their belt is yours, and they have nothing
+## What the belts amount to, {id: level}.
 var you := {}
 var them := {}
 var stamps := {}
@@ -98,8 +114,8 @@ var sfire := PackedFloat32Array()  ## seconds until a burning one falls, 0 = not
 var slow_t := 0.0
 var shove_t := 0.0
 var guard := 0  ## hits that cost nobody (captain, muscle, box fort)
-var muscle := 0
-var muscle_max := 0
+var muscle := 0  ## hits the big guy in front still takes
+var muscle_used := 0
 var back := PackedFloat32Array()  ## people on their way back up
 var spin := 0  ## counts shots, for rockets
 var immune := 0.0
@@ -175,7 +191,7 @@ var purse := 0
 var signed: Array = []
 var delivered: Array = []
 var denied: Array = []
-var taken := {}  ## parcels a thief has lifted off your belt, {id: level}; shot down in time, they come back
+var taken := {}  ## parcels a thief has lifted off your belt; shot down in time, they come back
 var first_gate := true
 var their_first_gate := true
 var _uid := 1
@@ -218,11 +234,15 @@ var h_rate := 1.0
 var blast_size := 1.0
 
 
-## setup: {wave, people, you, them, captain, stamps, against, chaos, meter, plan, seed}. All but `plan` have defaults.
+## setup: {wave, people, belt, theirs, places, their_places, junk, wrap, their_wrap, their_extra, captain, stamps, against, chaos, meter, plan,
+## seed}. All but `plan` have defaults; tools may pass `you` and `them` as {id: level} instead of belts.
 func _init(setup: Dictionary) -> void:
 	wave = setup.get("wave", 1)
-	you = setup.get("you", {})
-	them = setup.get("them", {})
+	belt = setup.get("belt", _as_belt(setup.get("you", {}))).duplicate(true)
+	theirs = setup.get("theirs", _as_belt(setup.get("them", {}))).duplicate(true)
+	for key: String in ["places", "their_places", "junk", "wrap", "their_wrap", "their_extra"]:
+		if setup.has(key):
+			set(key, setup[key])
 	captain = setup.get("captain", "pip")
 	stamps = setup.get("stamps", {})
 	against = setup.get("against", "")
@@ -247,21 +267,152 @@ func _init(setup: Dictionary) -> void:
 	for a: PackedInt32Array in [shp, shat, smini]:
 		a.resize(MAX_PEOPLE)
 	_head.resize(COLS * ROWS)
-	tune()
+	_add_up()
 	meter_need = Tune.meter(wave) * (1.1 if against == "overtime" else 1.0) / (1.0 + stamp("overtime") / 100.0)
 	chaos_len = Content.CAPTAINS[captain].chaos
-	guard = (4 if captain == "moose" else 0) + int(stamp("box_fort")) * int(setup.get("boxes", 0))
-	if you.has("muscle"):
-		muscle_max = int(mine("muscle"))
-		muscle = muscle_max
+	guard = (4 if captain == "moose" else 0) + int(stamp("box_fort")) * belt.filter(func(p: Dictionary) -> bool: return p.id == "empty").size()
+	muscle = int(mine("muscle"))
 	_join(int(setup.get("people", 3)), 0.0, 0.0, true)
-	_spawns = plan.spawns
+	_spawns = plan.spawns.duplicate()
 	if plan.has("boss"):
 		boss = Boss.make(plan.boss, self)
 	if you.has("goose"):
-		goose = {x = 1.0, d = 9.0, left = int(mine("goose")), t = 0.0, side = 0, on = false}
+		_new_goose(0, int(mine("goose")))
 	elif them.has("goose"):
-		goose = {x = 0.0, d = 40.0, left = int(yours("goose")), t = 0.0, side = 1, on = false}
+		_new_goose(1, int(yours("goose")))
+
+
+static func _as_belt(levels: Dictionary) -> Array:
+	return levels.keys().map(func(id: String) -> Dictionary: return Belts.parcel(id, levels[id]))
+
+
+func _new_goose(side: int, bites: int) -> void:
+	if goose.is_empty() or goose.left <= 0:
+		goose = {x = 1.0 - side, d = 9.0 if side == 0 else 40.0, left = bites, t = 0.0, side = side, on = false}
+	else:
+		goose.left += bites
+
+
+# --- the belts ----------------------------------------------------------------------------------------------------------------------
+
+func _add_up() -> void:
+	var held := belt.filter(func(p: Dictionary) -> bool: return not taken.has(p.id)) + spare
+	you = Belts.effective(held, theirs, wrap)
+	them = Belts.effective(theirs, held, their_wrap)
+	if borrowed:
+		for id: String in them:
+			you[id] = int(you.get(id, 0)) + int(them[id])
+		them = {}
+	tune()
+
+
+## The belts have changed in the middle of the wave: everybody who can puts on what is new. `dress` is false when they only get back
+## what they had.
+func _change(dress := true) -> void:
+	var was := you
+	var were := them
+	var h := {hats = your_hats, body = body, muscle = mine("muscle")}
+	var o := {hats = h_hats, dynamite = h_dynamite, party = h_party, dolls = h_dolls, revive = h_revive, hp = h_hp}
+	_add_up()
+	# Yours, at once.
+	if your_hats > h.hats:
+		var share: float = (your_hats - h.hats) / maxf(1.0 - h.hats, 0.01)
+		for i in sn:
+			if shat[i] == 0 and smini[i] == 0 and rng.randf() < share:
+				shat[i] = 1
+	if body != h.body:
+		_rebody()
+	muscle = maxi(int(mine("muscle")) - muscle_used, 0)
+	if you.has("goose") and not was.has("goose"):
+		_new_goose(0, int(mine("goose")))
+	if them.has("goose") and not were.has("goose"):
+		_new_goose(1, int(yours("goose")))
+	# Theirs: whoever is still far away puts it on, and everyone who comes after them.
+	if not dress:
+		return
+	for i in fn:
+		if fdead[i] == 1 or fd[i] < DRESSED or ftype[i] == Content.Foe.THIEF:
+			continue
+		if _new(o.hats, h_hats):
+			fhat[i] = 1
+		if _new(o.dynamite, h_dynamite):
+			fflags[i] |= DYNAMITE
+		if _new(o.dolls, h_dolls):
+			fflags[i] |= DOLL
+		if _new(o.revive, h_revive):
+			fflags[i] |= REVIVE
+		if _new(o.party, h_party):
+			fflags[i] |= COIN
+		if h_hp > o.hp:
+			fhp[i] *= h_hp / o.hp
+			fmax[i] *= h_hp / o.hp
+
+
+## Does somebody without it have it now, after its share went from `a` to `b`?
+func _new(a: float, b: float) -> bool:
+	return b > a and rng.randf() < (b - a) / maxf(1.0 - a, 0.01)
+
+
+## Jumbo Size came or went: two step into one, or one becomes two.
+func _rebody() -> void:
+	var i := 0
+	if body == 2:
+		while i < sn - 1:
+			if smini[i] == 0 and shp[i] == 1 and smini[sn - 1] == 0:
+				shp[i] = 2
+				_remove_person(sn - 1)
+			i += 1
+	else:
+		for j in range(sn - 1, -1, -1):
+			if shp[j] == 2 and sn < MAX_PEOPLE:
+				shp[j] = 1
+				sx[sn] = sx[j]
+				sd[sn] = sd[j]
+				scool[sn] = rng.randf() * 0.2
+				sborn[sn] = time
+				shp[sn] = 1
+				shat[sn] = 0
+				smini[sn] = 0
+				sfire[sn] = 0.0
+				sn += 1
+	_measure()
+
+
+## Yours now. A parcel's first wave is the next one, whenever in this one it came.
+func _sign_for(id: String, lv: int) -> void:
+	signed.append(id)
+	var known := Belts.find(belt, id) >= 0
+	if not Belts.put(belt, places, id, lv):
+		Belts.put(spare, 99, id, lv)
+	elif not known:
+		belt[-1].age = -1
+	if id == "empty":
+		guard += int(stamp("box_fort"))
+	_change()
+
+
+## Theirs now, unless somebody has seen to it that they never get an Empty Box. `alone`: nobody comes along with it.
+func _deliver(id: String, lv: int, alone := false) -> void:
+	delivered.append(id)
+	if id == "empty" and against == "junk_mail":
+		return
+	var had: int = them.get(id, 0)
+	fell.append_array(Belts.push(theirs, their_places, id, lv, junk))
+	theirs[-1].age = -1
+	_change()
+	# People who come by mail are on their way at once.
+	var now: int = them.get(id, 0)
+	if now > had and not alone:
+		_more(WavePlan.extras(id, had, now, time + 0.5, rng, true))
+
+
+## Adds spawns to the ones still to come.
+func _more(spawns: Array) -> void:
+	for s: Dictionary in spawns:
+		var at := _next
+		while at < _spawns.size() and _spawns[at].t < s.t:
+			at += 1
+		_spawns.insert(at, s)
 
 
 ## Your number for a parcel, 0 without it.
@@ -279,7 +430,7 @@ func stamp(id: String) -> float:
 	return float(Content.STAMPS[id].you[lv - 1]) if lv > 0 else 0.0
 
 
-## Turns the two belts into numbers. Called again when Mix swaps them in the middle of a wave.
+## Turns what is on the two belts into numbers.
 func tune() -> void:
 	run_speed = 8.2 * (1.0 + mine("coffee") / 100.0) * (1.0 + stamp("light_feet") / 100.0) * (1.3 if captain == "dash" else 1.0)
 	fire_rate = (1.0 + mine("coffee") / 100.0) * (1.0 + stamp("quick_hands") / 100.0)
@@ -417,11 +568,12 @@ func add_gate(x: float, d: float, value: int, top := 0) -> Prop:
 	return p
 
 
-func add_parcel(x: float, d: float, id: String) -> Prop:
+func add_parcel(x: float, d: float, id: String, lv := 0) -> Prop:
 	var hp := Tune.parcel_hp(wave)
 	hp *= (1.2 if chaos_level >= 2 else 1.0) * (1.1 if against == "opener" else 1.0) * (1.0 - stamp("opener") / 100.0)
 	var p := add_prop(Kind.PARCEL, x, d, 1.02, 0.6, maxf(hp, 6.0))
 	p.id = id
+	p.value = lv if lv > 0 else int(Content.ZONES[Content.zone(wave)].stack)
 	return p
 
 
@@ -696,6 +848,7 @@ func _remove_person(i: int) -> void:
 func _take(i: int, how: String) -> void:
 	if muscle > 0 and how != "fire":
 		muscle -= 1
+		muscle_used += 1
 		say([Ev.BLOCKED, squad_x, squad_r + 0.9])
 		return
 	_hit_person(i, how)
@@ -848,7 +1001,7 @@ func _strike(b: int, j: int) -> bool:
 	hurt(j, bdmg[b], bkind[b] == 1)
 	if bpierce[b] > 0:
 		bpierce[b] -= 1
-		bdmg[b] *= 0.75
+		bdmg[b] *= 0.85
 		blast[b] = hit_uid
 		return false
 	if bbounce[b] > 0:
@@ -961,9 +1114,8 @@ func _fell(j: int, how: String, lucky := false) -> void:
 				say([Ev.DROPPED, p.x, p.d, p.id])
 				if type == Content.Foe.THIEF:
 					p.gone = true
-					you[p.id] = taken.get(p.id, 1)
 					taken.erase(p.id)
-					tune()
+					_change()
 	if how == "touch":
 		return
 	if flags & DOLL:
@@ -1036,8 +1188,10 @@ func _hit_prop(p: Prop, dmg: float) -> void:
 
 func _open(p: Prop) -> void:
 	p.gone = true
-	signed.append(p.id)
-	say([Ev.OPENED, p.x, p.d, p.id, p.uid])
+	_sign_for(p.id, p.value)
+	say([Ev.OPENED, p.x, p.d, p.id, p.uid, Belts.find(belt, p.id) >= 0, p.value])
+	if boss:
+		boss.signed(p)
 
 
 func _barrel(p: Prop) -> void:
@@ -1086,11 +1240,12 @@ func _props(dt: float, scroll: float) -> void:
 				if p.t < 0.7:
 					p.d = -1.6
 				else:
-					p.d += (9.0 * (1.15 if against == "skeet" else 1.0)) * dt
+					# Once it is out of reach it hurries, so that what it brings arrives while you still remember it.
+					p.d += (9.0 if p.d < 28.0 else 18.0) * (1.15 if against == "skeet" else 1.0) * dt
 					if p.d > 46.0:
 						p.gone = true
-						delivered.append(p.id)
-						say([Ev.DELIVERED, p.x, p.d, p.id, p.uid])
+						_deliver(p.id, p.value + their_extra, p.state == RETURNED)
+						say([Ev.DELIVERED, p.x, p.d, p.id, p.uid, p.value + their_extra])
 			Kind.COPTER:
 				_copter(p, dt)
 			_:
@@ -1103,6 +1258,8 @@ func _send(p: Prop) -> void:
 	p.gone = true
 	var c := add_prop(Kind.COURIER, p.x, -1.6, 0.75, 0.6, Tune.courier_hp(wave))
 	c.id = p.id
+	c.value = p.value
+	c.state = p.state
 	say([Ev.UNCLAIMED, p.x, p.d, p.id, p.uid])
 
 
@@ -1121,7 +1278,7 @@ func _through_gate(p: Prop) -> void:
 		var came := _join(n, p.x, 1.2)
 		first_gate = false
 		say([Ev.JOIN, came, p.x, 0.5, "gate"])
-		for k in (n - came + 1) / 2:
+		for k in (n - came + 1) / 3:
 			drop_coin(p.x, 0.8, 1)
 	else:
 		for k in mini(-n, people() - 1):
@@ -1346,10 +1503,10 @@ func _foes(dt: float, scroll: float) -> void:
 		fx[i] = x
 		fd[i] = d
 
-		if d < near and absf(x - squad_x) < near + 0.5 and sn > 0:
-			_meet(i, stampede)
-		elif d < -6.0:
+		if d < -6.0:
 			fdead[i] = 1
+		elif d < near and absf(x - squad_x) < near + 0.5 and sn > 0:
+			_meet(i, stampede)
 
 
 ## Is there a divider between this foe and the squad, right at the squad's line?
@@ -1460,8 +1617,8 @@ func _pirate(i: int, dt: float, scroll: float) -> bool:
 				if fd[i] > FAR - 6.0:
 					p.gone = true
 					fdead[i] = 1
-					delivered.append(p.id)
-					say([Ev.DELIVERED, p.x, p.d, p.id, p.uid])
+					_deliver(p.id, p.value + their_extra)
+					say([Ev.DELIVERED, p.x, p.d, p.id, p.uid, p.value + their_extra])
 				return true
 		fstate[i] = 2
 		return false
@@ -1649,16 +1806,10 @@ func start_chaos() -> bool:
 	chaos_t = chaos_len
 	air_t = 0.0
 	if captain == "mix":
-		_swap()
+		borrowed = true
+		_change()
 	say([Ev.CHAOS, captain])
 	return true
-
-
-func _swap() -> void:
-	var mine_ := you
-	you = them
-	them = mine_
-	tune()
 
 
 func _chaos(dt: float) -> void:
@@ -1679,8 +1830,9 @@ func _chaos(dt: float) -> void:
 			booms.append({t = 0.35, x = x, d = d, r = 1.9, dmg = base_hp * 2.4 + pace * 0.12, people = 0, source = "ours"})
 	if chaos_t <= 0.0:
 		chaos_t = 0.0
-		if captain == "mix":
-			_swap()
+		if borrowed:
+			borrowed = false
+			_change(false)
 		say([Ev.CHAOS_END])
 
 

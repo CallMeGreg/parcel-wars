@@ -1,0 +1,168 @@
+extends Node
+## Builds every screen at the size of every kind of device, with small and large text, and complains about whatever sticks out of the
+## safe area or is cut off. A screen that fits here fits there.
+##
+##   Godot --headless --path game res://tests/fit.tscn [-- --only=depot] [--device=se]
+
+const DEVICES := {
+	se = [Vector2(375, 667), Vector4(0, 20, 0, 0)],
+	mini = [Vector2(375, 812), Vector4(0, 50, 0, 34)],
+	phone = [Vector2(390, 844), Vector4(0, 47, 0, 34)],
+	max = [Vector2(440, 956), Vector4(0, 62, 0, 34)],
+	ipad = [Vector2(744, 1133), Vector4(0, 24, 0, 20)],
+	ipad_wide = [Vector2(1133, 744), Vector4(0, 24, 0, 20)],
+	ipad_pro = [Vector2(1366, 1024), Vector4(0, 24, 0, 20)],
+	mac = [Vector2(1280, 800), Vector4.ZERO],
+	mac_small = [Vector2(960, 600), Vector4.ZERO],
+}
+const STATES := ["title", "title_run", "envelope", "depot_2", "depot_boss", "depot_double", "depot_counter", "depot_hand", "depot_pick", "depot_mix", "receipt", "receipt_boss",
+	"parcel", "yours", "settings", "settings_tilt", "pause", "catalogue", "album", "end", "picks", "news", "wave", "tour"]
+
+var bad := 0
+
+
+func _ready() -> void:
+	var only := ""
+	var device := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			only = arg.split("=")[1]
+		elif arg.begins_with("--device="):
+			device = arg.split("=")[1]
+	for name_: String in DEVICES:
+		if device != "" and device != name_:
+			continue
+		for text in 3:
+			for state: String in STATES:
+				if only == "" or state.begins_with(only):
+					await _try(name_, text, state)
+	print("fit: ", "ok" if bad == 0 else "%d problems" % bad)
+	get_tree().quit(1 if bad else 0)
+
+
+func _try(device: String, text: int, state: String) -> void:
+	var points: Vector2 = DEVICES[device][0]
+	var k := App.units(points)
+	var view := SubViewport.new()
+	view.size = Vector2i((points / k).round())
+	add_child(view)
+	App.insets = (DEVICES[device][1] as Vector4) / k
+	Kit.text_scale = App.TEXT_SIZES[text]
+	App.settings.controls = "tilt" if state == "settings_tilt" else "hold"
+	var main := _make(view, state)
+	for i in (45 if state == "depot_pick" else 8):
+		await get_tree().process_frame
+	var safe := Rect2(App.insets.x, App.insets.y, view.size.x - App.insets.x - App.insets.z, view.size.y - App.insets.y - App.insets.w).grow(1.0)
+	var found := {}
+	_look(main.over_all if main.sheet else main.screen, safe, found, "")
+	for what: String in found:
+		bad += 1
+		print("%-9s text %d  %-14s %s" % [device, text, state, what])
+	view.queue_free()
+	await get_tree().process_frame
+
+
+func _look(n: Node, safe: Rect2, found: Dictionary, path: String) -> void:
+	if n is Control:
+		var c := n as Control
+		if not c.is_visible_in_tree():
+			return
+		var leaf := c is Label or c is Btn or c is Tile or c is StampTile or c is BeltRow or c is Knob or c is ScrollContainer
+		if leaf:
+			var r := c.get_global_rect()
+			var name_ := _name(c)
+			if not safe.encloses(r):
+				var over := maxf(maxf(safe.position.x - r.position.x, r.end.x - safe.end.x), maxf(safe.position.y - r.position.y, r.end.y - safe.end.y))
+				found["%s sticks out by %d" % [name_, over]] = true
+			if c is Label:
+				var l := c as Label
+				if l.get_minimum_size().y > l.size.y + 1.5 or (l.autowrap_mode == TextServer.AUTOWRAP_OFF and l.get_minimum_size().x > l.size.x + 1.5):
+					found["%s is cut off" % name_] = true
+		if c is ScrollContainer:
+			return
+	for child in n.get_children():
+		_look(child, safe, found, path)
+
+
+func _name(c: Control) -> String:
+	var script := c.get_script() as Script
+	var kind: String = script.get_global_name() if script and script.get_global_name() != &"" else c.get_class()
+	var words := ""
+	if c is Label:
+		words = (c as Label).text
+	elif c is Btn:
+		words = (c as Btn).text
+	elif c is Tile:
+		words = (c as Tile).id
+	return "%s '%s'" % [kind, words.left(26)]
+
+
+func _make(view: SubViewport, state: String) -> Main:
+	var p := Profile.new()
+	App.profile = p
+	p.best = 17
+	p.runs = 6
+	p.wins = 2
+	p.chaos_open = 2
+	p.stamps = {headcount = 2, sure_shot = 1, junk_mail = 1, haggler = 1, overtime = 1, light_feet = 3}
+	p.envelope = ["headcount", "sure_shot", "junk_mail"]
+	p.against = "quick_hands"
+	p.captain = "mix" if state == "depot_mix" else "moose"
+	p.picks = 1
+	var wave: int = {depot_2 = 2, depot_boss = 15, depot_double = 17, receipt_boss = 16}.get(state, 18)
+	var run := Run.start({seed = 4, captain = p.captain, unlocked = Content.PARCELS.keys(), stamps = p.on_envelope()})
+	run.wave = wave
+	run.places = 8
+	run.room = 55
+	run.people = 48
+	run.coins = 123
+	if state == "depot_double":
+		run.recipes[17] = "double_booked"
+	run.belt = []
+	run.theirs = []
+	for id: String in ["needles", "sticker", "hats", "fireworks", "megaphone", "gloves", "dolls", "chopper"]:
+		Belts.put(run.belt, 8, id, 4)
+	for id: String in ["marksman", "ticking", "needles", "muscle", "megaphone"]:
+		Belts.push(run.theirs, 5, id, 3)
+	run._open_depot()
+	run.counter = {what = "strap", price = 38, sold = false} if state != "depot_2" else {}
+	if state == "depot_hand":
+		run.hand = [Belts.parcel("marksman", 2), Belts.parcel("sticker", 2)]
+	App.run = run if state != "title" else null
+	if state.begins_with("receipt"):
+		run.receipt = {wave = wave - 1, name = run.wave_name(wave - 1), signed = ["needles", "sticker"], delivered = ["marksman", "megaphone"], denied = ["chopper"],
+			fell = [Belts.parcel("ticking", 1), Belts.parcel("needles", 1)], kills = 388, lost = 49, purse = 27, wage = 12, tips = 4,
+			news = [{what = "stolen", id = "needles"}, {what = "burst", side = "you", ids = ["hats", "sticker"]}, {what = "chain", side = "them"}],
+			before = {belt = run.belt.duplicate(true), theirs = run.theirs.slice(0, 2)}, place = state == "receipt_boss", fresh = 12}
+	if state in ["end", "news"]:
+		run.phase = "won" if state == "news" else "over"
+		p.best = 3
+		p.wins = 0
+		run.tally.merge({kills = 6125, lost = 742, signed = 29, delivered = 36}, true)
+	var main := Main.new()
+	view.add_child(main)
+	match state:
+		"title", "title_run": pass
+		"envelope": main._show(EnvelopeScreen.new(main))
+		"end": main._show(EndScreen.new(main))
+		"picks": main._show(EndScreen.new(main, true))
+		"news":
+			main._show(EndScreen.new(main))
+			p.picks = 0
+			(main.screen as EndScreen)._next()
+		"wave": main._show(main._wave_screen(Battle.new(run.leave())))
+		_:
+			main._show(DepotScreen.new(main))
+			var depot := main.screen as DepotScreen
+			match state:
+				"tour": depot._explain()
+				"parcel": depot._shelf_info(null, 1)
+				"yours": depot._picked_yours(1, depot.your_belt._tiles[1])
+				"depot_pick":
+					depot._picking = "raise"
+					depot.refresh()
+				"settings", "settings_tilt": main.open_sheet(SettingsSheet.new(main))
+				"pause": main.open_sheet(PauseSheet.new(main))
+				"catalogue": main.open_sheet(CatalogueSheet.new(run.catalogue))
+				"album": main.open_sheet(AlbumSheet.new(main))
+	return main

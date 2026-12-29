@@ -169,7 +169,9 @@ func manifest(at := -1) -> Array:
 		n = 0
 	elif Content.BOSS_WAVES.has(w):
 		n = 2
-	elif w == 11 or (w > 11 and g.randf() < (0.55 if w < 16 else 0.75)):
+	elif Content.RECIPES[recipes[w]].has("twice"):
+		n = 4  # two and two
+	elif w >= 11 or (w >= 8 and g.randf() < 0.35):
 		n = 3
 	var before := manifest(w - 1) if w > 2 else []
 	var out := []
@@ -191,7 +193,7 @@ func wave_name(at := -1) -> String:
 # --- the Depot ----------------------------------------------------------------------------------------------------------------------
 
 func price(id: String, lv := 1, red := false) -> int:
-	var p: float = float(Content.PARCELS[id].price) * (1.0 + 0.75 * (lv - 1)) * (1.0 + 0.035 * wave)
+	var p: float = float(Content.PARCELS[id].price) * (1.0 + 0.75 * (lv - 1)) * (1.0 + 0.055 * wave)
 	p *= 1.0 - stamp("haggler") / 100.0
 	if captain == "penny":
 		p *= 0.85
@@ -228,7 +230,7 @@ func _open_counter() -> void:
 	if wave >= 8 and not strap_sold:
 		kinds.append("strap")
 	var what: String = kinds[g.randi() % kinds.size()]
-	var cost: float = {raise = 14 + wave * 0.6, recall = 10 + wave * 0.5, strap = 26}[what] * (1.0 + 0.5 * served)
+	var cost: float = {raise = 12 + wave * 1.1, recall = 9 + wave * 1.1, strap = 34}[what] * (1.0 + 0.5 * served)
 	counter = {what = what, price = maxi(1, roundi(cost * (1.0 - stamp("haggler") / 100.0))), sold = false}
 
 
@@ -242,7 +244,7 @@ func _stock_shelf() -> void:
 	for i in 3:
 		var id := _pick(g, _stock(wave), ids + (["empty"] if g.randf() < 0.6 else []))
 		ids.append(id)
-		var lv := 2 if zone >= 2 and g.randf() < 0.16 + 0.1 * (zone - 2) else 1
+		var lv: int = 1 + (1 if g.randf() < [0.0, 0.0, 0.25, 0.6][zone] else 0)
 		shelf.append({id = id, lv = lv, price = 0, red = false, sold = false})
 	var red: float = [0.0, 0.35, 0.5, 0.65][zone]
 	if chaos >= 3 and wave >= 3:
@@ -275,7 +277,7 @@ func _mine(id: String, lv := 1) -> void:
 	if not Belts.put(belt, places, id, lv):
 		var at := Belts.find(hand, id)
 		if at >= 0:
-			hand[at].lv = mini(int(hand[at].lv) + lv, Content.LEVELS)
+			hand[at].lv = mini(int(hand[at].lv) + lv, Content.MOST)
 		else:
 			hand.append(Belts.parcel(id, lv))
 
@@ -355,7 +357,7 @@ func hire_count() -> int:
 
 
 func hire_price() -> int:
-	return maxi(1, roundi((5.0 + wave * 0.5 + hired * 4.0) * (1.0 - stamp("haggler") / 100.0)))
+	return maxi(1, roundi((4.5 + wave * 0.7 + hired * 4.0) * (1.0 - stamp("haggler") / 100.0)))
 
 
 func hire() -> bool:
@@ -373,7 +375,7 @@ func use_counter(target := 0) -> bool:
 		return false
 	match counter.what:
 		"raise":
-			if target >= belt.size() or belt[target].lv >= Content.LEVELS or belt[target].id == "empty":
+			if target >= belt.size() or belt[target].lv >= Content.MOST or belt[target].id == "empty":
 				return false
 			belt[target].lv += 1
 		"recall":
@@ -421,17 +423,12 @@ func leave() -> Dictionary:
 	return setup()
 
 
-## How many levels higher everything counts here, on both belts.
-func lift() -> int:
-	return Content.ZONES[Content.zone(wave)].lift
-
-
 func levels() -> Dictionary:
-	return Belts.effective(belt, theirs, int(stamp("bubble_wrap")), lift())
+	return Belts.effective(belt, theirs, int(stamp("bubble_wrap")))
 
 
 func their_levels() -> Dictionary:
-	return Belts.effective(theirs, belt, 1 if against == "bubble_wrap" else 0, lift())
+	return Belts.effective(theirs, belt, 1 if against == "bubble_wrap" else 0)
 
 
 ## Everything a Battle needs. Building it again gives the same wave, so a wave can be restarted.
@@ -445,14 +442,20 @@ func setup() -> Dictionary:
 	var stamps_now := stamps.duplicate()
 	if last_stand_used:
 		stamps_now.erase("last_stand")
-	return {wave = wave, people = n, room = room, you = you, them = them, captain = captain, stamps = stamps_now, against = against, chaos = chaos,
-		meter = meter, plan = plan, seed = stream("battle").seed, boxes = belt.filter(func(p: Dictionary) -> bool: return p.id == "empty").size()}
+	return {wave = wave, people = n, room = room, belt = belt, theirs = theirs, places = places, their_places = their_places(), junk = junk(),
+		wrap = int(stamp("bubble_wrap")), their_wrap = 1 if against == "bubble_wrap" else 0,
+		their_extra = 1 if chaos >= 7 and wave >= 11 else 0, captain = captain, stamps = stamps_now, against = against, chaos = chaos,
+		meter = meter, plan = plan, seed = stream("battle").seed}
 
 
 ## Books the result of a wave.
 func finish(b: Battle) -> void:
 	tally.kills += b.kills
 	tally.lost += b.lost
+	tally.signed += b.signed.size()
+	tally.denied += b.denied.size()
+	tally.delivered += b.delivered.size()
+	tally.empties += b.delivered.count("empty")
 	if not b.won:
 		phase = "over"
 		receipt = {wave = wave, kills = b.kills, lost = b.lost}
@@ -464,18 +467,17 @@ func finish(b: Battle) -> void:
 	var tips := mini(coins / 5, int(stamp("tips"))) if stamps.has("tips") else 0
 	coins += b.purse + wage + tips
 	tally.coins += b.purse + wage + tips
-	tally.signed += b.signed.size()
-	tally.denied += b.denied.size()
+	# The belts have changed during the wave: what was signed for went on at once.
+	belt = b.belt.duplicate(true)
+	theirs = b.theirs.duplicate(true)
 	var news := []
-	var fell := []
-	var before := {belt = belt.duplicate(true), theirs = theirs.duplicate(true)}
+	var fell := b.fell.duplicate(true)
 	for id: String in b.taken:
 		var at := Belts.find(belt, id)
 		if at >= 0:
 			belt.remove_at(at)
 			news.append({what = "stolen", id = id})
-	for id: String in b.delivered:
-		fell.append_array(_to_them(id, 2 if chaos >= 7 and wave >= 11 else 1))
+	var before := {belt = belt.duplicate(true), theirs = theirs.duplicate(true)}
 	for i in range(late.size() - 1, -1, -1):
 		late[i].waves -= 1
 		if late[i].waves <= 0:
@@ -501,8 +503,8 @@ func finish(b: Battle) -> void:
 		receipt.place = true
 		receipt.fresh = fresh
 	wave += 1
-	for id: String in b.signed:
-		_mine(id)
+	for p: Dictionary in b.spare:
+		_mine(p.id, p.lv)
 	_open_depot()
 
 

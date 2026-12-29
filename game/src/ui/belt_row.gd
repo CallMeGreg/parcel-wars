@@ -60,6 +60,7 @@ func _where(slot: float) -> Vector2:
 
 func _tile(p: Dictionary) -> Tile:
 	var t := Tile.make(p.id, p.lv, side, tile_size, func(tile: Tile) -> void: picked.emit(_tiles.find(tile), tile))
+	t.custom_minimum_size = Vector2.ZERO  # a long belt has smaller tiles
 	add_child(t)
 	return t
 

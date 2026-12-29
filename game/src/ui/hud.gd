@@ -3,6 +3,17 @@ extends Control
 ## Everything over the road during a wave. Reads the battle, never touches it.
 
 const BELT := 30.0
+const FLIGHT := 0.62  ## seconds a parcel takes from the road to its belt
+
+## A parcel on one of the belts, as it is shown: it slides to its place, and it pops when something happens to it.
+class Slot:
+	var id := ""
+	var lv := 1
+	var at := 0.0
+	var pop := 0.0
+	var wait := 0.0  ## until what flies here has landed
+
+signal landed(side: String)
 
 var battle: Battle
 var run: Run
@@ -18,6 +29,9 @@ var _hint := 0.0  ## how strongly the hold hints show
 var _length := 40.0
 var _hurt := 0.0
 var held := 0
+var _slots := {you = [], them = [], spare = []}
+var _flights: Array = []  ## {id, side, from, t}
+var _drops: Array = []  ## {id, at, v, t}: what fell off a belt
 
 
 func _init() -> void:
@@ -36,6 +50,14 @@ func begin(b: Battle, r: Run) -> void:
 		_length = maxf(_length, float(s.t) + 10.0)
 	_ribbons.clear()
 	_floats.clear()
+	_flights.clear()
+	_drops.clear()
+	for side: String in _slots:
+		_slots[side] = []
+	_follow(0.0)
+	for side: String in _slots:
+		for s: Slot in _slots[side]:
+			s.pop = 0.0
 
 
 func top() -> float:
@@ -63,6 +85,17 @@ func _process(dt: float) -> void:
 		_ready_t = _ready_t + dt if battle.can_chaos() else 0.0
 		if battle.boss:
 			_boss_shown = lerpf(_boss_shown, maxf(battle.boss.hp, 0.0) / battle.boss.max_hp, 1.0 - exp(-8.0 * dt))
+		_follow(dt)
+	for f: Dictionary in _flights:
+		f.t += dt
+		if f.t >= FLIGHT:
+			landed.emit(f.side)
+	_flights = _flights.filter(func(f: Dictionary) -> bool: return f.t < FLIGHT)
+	for d: Dictionary in _drops:
+		d.t += dt
+		d.v.y += 900.0 * dt
+		d.at += d.v * dt
+	_drops = _drops.filter(func(d: Dictionary) -> bool: return d.t < 0.9)
 	_hint = move_toward(_hint, 0.0, dt * 0.5)
 	_hurt = move_toward(_hurt, 0.0, dt * 2.2)
 	queue_redraw()
@@ -70,8 +103,8 @@ func _process(dt: float) -> void:
 
 # --- what can be said ---------------------------------------------------------------------------------------------------------------
 
-func ribbon(top_line: String, id: String, side: String) -> void:
-	_ribbons.append({top = top_line, name = Content.PARCELS[id].name, id = id, side = side, t = 0.0})
+func ribbon(top_line: String, id: String, side: String, copies := 1) -> void:
+	_ribbons.append({top = top_line, name = Content.PARCELS[id].name + (" ×%d" % copies if copies > 1 else ""), id = id, side = side, t = 0.0})
 
 
 func say(text: String, at: Vector2, color := Color.WHITE, font_size := 26.0, up := -90.0) -> void:
@@ -158,44 +191,145 @@ func _van(at: Vector2) -> void:
 		draw_circle(at + Vector2(x, 5), 1.7, Paint.PAPER, true, -1, true)
 
 
-func _draw_belts() -> void:
+## Something on its way from the road to a belt. The belt shows it once it has landed.
+func fly(id: String, side: String, from: Vector2) -> void:
+	_flights.append({id = id, side = side, from = from, t = 0.0})
+	_follow(0.0)
+	for name_: String in (["them"] if side == "them" else ["you", "spare"]):
+		for s: Slot in _slots[name_]:
+			if s.id == id:
+				s.wait = FLIGHT
+
+
+## Keeps the shown parcels up with the real belts.
+func _follow(dt: float) -> void:
+	for side: String in _slots:
+		var real: Array = {you = battle.belt, them = battle.theirs, spare = battle.spare}[side]
+		var shown: Array = _slots[side]
+		for i in range(shown.size() - 1, -1, -1):
+			var s: Slot = shown[i]
+			if Belts.find(real, s.id) < 0:
+				_drops.append({id = s.id, at = _tile(side, s.at).get_center(), v = Vector2(randf_range(-50, 50), -170), t = 0.0})
+				shown.remove_at(i)
+		for i in real.size():
+			var p: Dictionary = real[i]
+			var s: Slot = null
+			for q: Slot in shown:
+				if q.id == p.id:
+					s = q
+			if s == null:
+				s = Slot.new()
+				s.id = p.id
+				s.at = i
+				s.lv = p.lv
+				s.pop = 1.0
+				shown.append(s)
+			if s.wait > 0.0:
+				s.wait -= dt
+				if s.wait <= 0.0:
+					s.pop = 1.0
+			elif s.lv != p.lv:
+				s.lv = p.lv
+				s.pop = 1.0
+			s.at = lerpf(s.at, i, 1.0 - exp(-11.0 * dt))
+			s.pop = move_toward(s.pop, 0.0, dt * 2.6)
+
+
+## Where a parcel is on the belt of that side, for whoever wants to point at it.
+func place_of(side: String, id: String) -> Vector2:
+	for name_: String in ([side, "spare"] if side == "you" else [side]):
+		for s: Slot in _slots[name_]:
+			if s.id == id:
+				return _tile(name_, s.at).get_center()
+	return _tile(side, 0.0).get_center()
+
+
+func _places(side: String) -> int:
+	match side:
+		"them": return maxi(run.their_places(), battle.theirs.size())
+		"spare": return battle.spare.size()
+	return maxi(run.places, battle.belt.size())
+
+
+## Long belts wrap into two rows, so that the tiles stay large enough to recognise.
+func _per_row(n: int) -> int:
+	return n if n <= 5 else (n + 1) / 2
+
+
+func _rows(n: int) -> int:
+	return 1 if n <= 5 else 2
+
+
+func _step() -> float:
+	return minf(BELT + 2.0, (size.x - 60.0) / float(_per_row(_places("them")) + _per_row(_places("you"))))
+
+
+func _belt_box(side: String) -> Rect2:
 	var y := top() + 50.0
-	_belt(run.theirs, 12.0, y, "them", maxi(run.their_places(), Belts.used(run.theirs, run.junk())))
-	var n := maxi(run.places, run.belt.size())
-	_belt(run.belt, size.x - 12.0 - _belt_width(n), y, "you", n)
+	var n := _places(side)
+	if side == "spare":
+		y += _rows(_places("you")) * _step() + 12.0
+	var w := _per_row(n) * _step() + 6.0
+	return Rect2(12.0 if side == "them" else size.x - 12.0 - w, y, w, _rows(n) * _step() + 6.0)
 
 
-func _belt_width(n: int) -> float:
-	return n * _step(n) + 6.0
+## Where the belts end.
+func belts_bottom() -> float:
+	return maxf(_belt_box("them").end.y, _belt_box("spare" if not battle.spare.is_empty() else "you").end.y)
 
 
-## Belts get tighter when they are long, so that both always fit side by side.
-func _step(n: int) -> float:
-	return minf(BELT + 2.0, (size.x * 0.5 - 24.0) / maxf(n, 1.0))
+func _tile(side: String, at: float) -> Rect2:
+	var r := _belt_box(side)
+	var step := _step()
+	var row := _per_row(_places(side))
+	var line := clampi(int(at + 0.5) / maxi(row, 1), 0, 1)
+	return Rect2(r.position.x + 4 + (at - line * row) * step, r.position.y + 3 + line * step, step - 2.0, step - 2.0)
 
 
-func _belt(parcels: Array, x: float, y: float, side: String, n: int) -> void:
-	var step := _step(n)
-	var s := step - 2.0
-	var r := Rect2(x, y, n * step + 6.0, s + 8.0)
-	Kit.plate(self, r, Color(Paint.INK, 0.72), 9)
-	Kit.plate(self, Rect2(r.position.x + 6, r.end.y - 3, r.size.x - 12, 3), Kit.side_color(side), 1.5)
-	for i in n:
-		var c := Rect2(x + 4 + i * step, y + 3, s, s)
-		if i >= parcels.size():
-			Kit.plate(self, c.grow(-1), Color(1, 1, 1, 0.10), 6)
+func _draw_belts() -> void:
+	for side: String in ["them", "you", "spare"]:
+		var n := _places(side)
+		if n == 0:
 			continue
-		var p: Dictionary = parcels[i]
-		var gone: bool = side == "you" and battle.taken.has(p.id)
-		Kit.plate(self, c, Paint.KRAFT_LIGHT if not gone else Color(Paint.RED, 0.8), 6)
-		draw_texture_rect(Kit.icon(p.id), c.grow(-1), false, Color(1, 1, 1, 0.25 if gone else 1.0))
-		for k in (int(p.lv) if p.lv > 1 else 0):
-			draw_circle(Vector2(c.end.x - 4 - k * 6, c.position.y + 4), 3.2, Paint.INK, true, -1, true)
-			draw_circle(Vector2(c.end.x - 4 - k * 6, c.position.y + 4), 2.2, Paint.YELLOW, true, -1, true)
+		var r := _belt_box(side)
+		Kit.plate(self, r, Color(Paint.INK, 0.72), 9)
+		if side != "spare":
+			Kit.plate(self, Rect2(r.position.x + 6, r.end.y - 3, r.size.x - 12, 3), Kit.side_color(side), 1.5)
+		for i in n:
+			Kit.plate(self, _tile(side, i).grow(-1), Color(1, 1, 1, 0.10), 6)
+		for s: Slot in _slots[side]:
+			if s.wait > 0.0 and s.pop <= 0.0 and s.lv == 1 and _flights.any(func(f: Dictionary) -> bool: return f.id == s.id):
+				continue
+			_draw_tile(s, _tile(side, s.at), side == "you" and battle.taken.has(s.id))
+	for d: Dictionary in _drops:
+		var a := 1.0 - smoothstep(0.5, 0.9, d.t)
+		draw_set_transform(d.at, d.t * 4.0)
+		draw_texture_rect(Kit.icon(d.id), Rect2(-13, -13, 26, 26), false, Color(1, 1, 1, a))
+		draw_set_transform(Vector2.ZERO)
+	for f: Dictionary in _flights:
+		var u: float = clampf(f.t / FLIGHT, 0.0, 1.0)
+		var to := place_of(f.side, f.id)
+		var e := u * u * (3.0 - 2.0 * u)
+		var at: Vector2 = (f.from as Vector2).lerp(to, e) + Vector2(0, -60.0 * sin(u * PI))
+		var s := lerpf(74.0, 28.0, e) * (1.0 + 0.3 * sin(minf(u * 5.0, 1.0) * PI))
+		var c := Rect2(at - Vector2.ONE * s * 0.5, Vector2.ONE * s)
+		Kit.plate(self, c.grow(3), Paint.INK, 9)
+		Kit.plate(self, c, Kit.side_color(f.side), 7)
+		Kit.plate(self, c.grow(-3), Paint.KRAFT_LIGHT, 6)
+		draw_texture_rect(Kit.icon(f.id), c.grow(-4), false)
+
+
+func _draw_tile(s: Slot, c: Rect2, gone: bool) -> void:
+	if s.pop > 0.0:
+		c = c.grow(9.0 * s.pop * s.pop)
+	Kit.plate(self, c, (Paint.KRAFT_LIGHT if not gone else Color(Paint.RED, 0.8)).lerp(Color.WHITE, s.pop), 6)
+	draw_texture_rect(Kit.icon(s.id), c.grow(-1), false, Color(1, 1, 1, 0.25 if gone else 1.0))
+	if s.lv > 1:
+		Kit.copies(self, Vector2(c.end.x, c.position.y), c.size.x, s.lv)
 
 
 func _draw_boss() -> void:
-	var y := top() + 96.0
+	var y := belts_bottom() + 8.0
 	var r := Rect2(24, y + 18, size.x - 48, 20)
 	Kit.write(self, battle.plan.name.to_upper(), Kit.STENCIL, 19.0 / Kit.text_scale, Vector2(size.x * 0.5, y + 7), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 3.0)
 	Kit.plate(self, r, Paint.INK, 10)

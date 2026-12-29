@@ -265,14 +265,16 @@ func _react(e: Array) -> void:
 		Ev.OPENED:
 			App.play("open")
 			App.buzz("heavy")
-			hud.ribbon("You signed for", e[3], "you")
+			hud.ribbon("Yours" if e[5] else "Yours, but the belt is full", e[3], "you", e[6])
+			hud.fly(e[3], "you", _at(e[1], e[2]))
 			App.profile.meet(e[3], "you")
 		Ev.UNCLAIMED:
 			App.play("unclaimed")
 		Ev.DELIVERED:
 			App.play("delivered")
 			App.buzz("warning")
-			hud.ribbon("They signed for", e[3], "them")
+			hud.ribbon("Theirs", e[3], "them", e[5])
+			hud.fly(e[3], "them", _at(e[1], e[2]))
 			App.profile.meet(e[3], "them")
 		Ev.DENIED:
 			App.play("denied")

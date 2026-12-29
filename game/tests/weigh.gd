@@ -1,11 +1,11 @@
 extends SceneTree
 ## Weighs parcels: plays the same waves with and without one, on your belt or on theirs, and prints how many people are left.
 ##
-##   -- --wave=13 --side=them --ids=hats,coffee --level=2 --runs=24
+##   -- --wave=13 --side=them --ids=hats,coffee --copies=2 --runs=24     (copies=0: as many as a parcel holds at that point)
 
 
 func _init() -> void:
-	var a := {wave = "13", side = "them", ids = "", level = "2", runs = "24", hands = "0.8", people = "", extra = ""}
+	var a := {wave = "13", side = "them", ids = "", copies = "0", runs = "24", hands = "0.8", people = "", extra = ""}
 	for arg in OS.get_cmdline_user_args():
 		var pair := arg.trim_prefix("--").split("=")
 		if pair.size() == 2:
@@ -13,7 +13,9 @@ func _init() -> void:
 	var wave := int(a.wave)
 	var zone := Content.zone(wave)
 	# A squad that is keeping up, with an ordinary belt.
-	var plain: Dictionary = [{weights = 1}, {weights = 2, fireworks = 1}, {weights = 3, fireworks = 2, needles = 1}, {weights = 3, fireworks = 3, needles = 2, sauce = 1}][zone]
+	var plain: Dictionary = [{weights = 1}, {weights = 2, fireworks = 1, coffee = 1}, {weights = 3, fireworks = 2, needles = 2, coffee = 2},
+		{weights = 4, fireworks = 3, needles = 3, coffee = 3, hats = 2, sauce = 1}][zone]
+	var copies := int(a.copies) if int(a.copies) > 0 else int([1, 2, 2, 3][zone])
 	if a.has("you"):
 		plain = {}
 		for e in String(a.you).split("+", false):
@@ -30,9 +32,9 @@ func _init() -> void:
 				them[e.split(":")[0]] = int(e.split(":")[1])
 			if id != "none":
 				if a.side == "you":
-					you[id] = int(you.get(id, 0)) + int(a.level)
+					you[id] = int(you.get(id, 0)) + copies
 				else:
-					them[id] = int(them.get(id, 0)) + int(a.level)
+					them[id] = int(them.get(id, 0)) + copies
 			var can: Array = Content.RECIPES.keys().filter(func(r: String) -> bool: return wave >= Content.RECIPES[r].from and wave <= Content.RECIPES[r].to)
 			if can.is_empty():
 				can = [""]
@@ -51,5 +53,5 @@ func _init() -> void:
 			left += b.people() if b.won else 0.0
 			won += 1 if b.won else 0
 			secs += b.time
-		print("WEIGHT ", JSON.stringify({id = id, side = a.side, wave = wave, left = left / int(a.runs), won = float(won) / int(a.runs), secs = secs / int(a.runs)}))
+		print("WEIGHT ", JSON.stringify({id = id, copies = copies, side = a.side, wave = wave, left = left / int(a.runs), won = float(won) / int(a.runs), secs = secs / int(a.runs)}))
 	quit()

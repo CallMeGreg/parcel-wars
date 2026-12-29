@@ -140,9 +140,14 @@ static func write(on: CanvasItem, text: String, font: Font, n: float, at: Vector
 	on.draw_string(font, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, s, color)
 
 
+static var _icons := {}
+
+
+## The picture of a parcel or a captain. Kept, because a texture that only a _draw() has held is gone again before it is shown.
 static func icon(id: String) -> Texture2D:
-	var path := "res://assets/parcels/%s.png" % id
-	return load(path) if ResourceLoader.exists(path) else preload("res://assets/art/tape.png")
+	if not _icons.has(id):
+		_icons[id] = load("res://assets/parcels/%s.png" % id)
+	return _icons[id]
 
 
 ## The gold coin that stands for money everywhere.
@@ -164,3 +169,12 @@ static func person(on: CanvasItem, at: Vector2, h: float, color := Paint.BLUE) -
 
 static func side_color(side: String) -> Color:
 	return Paint.BLUE if side == "you" else Paint.RED
+
+
+## "×3" on a yellow tag, for a stack of parcels. `corner` is the top right of the tile it sits on, `s` the tile's size.
+static func copies(c: CanvasItem, corner: Vector2, s: float, n: int) -> void:
+	var h := maxf(s * 0.30, 11.0)
+	var r := Rect2(corner.x - h * 1.45 + s * 0.06, corner.y - s * 0.06, h * 1.45, h)
+	plate(c, r, Paint.INK, h * 0.36)
+	plate(c, r.grow(-maxf(h * 0.09, 1.0)), Paint.YELLOW, h * 0.28)
+	write(c, "×%d" % n, HEAD, h * 0.86 / text_scale, r.get_center(), Paint.INK)

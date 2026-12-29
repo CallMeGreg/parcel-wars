@@ -8,17 +8,18 @@ extends RefCounted
 ##   both     weighs what a parcel does for it against what it would do for them
 ## `hands` is skill, 0 to 1: how fast it reacts, how well it aims and how far ahead it looks.
 
-## What a level of a parcel is worth: [on your belt, to them on theirs]. Measured with tools/balance/weigh.py; below zero on theirs means
+## What a copy of a parcel is worth: [on your belt, to them on theirs]. Measured with tools/balance/weigh.py; below zero on theirs means
 ## you are better off when they have it.
 const VALUE := {
-	coffee = [16, 6], hats = [15, 10], weights = [13, 9], flyers = [8, 6], dynamite = [14, -5], party = [2, -3], empty = [0, 0],
-	sauce = [9, 7], fireworks = [18, 2], bandage = [7, 3], gloves = [6, 3], ice = [6, 7], dolls = [12, 10], needles = [13, 8],
-	marksman = [9, 3], magnet = [0, -12], muscle = [13, 4], clover = [8, 6], jumbo = [7, 13], offers = [9, 2], rubber = [8, 3],
-	chopper = [14, 11], bricks = [9, 7], goose = [7, -9], sticker = [7, 5], mirror = [7, 5], megaphone = [15, 6], ticking = [-5, -8],
+	coffee = [9, 14], hats = [8, 13], weights = [7, 19], flyers = [15, 16], dynamite = [13, -3], party = [1, -4], empty = [0, 0],
+	sauce = [6, 8], fireworks = [14, 8], bandage = [6, 11], gloves = [6, 5], ice = [5, 10], dolls = [9, 18], needles = [6, 10],
+	marksman = [5, 10], magnet = [-2, -10], muscle = [11, 7], clover = [5, 8], jumbo = [5, 26], offers = [17, 6], rubber = [5, 5],
+	chopper = [13, 14], bricks = [6, 12], goose = [8, -8], sticker = [5, 6], mirror = [7, 8], megaphone = [11, 11], ticking = [-5, -8],
 	chain = [-8, -6],
 }
 
 var mind := "both"
+var care := 0.6  ## how much `both` minds what they get; measured to be the best mix
 var hands := 0.8
 var rng := RandomNumberGenerator.new()
 var goal := 0.0
@@ -167,8 +168,8 @@ func _worth(b: Battle, id: String) -> float:
 		var v := 0.0
 		match mind:
 			"random": v = rng.randf_range(-6.0, 22.0)
-			"self": v = (_gain(run, id) if run else float(VALUE[id][0])) + 3.0
-			_: v = _gain(run, id) + _their_gain(run, id) if run else float(VALUE[id][0] + VALUE[id][1])
+			"self": v = (_gain(run, id, _stack(b)) if run else float(VALUE[id][0])) + 3.0
+			_: v = _gain(run, id, _stack(b)) + care * _their_gain(run, id, _stack(b)) if run else float(VALUE[id][0] + VALUE[id][1])
 		_want[id] = v
 	return _want[id]
 
@@ -177,20 +178,24 @@ func _fear(_b: Battle, id: String) -> float:
 	match mind:
 		"random": return 4.0
 		"self": return 1.0
-	return _their_gain(run, id) if run else float(VALUE[id][1])
+	return care * _their_gain(run, id, _stack(_b)) if run else float(VALUE[id][1])
+
+
+static func _stack(b: Battle) -> int:
+	return Content.ZONES[Content.zone(b.wave)].stack
 
 
 static func _harm(belt: Array) -> float:
 	var v := 0.0
 	for p: Dictionary in belt:
-		v += float(VALUE[p.id][1]) * [0.0, 0.6, 2.0, 3.8][clampi(p.lv, 0, 3)]
+		v += float(VALUE[p.id][1]) * [0.0, 0.8, 1.9, 3.0, 4.1, 5.0][clampi(p.lv, 0, 5)]
 	return v
 
 
 ## Dangerous parcels make each other worse, so the fourth one hurts more than the first.
 static func _dread(belt: Array) -> float:
 	var h := _harm(belt)
-	return h + maxf(h, 0.0) * maxf(h, 0.0) / 50.0
+	return h + maxf(h, 0.0) * maxf(h, 0.0) / 160.0
 
 
 ## What they gain from one more of it, with whatever it pushes off their belt taken into account.
@@ -207,7 +212,7 @@ func _gain(r: Run, id: String, lv := 1) -> float:
 	var v: float = VALUE[id][0]
 	var at := Belts.find(r.belt, id)
 	if at >= 0:
-		return v * mini(lv, Content.LEVELS - int(r.belt[at].lv))
+		return v * mini(lv, Content.MOST - int(r.belt[at].lv))
 	if r.belt.size() >= r.places:
 		return maxf(v * lv - _weakest(r)[1], 0.0)
 	return v * lv
@@ -228,7 +233,7 @@ func shop(run_: Run) -> void:
 			run.hire()
 		return
 	_make_room(run)
-	for turn in 3:
+	for turn in 7:
 		var best := -1
 		var best_v := 0.0
 		for i in run.shelf.size():
@@ -237,7 +242,7 @@ func shop(run_: Run) -> void:
 				continue
 			var v := _gain(run, o.id, o.lv)
 			if mind == "both" and o.red:
-				v += _their_gain(run, o.id, o.lv)
+				v += care * _their_gain(run, o.id, o.lv)
 			v -= o.price * 0.55
 			if v > best_v:
 				best_v = v
@@ -245,7 +250,7 @@ func shop(run_: Run) -> void:
 		if best >= 0:
 			run.buy(best)
 			_make_room(run)
-		elif run.shuffle_price() <= 3 and run.coins > 14 and run.wave > 1:
+		elif run.shuffle_price() <= maxi(3, run.coins / 9) and run.coins > 14 and run.wave > 1:
 			run.shuffle_shelf()
 		else:
 			break
@@ -262,7 +267,7 @@ func _use_counter(_r: Run) -> void:
 		"raise":
 			var best := -1
 			for i in run.belt.size():
-				if run.belt[i].lv < Content.LEVELS and VALUE[run.belt[i].id][0] > 7 and (best < 0 or VALUE[run.belt[i].id][0] > VALUE[run.belt[best].id][0]):
+				if run.belt[i].lv < Content.MOST and VALUE[run.belt[i].id][0] > 7 and (best < 0 or VALUE[run.belt[i].id][0] > VALUE[run.belt[best].id][0]):
 					best = i
 			if best >= 0:
 				run.use_counter(best)
@@ -326,7 +331,8 @@ func fight(run_: Run, dt := 1.0 / 30.0) -> Battle:
 	if not b.done:
 		b.done = true
 		b.won = false
-		push_warning("a wave never ended: wave %d, foes %d, props %d, boss %s" % [run.wave, b.fn, b.props.size(), b.boss.act if b.boss else "-"])
+		push_warning("a wave never ended: seed %d wave %d, foes %d, props %d, boss %s, first foe %s" % [run.seed_, run.wave, b.fn, b.props.size(), b.boss.act if b.boss else "-",
+			{type = b.ftype[0], x = b.fx[0], d = b.fd[0], hp = b.fhp[0], state = b.fstate[0], t = b.ft[0], touch = b.ftouch[0], slow = b.fslow[0], flags = b.fflags[0], squad = b.squad_x, sn = b.sn} if b.fn > 0 else {}])
 	run.finish(b)
 	b.boss = null
 	return b

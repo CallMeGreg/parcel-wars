@@ -44,6 +44,11 @@ func hit(part: Battle.Prop, dmg: float) -> void:
 		fall()
 
 
+## A parcel was signed for during the fight.
+func signed(_parcel: Battle.Prop) -> void:
+	pass
+
+
 func fall() -> void:
 	beaten = true
 	act = "fall"
@@ -55,18 +60,18 @@ func fall() -> void:
 	battle.lobs.clear()
 	for j in battle.fn:
 		battle._fell(j, "roller")
-	for i in 14 + battle.wave:
+	for i in 8 + battle.wave / 3:
 		battle.drop_coin(x + battle.rng.randf_range(-1.5, 1.5), minf(d, 14.0), 1)
 	battle.say([Battle.Ev.BOSS, "fall", x, d])
 
 
-## Seconds of a good squad's fire, turned into health. A boss is fed by their belt: every level on it makes it tougher.
+## Seconds of a good squad's fire, turned into health. A boss is fed by their belt: every parcel on it makes it tougher.
 func health(seconds: float) -> float:
 	var fed := 0
 	for id_: String in battle.them:
 		if Bot.VALUE[id_][1] > 0:
 			fed += int(battle.them[id_])
-	return Tune.pace(battle.wave) * seconds * battle.h_hp * (1.0 + 0.035 * fed) * (1.08 if battle.against == "big_game" else 1.0)
+	return Tune.pace(battle.wave) * seconds * battle.h_hp * (1.0 + 0.025 * fed) * (1.08 if battle.against == "big_game" else 1.0)
 
 
 func part(name: String, px: float, pd: float, hw: float, hd: float, health_: float) -> Battle.Prop:

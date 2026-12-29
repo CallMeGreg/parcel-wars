@@ -50,6 +50,12 @@ func _input(e: InputEvent) -> void:
 		keys_used = false
 
 
+## On a desktop the window may move to a screen with other pixels.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_DPI_CHANGE:
+		fit.call_deferred()
+
+
 ## How large the interface is drawn: a phone is 390 units wide and at least 760 high, whatever its pixels; tablets and desktops get
 ## larger buttons, but not in proportion to their size.
 static func units(points: Vector2) -> float:

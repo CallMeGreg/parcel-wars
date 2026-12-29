@@ -1,6 +1,6 @@
 extends Boss
 ## Wave 5. Carries a stack of crates in front of it. Break the stack to reach the driver; he fetches another one. Now and then it
-## lines up with a lane and charges.
+## lines up with a lane and charges. (From chaos level 6 on it turns round and charges again.)
 
 const STAY := 17.5
 
@@ -10,10 +10,11 @@ var target := 1
 var rounds := 0
 var loads := 0
 var struck := 0.0
+var again := false
 
 
 func begin() -> void:
-	max_hp = health(17.0)
+	max_hp = health(13.5)
 	hp = max_hp
 	d = 58.0
 	body = part("body", 0.0, d, 1.25, 0.9, max_hp)
@@ -22,7 +23,7 @@ func begin() -> void:
 
 func _load() -> void:
 	# Each load is lighter than the one before, so a small squad gets through in the end.
-	stack = part("stack", x, d - 1.6, 1.25, 0.6, health(3.4 * pow(0.8, loads)))
+	stack = part("stack", x, d - 1.6, 1.25, 0.6, health(3.0 * pow(0.8, loads)))
 	loads += 1
 	stack.value = 3
 
@@ -90,7 +91,13 @@ func step(dt: float) -> void:
 		"reverse":
 			d = move_toward(d, STAY, 15.0 * dt)
 			if d >= STAY:
-				go("line_up" if stack else "fetch")
+				again = battle.chaos_level >= 6 and stack != null and not again
+				if again:
+					target = their_lane()
+					warn(lane(target), 1.45, 1.25)
+					go("aim")
+				else:
+					go("line_up" if stack else "fetch")
 		"stunned":
 			# The driver in the open. This is when to shoot.
 			x = move_toward(x, clampf(battle.squad_x, -3.0, 3.0), 0.7 * dt)

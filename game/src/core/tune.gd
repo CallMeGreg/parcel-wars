@@ -8,15 +8,17 @@ static func foe_hp(wave: int) -> float:
 	return (2.0 + 0.33 * w + 0.012 * w * w) * _late(wave)
 
 
-## From Overnight on both belts count for more, and the horde keeps pace with that. It climbs evenly, so no single wave is a wall.
+## From Overnight on parcels come stacked, and the horde keeps pace with that. It climbs evenly, so no single wave is a wall.
 static func _late(wave: int) -> float:
-	return [1.08, 1.16, 1.24, 1.30, 1.20, 1.10, 1.48, 1.85, 2.15, 1.55][clampi(wave - 11, 0, 9)] if wave >= 11 else 1.0
+	return [0.90, 0.90, 0.94, 0.98, 0.86, 0.81, 0.98, 1.17, 1.36, 1.45][clampi(wave - 11, 0, 9)] if wave >= 11 else 1.0
 
 
-## How many of them a wave brings before parcels and recipes change it.
+## How many of them a wave brings before parcels and recipes change it. The first zones are thinned out, so that somebody without a
+## single stamp gets to see the second boss.
 static func crowd(wave: int) -> float:
 	var w := wave - 1
-	return (40.0 + 18.0 * w - 0.28 * w * w) * (0.88 if wave in [3, 4] else 1.0)
+	var n := 40.0 + 18.0 * w - 0.28 * w * w
+	return n * [1.0, 1.0, 0.66, 0.60, 1.0, 0.82, 0.75, 0.75, 0.77][w] if w < 9 else n
 
 
 ## Damage a second of a squad that is keeping up. Parcels, couriers, barrels and bosses are measured in seconds of it.
@@ -25,8 +27,8 @@ static func pace(wave: int) -> float:
 
 
 static func parcel_hp(wave: int) -> float:
-	# In seconds of a good squad's fire. Late parcels are so tough that opening all of them means letting the horde come.
-	return pace(wave) * (1.6 if wave <= 3 else [2.4, 3.1, 4.2, 5.0][Content.zone(wave)])
+	# In seconds of a good squad's fire. Opening all of them means letting the horde come.
+	return pace(wave) * (3.0 if wave == 2 else [2.3, 2.5, 4.4, 5.4][Content.zone(wave)])
 
 
 static func courier_hp(wave: int) -> float:

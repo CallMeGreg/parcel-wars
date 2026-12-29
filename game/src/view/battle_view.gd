@@ -49,6 +49,8 @@ var _copter_tail: MeshInstance3D
 var _thieves := {}  ## uid -> node
 var _bombs: Crowd
 var _flying: Crowd
+var _joy := 9.0  ## seconds since you got something new: everybody hops as they put it on
+var _their_joy := 9.0
 
 
 func _init(stage_: Stage) -> void:
@@ -144,20 +146,33 @@ func show_battle(b: Battle) -> void:
 	if _goose:
 		_goose.queue_free()
 		_goose = null
-	if _copter:
+	_joy = 9.0
+	_their_joy = 9.0
+	_show_copter(b.you.has("chopper"))
+
+
+func _show_copter(on: bool) -> void:
+	if on == (_copter != null):
+		return
+	if not on:
 		_copter.queue_free()
 		_copter = null
-	if b.you.has("chopper"):
-		_copter = Node3D.new()
-		_copter.add_child(Models.thing("copter_blue_body"))
-		_copter_rotor = Models.thing("copter_rotor")
-		_copter_rotor.position = RoadProps.COPTER_ROTOR
-		_copter.add_child(_copter_rotor)
-		_copter_tail = Models.thing("copter_tail")
-		_copter_tail.position = RoadProps.COPTER_TAIL * Vector3(-1, 1, -1)
-		_copter.add_child(_copter_tail)
-		_copter.scale = Vector3.ONE * 0.8
-		add_child(_copter)
+		return
+	_copter = Node3D.new()
+	_copter.add_child(Models.thing("copter_blue_body"))
+	_copter_rotor = Models.thing("copter_rotor")
+	_copter_rotor.position = RoadProps.COPTER_ROTOR
+	_copter.add_child(_copter_rotor)
+	_copter_tail = Models.thing("copter_tail")
+	_copter_tail.position = RoadProps.COPTER_TAIL * Vector3(-1, 1, -1)
+	_copter.add_child(_copter_tail)
+	_copter.scale = Vector3.ONE * 0.8
+	add_child(_copter)
+
+
+func _hop(t: float, phase: float) -> float:
+	var u := t - phase * 0.2
+	return absf(sin(u * TAU * 1.8)) * 0.6 * (1.0 - u * 1.8) if u > 0.0 and u < 0.55 else 0.0
 
 
 ## Once per frame, after the battle has moved on.
@@ -170,6 +185,9 @@ func tick(dt: float) -> void:
 	bits.tick(dt, scroll)
 	for e: Array in battle.events:
 		_react(e)
+	_joy += dt
+	_their_joy += dt
+	_show_copter(battle.you.has("chopper"))
 	_marks_used = 0
 	digits.begin()
 	_parcels_at.clear()
@@ -209,6 +227,8 @@ func _draw_foes() -> void:
 			if ox < 0.35 and od < 0.7:
 				y = maxf(y, 1.32 * smoothstep(0.35, -0.05, ox) * smoothstep(0.7, 0.0, od))
 		var size := b.fr[i] / float(Content.FOES[type].r)
+		if _their_joy < 0.8 and d > Battle.DRESSED - 4.0:
+			y += _hop(_their_joy, b.fphase[i])
 		var state := 0.0
 		if b.fflags[i] & Battle.GOLD and gold_on:
 			state = 3.0
@@ -294,6 +314,8 @@ func _draw_squad(dt: float) -> void:
 			_flashes.lay(x + 0.06, 0.52, z - 0.92, 1.0, 1.0)
 		var burn := 1.0 if b.sfire[i] > 0.0 else state
 		var phase := fmod(i * 0.377, 1.0)
+		if _joy < 0.8:
+			y += _hop(_joy, phase)
 		var flash := 0.0 if b.last_stand <= 0.0 else 0.35 + 0.35 * sin(b.time * 20.0)
 		if i == 0:
 			_captain.put(x, y, z, size * 1.12, tall, lean, phase, flash, burn, hop)
@@ -532,6 +554,13 @@ func _react(e: Array) -> void:
 			bits.burst(Bits.PAPER, at + Vector3.UP * 0.5, 26, 6.0, PAPERS, 0.2, 1.5, 3.0)
 			ring(Vector3(e[1], 0, -e[2]), 2.6, 0.45, Paint.YELLOW)
 			stage.bump(0.25)
+			_joy = 0.0
+			bits.burst(Bits.PAPER, Vector3(battle.squad_x, 0.8, 0), 18, 4.5, PAPERS, 0.18, 1.1, 3.0)
+			ring(Vector3(battle.squad_x, 0, 0), battle.squad_r + 1.6, 0.5, Paint.BLUE_LIGHT)
+		Ev.DELIVERED:
+			_their_joy = 0.0
+			bits.burst(Bits.PAPER, Vector3(e[1], 2.0, -minf(e[2], 44.0)), 26, 6.0, REDS + [Color.WHITE], 0.34, 1.3, 3.0)
+			ring(Vector3(e[1], 0, -minf(e[2], 44.0)), 6.0, 0.6, Paint.RED_LIGHT)
 		Ev.DENIED:
 			var at := Vector3(e[1], 2.2, -e[2])
 			bits.burst(Bits.CHUNK, at, 18, 5.5, KRAFTS + [Paint.NAVY], 0.2, 0.9)

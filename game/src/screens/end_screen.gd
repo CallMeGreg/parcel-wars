@@ -20,7 +20,7 @@ func _init(main_: Main, only_picks_ := false) -> void:
 func _ready() -> void:
 	var i := App.insets
 	var gap := maxi(16, roundi((size.x - 440.0) * 0.5))
-	var m := Kit.pad(_root, gap, roundi(maxf(i.y, 10.0)) + 12, gap, roundi(maxf(i.w, 12.0)) + 8)
+	var m := Kit.pad(Fit.of(_root), gap, roundi(maxf(i.y, 10.0)) + 12, gap, roundi(maxf(i.w, 12.0)) + 8)
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(m)
 	if only_picks:

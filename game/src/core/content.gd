@@ -2,117 +2,118 @@ class_name Content
 ## Every name, sentence and number of the game. The simulation and the screens read the same tables, so a parcel always does what
 ## its label says.
 ##
-## A parcel has one `rule`, true for whoever holds it, and one number per level for each side. "{n}" in a text is that number.
+## A parcel has one `rule`, true for whoever holds it, and a number for each side that grows with every copy stacked on the same place
+## of a belt. "{n}" in a text is that number. Where the code says `lv`, it means how many copies there are.
 
 const WAVES := 20
-const LEVELS := 3
+const MOST := 5  ## copies on one place
 const BOSS_WAVES := {5: "forklift", 10: "convoy", 15: "carrier", 20: "sender"}
 
-## places: how many parcels fit on their belt. lift: how many levels higher every parcel counts, on both belts.
+## places: how many parcels fit on their belt. stack: how many copies are in a parcel on the road.
 const ZONES := [
-	{id = "first", name = "First Class", places = 2, lift = 0, speed = 4.0, from = 1},
-	{id = "express", name = "Express", places = 3, lift = 0, speed = 4.8, from = 6},
-	{id = "night", name = "Overnight", places = 4, lift = 1, speed = 4.5, from = 11},
-	{id = "dead", name = "Dead Letter", places = 5, lift = 2, speed = 4.8, from = 16},
+	{id = "first", name = "First Class", places = 2, stack = 1, speed = 4.0, from = 1},
+	{id = "express", name = "Express", places = 3, stack = 1, speed = 4.8, from = 6},
+	{id = "night", name = "Overnight", places = 4, stack = 2, speed = 4.5, from = 11},
+	{id = "dead", name = "Dead Letter", places = 5, stack = 3, speed = 4.8, from = 16},
 ]
 
 ## tier: 0 is there from the first run, higher ones are unlocked in batches (see UNLOCKS).
 ## lean: how the two sides usually value it. Only for sorting and hints, never for rules.
-## Their numbers grow faster from level to level than yours: one leftover is a nuisance, the same one three times is a catastrophe.
+## Yours grow evenly. Theirs grow faster: one leftover is a nuisance, the same one three times is a catastrophe.
 const PARCELS := {
 	coffee = {name = "Coffee", rule = "Everyone is faster.", price = 9, tier = 0, lean = "both",
-		you = [12, 22, 32], you_text = "You run and shoot {n}% faster.",
-		them = [5, 11, 20], them_text = "They march and throw {n}% faster."},
+		you = [12, 22, 31, 39, 46], you_text = "You run and shoot {n}% faster.",
+		them = [5, 14, 26, 37, 48], them_text = "They march and throw {n}% faster."},
 	hats = {name = "Hard Hats", rule = "The first hit doesn't count.", price = 10, tier = 0, lean = "both",
-		you = [34, 62, 90], you_text = "{n}% of your people wear one. Fresh every wave.",
-		them = [20, 45, 80], them_text = "{n}% of them wear one."},
+		you = [30, 50, 68, 84, 100], you_text = "{n}% of your people wear one. Fresh every wave.",
+		them = [20, 48, 74, 92, 100], them_text = "{n}% of them wear one."},
 	weights = {name = "Dumbbells", rule = "Everyone is stronger.", price = 9, tier = 0, lean = "both",
-		you = [16, 32, 50], you_text = "Your shots hit {n}% harder.",
-		them = [9, 22, 42], them_text = "They take {n}% more to drop."},
+		you = [16, 31, 45, 58, 70], you_text = "Your shots hit {n}% harder.",
+		them = [9, 26, 48, 70, 92], them_text = "They take {n}% more to drop."},
 	flyers = {name = "Now Hiring", rule = "More people show up.", price = 9, tier = 0, lean = "both",
-		you = [25, 50, 75], you_text = "Gates bring you {n}% more people.",
-		them = [12, 30, 60], them_text = "{n}% more of them every wave."},
+		you = [25, 48, 70, 90, 110], you_text = "Gates bring you {n}% more people.",
+		them = [10, 28, 50, 71, 92], them_text = "{n}% more of them every wave."},
 	dynamite = {name = "Dynamite", rule = "Goes off when they fall.", price = 8, tier = 0, lean = "depends",
-		you = [25, 38, 50], you_text = "{n}% of your fallen take a crowd with them.",
-		them = [20, 40, 65], them_text = "{n}% of them blow up and hurt whoever is near."},
+		you = [25, 37, 48, 58, 68], you_text = "{n}% of your fallen take a crowd with them.",
+		them = [20, 42, 65, 85, 100], them_text = "{n}% of them blow up and hurt whoever is near."},
 	party = {name = "Party Hats", rule = "Drops coins when they fall.", price = 5, tier = 0, lean = "leave",
-		you = [1, 2, 3], you_text = "Everyone you lose leaves {n} coins.",
-		them = [8, 14, 20], them_text = "{n}% of them drop a coin."},
+		you = [1, 2, 3, 4, 5], you_text = "Everyone you lose leaves {n} coins.",
+		them = [8, 13, 18, 23, 28], them_text = "{n}% of them drop a coin."},
 	empty = {name = "Empty Box", rule = "Nothing inside. Takes up a place.", price = 2, tier = 0, lean = "leave",
-		you = [0, 0, 0], you_text = "It really is empty.",
-		them = [0, 0, 0], them_text = "They carry it around anyway."},
+		you = [0, 0, 0, 0, 0], you_text = "It really is empty.",
+		them = [0, 0, 0, 0, 0], them_text = "They carry it around anyway."},
 	sauce = {name = "Hot Sauce", rule = "Hits start fires. Fires spread.", price = 10, tier = 0, lean = "take",
-		you = [15, 25, 35], you_text = "{n}% of your shots set them on fire.",
-		them = [20, 45, 80], them_text = "{n}% of their hits set someone else on fire too."},
+		you = [15, 24, 33, 42, 50], you_text = "{n}% of your shots set them on fire.",
+		them = [20, 46, 72, 92, 100], them_text = "{n}% of their hits set someone else on fire too."},
 	fireworks = {name = "Fireworks", rule = "Every now and then, a rocket.", price = 10, tier = 0, lean = "take",
-		you = [14, 10, 7], you_text = "Every {n}th shot is a rocket.",
-		them = [1, 2, 4], them_text = "{n} more pitchers a wave, and they throw rockets."},
+		you = [14, 10, 8, 6, 5], you_text = "Every {n}th shot is a rocket.",
+		them = [1, 2, 4, 6, 8], them_text = "{n} more pitchers a wave, and they throw rockets."},
 	bandage = {name = "Bandages", rule = "Some get back up.", price = 9, tier = 0, lean = "both",
-		you = [15, 26, 38], you_text = "{n}% of your fallen get back up.",
-		them = [18, 40, 70], them_text = "{n}% of their fallen get back up."},
+		you = [15, 25, 34, 43, 52], you_text = "{n}% of your fallen get back up.",
+		them = [16, 38, 60, 80, 98], them_text = "{n}% of their fallen get back up."},
 	gloves = {name = "Boxing Gloves", rule = "Hits push back.", price = 8, tier = 0, lean = "take",
-		you = [250, 450, 700], you_text = "Your shots push them back. They have to walk it again.",
-		them = [50, 80, 120], them_text = "Their hits knock your whole squad sideways."},
+		you = [250, 420, 580, 740, 900], you_text = "Your shots push them back. They have to walk it again.",
+		them = [50, 80, 110, 140, 170], them_text = "Their hits knock your whole squad sideways."},
 	ice = {name = "Ice Pops", rule = "Hits slow you down.", price = 9, tier = 0, lean = "take",
-		you = [15, 24, 33], you_text = "Your shots slow them by {n}%.",
-		them = [15, 30, 50], them_text = "Their hits slow you by {n}% for a while."},
+		you = [15, 23, 31, 38, 45], you_text = "Your shots slow them by {n}%.",
+		them = [15, 32, 48, 60, 70], them_text = "Their hits slow you by {n}% for a while."},
 
 	dolls = {name = "Nesting Dolls", rule = "When one falls, a smaller one pops out.", price = 11, tier = 1, lean = "both",
-		you = [30, 55, 80], you_text = "{n}% of your fallen leave a small one.",
-		them = [20, 50, 90], them_text = "{n}% of them leave a small one."},
+		you = [28, 48, 66, 84, 100], you_text = "{n}% of your fallen leave a small one.",
+		them = [20, 48, 74, 92, 100], them_text = "{n}% of them leave a small one."},
 	needles = {name = "Knitting Needles", rule = "Goes through one more.", price = 11, tier = 1, lean = "take",
-		you = [1, 2, 3], you_text = "Your shots go through {n} more.",
-		them = [15, 38, 70], them_text = "{n}% of their hits take one more."},
+		you = [1, 2, 3, 4, 5], you_text = "Your shots go through {n} more.",
+		them = [15, 40, 65, 88, 100], them_text = "{n}% of their hits take one more."},
 	marksman = {name = "Marksman", rule = "A sharpshooter, by mail.", price = 12, tier = 1, lean = "take",
-		you = [2.2, 1.7, 1.2], you_text = "One shot through a whole lane, every {n} seconds.",
-		them = [1, 2, 4], them_text = "{n} of them aim along a line. Don't stand on it."},
+		you = [2.2, 1.8, 1.4, 1.1, 0.9], you_text = "One shot through a whole lane, every {n} seconds.",
+		them = [1, 2, 4, 6, 8], them_text = "{n} of them aim along a line. Don't stand on it."},
 
 	magnet = {name = "Magnet", rule = "Everything flies towards them.", price = 6, tier = 2, lean = "leave",
-		you = [100, 100, 100], you_text = "Coins come to you. So do their throws.",
-		them = [15, 22, 30], them_text = "Your shots curve into them."},
+		you = [100, 100, 100, 100, 100], you_text = "Coins come to you. So do their throws.",
+		them = [15, 21, 27, 33, 39], them_text = "Your shots curve into them."},
 	muscle = {name = "Muscle", rule = "A very big guy, by mail.", price = 12, tier = 2, lean = "take",
-		you = [8, 14, 20], you_text = "Walks in front and takes {n} hits a wave.",
-		them = [1, 2, 4], them_text = "{n} more brutes a wave."},
+		you = [8, 14, 20, 26, 32], you_text = "Walks in front and takes {n} hits a wave.",
+		them = [1, 2, 4, 6, 8], them_text = "{n} more brutes a wave."},
 	clover = {name = "Clover", rule = "Gets lucky.", price = 10, tier = 2, lean = "both",
-		you = [10, 18, 26], you_text = "{n}% of your shots hit three times as hard.",
-		them = [9, 19, 34], them_text = "{n}% of your shots miss them."},
+		you = [12, 21, 30, 38, 46], you_text = "{n}% of your shots hit three times as hard.",
+		them = [8, 20, 32, 43, 52], them_text = "{n}% of your shots miss them."},
 
 	jumbo = {name = "Jumbo Size", rule = "Half as many. Twice as big.", price = 10, tier = 3, lean = "depends",
-		you = [80, 95, 110], you_text = "Half the shots, and each hits {n}% harder. Two hits to drop one.",
-		them = [45, 75, 115], them_text = "Half as many. Each takes {n}% more to drop, and takes two of yours."},
+		you = [90, 112, 134, 155, 175], you_text = "Half the shots, and each hits {n}% harder. Two hits to drop one.",
+		them = [40, 70, 102, 132, 162], them_text = "Half as many. Each takes {n}% more to drop, and takes two of yours."},
 	offers = {name = "Better Offer", rule = "Some of the fallen change sides.", price = 11, tier = 3, lean = "both",
-		you = [4, 7, 10], you_text = "{n}% of those you drop join you.",
-		them = [1, 2, 4], them_text = "For everyone you lose, {n} more of them turn up."},
+		you = [4, 7, 10, 13, 16], you_text = "{n}% of those you drop join you.",
+		them = [1, 2, 3, 5, 6], them_text = "For everyone you lose, {n} more of them turn up."},
 	rubber = {name = "Bouncy Balls", rule = "Everything bounces.", price = 10, tier = 3, lean = "take",
-		you = [1, 2, 3], you_text = "Your shots bounce to {n} more.",
-		them = [1, 1, 2], them_text = "Their throws bounce and land again."},
+		you = [1, 2, 3, 4, 5], you_text = "Your shots bounce to {n} more.",
+		them = [1, 1, 2, 2, 3], them_text = "Their throws bounce and land again."},
 
 	chopper = {name = "Toy Helicopter", rule = "Shoots whatever is closest.", price = 13, tier = 4, lean = "take",
-		you = [4, 7, 10], you_text = "Fires {n} shots a second at the nearest of them.",
-		them = [6.0, 4.4, 2.6], them_text = "Bombs the spot you stand on every {n} seconds."},
+		you = [4, 7, 10, 13, 16], you_text = "Fires {n} shots a second at the nearest of them.",
+		them = [6.0, 4.4, 3.2, 2.4, 1.8], them_text = "Bombs the spot you stand on every {n} seconds."},
 	bricks = {name = "Bricks", rule = "Slower, but harder.", price = 8, tier = 4, lean = "depends",
-		you = [34, 55, 78], you_text = "Your shots hit {n}% harder. You are 14% slower.",
-		them = [30, 60, 105], them_text = "They take {n}% more to drop. They are 18% slower."},
+		you = [34, 53, 71, 88, 104], you_text = "Your shots hit {n}% harder. You are 14% slower.",
+		them = [28, 58, 90, 120, 150], them_text = "They take {n}% more to drop. They are 18% slower."},
 	goose = {name = "Goose", rule = "Nobody controls the goose.", price = 7, tier = 4, lean = "leave",
-		you = [20, 34, 48], you_text = "Starts on your side. Bites whoever is nearest, {n} times.",
-		them = [20, 34, 48], them_text = "Starts on their side. Bites whoever is nearest, {n} times."},
+		you = [20, 32, 44, 56, 68], you_text = "Starts on your side. Bites whoever is nearest, {n} times.",
+		them = [20, 32, 44, 56, 68], them_text = "Starts on their side. Bites whoever is nearest, {n} times."},
 
-	sticker = {name = "Priority Sticker", rule = "The parcel before it counts one level higher.", price = 9, tier = 5, lean = "depends",
-		you = [1, 2, 3], you_text = "The parcel to its left counts {n} higher.",
-		them = [1, 2, 3], them_text = "What they got just before it counts {n} higher."},
+	sticker = {name = "Priority Sticker", rule = "The parcel before it counts extra.", price = 9, tier = 5, lean = "depends",
+		you = [1, 2, 2, 3, 3], you_text = "The parcel to its left counts {n} more.",
+		them = [1, 2, 2, 3, 3], them_text = "What they got just before it counts {n} more."},
 	mirror = {name = "Mirror", rule = "Copies the newest parcel on the other belt.", price = 9, tier = 5, lean = "depends",
-		you = [1, 2, 3], you_text = "Level {n} of whatever they got last.",
-		them = [1, 2, 3], them_text = "Level {n} of whatever is last on your belt."},
+		you = [1, 2, 3, 4, 5], you_text = "×{n} of whatever they got last.",
+		them = [1, 2, 3, 4, 5], them_text = "×{n} of whatever is last on your belt."},
 
 	megaphone = {name = "Megaphone", rule = "Stronger in numbers.", price = 10, tier = 6, lean = "depends",
-		you = [0.8, 1.3, 1.8], you_text = "Your shots hit {n}% harder for each of your people.",
-		them = [12, 28, 52], them_text = "The thicker the crowd, the tougher: up to {n}%."},
+		you = [0.8, 1.25, 1.7, 2.1, 2.5], you_text = "Your shots hit {n}% harder for each of your people.",
+		them = [12, 32, 54, 76, 96], them_text = "The thicker the crowd, the tougher: up to {n}%."},
 	ticking = {name = "Ticking Parcel", rule = "After 3 waves it takes its neighbours with it.", price = 4, tier = 6, lean = "leave",
-		you = [0, 0, 0], you_text = "You will want to be rid of it by then.",
-		them = [0, 0, 0], them_text = "Two parcels less on their belt, if they still have it."},
+		you = [0, 0, 0, 0, 0], you_text = "You will want to be rid of it by then.",
+		them = [0, 0, 0, 0, 0], them_text = "Two parcels less on their belt, if they still have it."},
 	chain = {name = "Chain Letter", rule = "Costs a tenth of the crowd every wave, then changes sides.", price = 3, tier = 6, lean = "leave",
-		you = [10, 14, 18], you_text = "{n}% of your people, before every wave you hold it.",
-		them = [10, 14, 18], them_text = "{n}% fewer of them, every wave they hold it."},
+		you = [10, 13, 16, 19, 22], you_text = "{n}% of your people, before every wave you hold it.",
+		them = [10, 13, 16, 19, 22], them_text = "{n}% fewer of them, every wave they hold it."},
 }
 
 ## What arrives in the catalogue, and when. `need` is a wave reached, or wins.
@@ -175,16 +176,16 @@ const CAPTAINS := {
 		move = "Stampede", move_text = "Everyone charges up the road and flattens what is in the way.", chaos = 2.6,
 		need = {wave = 6}, need_text = "Beat the Forklift"},
 	dash = {name = "Dash", title = "Same-day", parcel = "needles", trait_text = "Runs 30% faster.",
-		move = "Rush Order", move_text = "Everyone else slows to a crawl.", chaos = 5.5,
+		move = "Rush Order", move_text = "Everyone else slows to a crawl.", chaos = 7.0,
 		need = {wave = 9}, need_text = "Reach wave 9"},
 	fuse = {name = "Fuse", title = "Handle with care", parcel = "dynamite", trait_text = "Every explosion is a third bigger. All of them.",
-		move = "Air Mail", move_text = "Ticking parcels rain on the whole road.", chaos = 3.0,
+		move = "Air Mail", move_text = "Ticking parcels rain on the whole road.", chaos = 4.0,
 		need = {wave = 11}, need_text = "Beat the Convoy"},
 	penny = {name = "Penny", title = "Accounts", parcel = "party", trait_text = "Starts with 14 coins. The Depot is 15% cheaper.",
 		move = "Payday", move_text = "For a moment, everyone you hit turns to gold and pays out.", chaos = 5.0,
 		need = {wave = 16}, need_text = "Beat the Carrier"},
-	mix = {name = "Mix", title = "Double agent", parcel = "empty", trait_text = "Sees the deliveries of the next two waves.",
-		move = "Mix-Up", move_text = "The two belts change sides.", chaos = 10.0,
+	mix = {name = "Mix", title = "Double agent", parcel = "mirror", trait_text = "Sees the deliveries of the next two waves.",
+		move = "Mix-Up", move_text = "Everything on their belt is yours, and they have nothing.", chaos = 10.0,
 		need = {wins = 1}, need_text = "Beat wave 20"},
 }
 
@@ -207,10 +208,10 @@ const STAMPS := {
 	big_game = {name = "Big Game", you = [14, 24, 34], text = "Hit bosses {n}% harder.", them_text = "Bosses are 8% tougher."},
 	long_reach = {name = "Long Reach", you = [10, 18, 26], text = "Shots reach {n}% further.", them_text = "Pitchers throw from further away."},
 	junk_mail = {name = "Junk Mail", you = [2, 2, 3], text = "An Empty Box takes {n} places on their belt.", them_text = "They never get an Empty Box."},
-	fine_print = {name = "Fine Print", you = [1, 2, 3], text = "What you sell reaches them {n} waves late.", them_text = "What you sell reaches them a level higher."},
+	fine_print = {name = "Fine Print", you = [1, 2, 3], text = "What you sell reaches them {n} waves late.", them_text = "They get one more of whatever you sell."},
 	spare_strap = {name = "Spare Strap", you = [1, 1, 1], text = "One more place on your belt.", them_text = "One more place on their belt until the first boss."},
 	inside_man = {name = "Inside Man", you = [35, 55, 80], text = "The counter opens {n}% more often.", them_text = "The counter opens less often."},
-	bubble_wrap = {name = "Bubble Wrap", you = [1, 1, 2], text = "The first parcel on your belt counts {n} level higher.", them_text = "The first parcel they get counts a level higher."},
+	bubble_wrap = {name = "Bubble Wrap", you = [1, 1, 2], text = "The first parcel on your belt counts {n} more.", them_text = "The first parcel on their belt counts one more."},
 	box_fort = {name = "Box Fort", you = [5, 8, 12], text = "Each Empty Box on your belt stops {n} hits a wave.", them_text = "Their Empty Boxes make them 4% tougher."},
 	recycling = {name = "Recycling", you = [3, 5, 7], text = "Binning a parcel pays {n} coins.", them_text = "Binning costs 1 coin."},
 	red_tape = {name = "Red Tape", you = [30, 45, 60], text = "Red-tagged parcels are {n}% cheaper.", them_text = "One more red tag in this run's first Depot."},
@@ -224,7 +225,7 @@ const CHAOS := [
 	"They begin with a parcel.",
 	"Gates bring one person less.",
 	"Bosses learn a new trick.",
-	"What they get arrives a level higher from wave 11.",
+	"From wave 11 on they get one more of everything.",
 	"Total chaos: 15% more of everything that isn't yours.",
 ]
 
@@ -233,23 +234,23 @@ static func zone(wave: int) -> int:
 	return clampi((wave - 1) / 5, 0, ZONES.size() - 1)
 
 
-## The number a level stands for. Stickers can lift a parcel past its last level, where growth slows down.
-static func value(id: String, side: String, level: int) -> float:
+## The number that many copies stand for. Stickers can lift a parcel past the last one, where growth slows down.
+static func value(id: String, side: String, copies: int) -> float:
 	var steps: Array = PARCELS[id][side]
-	if level <= 0:
+	if copies <= 0:
 		return 0.0
-	if level <= steps.size():
-		return float(steps[level - 1])
+	if copies <= steps.size():
+		return float(steps[copies - 1])
 	var last := float(steps[-1])
-	return last + (last - float(steps[-2])) * 0.6 * float(level - steps.size())
+	return maxf(last + (last - float(steps[-2])) * 0.6 * float(copies - steps.size()), minf(last, 1.0))
 
 
 static func number(value_: float) -> String:
 	return str(int(value_)) if is_equal_approx(value_, roundf(value_)) else "%.1f" % value_
 
 
-static func effect(id: String, side: String, level: int) -> String:
-	return String(PARCELS[id][side + "_text"]).replace("{n}", number(value(id, side, level)))
+static func effect(id: String, side: String, copies: int) -> String:
+	return String(PARCELS[id][side + "_text"]).replace("{n}", number(value(id, side, copies)))
 
 
 static func stamp_text(id: String, level: int) -> String:

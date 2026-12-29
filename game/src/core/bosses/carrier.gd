@@ -12,7 +12,7 @@ var drift := 0.0
 
 
 func begin() -> void:
-	max_hp = health(18.0)
+	max_hp = health(16.5)
 	hp = max_hp
 	d = 60.0
 	body = part("body", 0.0, d, 2.3, 1.2, max_hp)
@@ -43,6 +43,8 @@ func step(dt: float) -> void:
 						go("charge_beam")
 					2:
 						_thief()
+						if battle.chaos_level >= 6:
+							_thief()
 						go("hover")
 					_:
 						for i in 4:
@@ -70,23 +72,23 @@ func step(dt: float) -> void:
 	body.d = d
 
 
-## Takes a parcel off your belt. Shot down, the thief drops it and it is yours again; if it gets away, it is theirs.
+## Takes a parcel off your belt. Shot down, the thief drops it and it is yours again; if it gets away, it is theirs. (From chaos level 6
+## on there are two of them at a time.)
 func _thief() -> void:
 	var b := battle
-	var ids := b.you.keys().filter(func(id_: String) -> bool: return id_ != "empty" and not b.taken.has(id_))
-	if ids.is_empty():
+	var can := b.belt.filter(func(p: Dictionary) -> bool: return p.id != "empty" and not b.taken.has(p.id))
+	if can.is_empty():
 		return
-	var id_: String = ids[b.rng.randi() % ids.size()]
-	b.taken[id_] = b.you[id_]
-	b.you.erase(id_)
-	b.tune()
-	var j := b.add_foe(Content.Foe.THIEF, b.squad_x, 1.5, true)
+	var id_: String = can[b.rng.randi() % can.size()].id
+	b.taken[id_] = true
+	b._change()
+	var j := b.add_foe(Content.Foe.THIEF, clampf(b.squad_x + (0.0 if b.taken.size() == 1 else (2.2 if b.squad_x < 0.0 else -2.2)), -4.0, 4.0), 1.5, true)
 	if j < 0:
 		return
 	b.fhp[j] = b.pace * 1.3
 	b.fmax[j] = b.fhp[j]
 	b.fstate[j] = 1
-	var p := b.add_prop(Battle.Kind.PARCEL, b.squad_x, 1.5, 0.8, 0.5, 1.0)
+	var p := b.add_prop(Battle.Kind.PARCEL, b.fx[j], 1.5, 0.8, 0.5, 1.0)
 	p.id = id_
 	p.holder = b.fuid[j]
 	b.say([Battle.Ev.BOSS, "thief", b.squad_x, 1.5, id_])

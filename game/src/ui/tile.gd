@@ -1,6 +1,6 @@
 class_name Tile
 extends Control
-## One parcel, wherever it lies: on a belt, on the shelf, on the manifest. Shows its object and its level.
+## One parcel, wherever it lies: on a belt, on the shelf, on the manifest. Shows its object and how many copies there are.
 
 signal tapped(tile: Tile)
 
@@ -81,12 +81,8 @@ func _draw() -> void:
 	if id != "":
 		var i := r.grow(-s * 0.085)
 		draw_texture_rect(Kit.icon(id), Rect2(i.position + Vector2(0, -s * 0.01), i.size), false, Color(1, 1, 1, 0.5 if dim else 1.0))
-	# Level as pips, only when there is something to tell.
 	if lv > 1:
-		for n in lv:
-			var c := Vector2(r.end.x - s * 0.13 - (lv - 1 - n) * s * 0.17, r.position.y + s * 0.13)
-			draw_circle(c, s * 0.095, Paint.INK, true, -1, true)
-			draw_circle(c, s * 0.065, Paint.YELLOW, true, -1, true)
+		Kit.copies(self, Vector2(r.end.x, r.position.y), s, lv)
 	if red:
 		var c := Vector2(r.position.x + s * 0.10, r.position.y + s * 0.08)
 		draw_set_transform(at + c, -0.22)

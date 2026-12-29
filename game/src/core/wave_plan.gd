@@ -6,6 +6,8 @@ class_name WavePlan
 const L := Battle.LANES
 const GRUNT := Content.Foe.GRUNT
 const RUNNER := Content.Foe.RUNNER
+## Parcels that bring somebody along: who, how many seconds apart, and when the first one appears.
+const EXTRA := {fireworks = [Content.Foe.PITCHER, 8.0, 1.0], muscle = [Content.Foe.BRUTE, 9.0, 4.0], marksman = [Content.Foe.MARKSMAN, 9.0, 2.0]}
 
 var wave := 1
 var speed := 4.0
@@ -115,23 +117,25 @@ func _much(key: String, per: float) -> int:
 func _first_steps() -> void:
 	_gate_run(3.4, 2, 3)
 	_foes(GRUNT, 7.6, 8, L[0])
-	_gate(9.6, 0, 1)
+	_gate(10.8, 0, 1)
 	_foes(GRUNT, 13.0, 12, L[1])
 	_gate_run(14.2, 0, 3)
 	_foes(GRUNT, 19.0, 20, 0.0, 6.0)
 
 
-## Wave 2: the first two parcels. There is time for one.
+## Wave 2: the first two parcels. There is time for one, and the last crowd of the wave has the other one by then.
 func _special(ids: Array) -> void:
-	_gate(3.6, 1, 2)
-	_foes(GRUNT, 8.2, 12, L[1])
-	_delivery(12.5, ids, [0, 2])
-	_foes(GRUNT, 17.0, 12, L[0])
-	_foes(GRUNT, 17.8, 10, L[2])
-	_gate_run(19.5, 1, 3)
-	_foes(GRUNT, 24.5, 18, 0.0, 7.0)
+	_gate(3.4, 1, 2)
+	_foes(GRUNT, 7.2, 10, L[1])
+	_delivery(10.4, ids, [0, 2])
+	_foes(GRUNT, 15.2, 12, L[0])
+	_foes(GRUNT, 16.0, 10, L[2])
+	_gate_run(18.0, 1, 3)
+	_foes(GRUNT, 25.5, 20, 0.0, 7.0)
 
 
+## The order of things matters: the delivery comes early enough for a courier to reach the last and largest crowd. So a wave ends
+## with what you refused in the middle of it.
 func _wave(ids: Array) -> void:
 	var g := Tune.gate(wave)
 	var total := Tune.length(wave)
@@ -156,10 +160,11 @@ func _wave(ids: Array) -> void:
 
 	# The delivery, with somebody behind it and somebody in the lane that has none.
 	var b := _lanes()
-	var fork := 18.5 * u
+	var fork := 16.5 * u
+	var twice := recipe.has("twice") and ids.size() >= 4
 	if ids.size() > 0:
-		_delivery(fork, ids, b)
-	if ids.size() >= 3:
+		_delivery(fork, ids.slice(0, 2) if twice else ids, b)
+	if ids.size() >= 3 and not twice:
 		_horde(fork + 1.0, 0.12, L[b[0]])
 		_horde(fork + 2.6, 0.12, L[b[1]])
 	else:
@@ -174,7 +179,9 @@ func _wave(ids: Array) -> void:
 
 	# Second beat: whatever this recipe is about.
 	var c := _lanes()
-	var mid := 26.5 * u
+	var mid := 25.5 * u
+	if twice:
+		_delivery(mid - 1.5, ids.slice(2), [c[0], c[2]])
 	_horde(mid, 0.14, L[c[0]])
 	_horde(mid + 1.2, 0.09, L[c[2]])
 	_gate(mid - 1.6, c[1], g + 1)
@@ -205,20 +212,27 @@ func _wave(ids: Array) -> void:
 	_horde(last, 0.32, 0.0, 8.2)
 
 
+## Who comes along because of a parcel on their belt, when it goes from level `had` to `now`. `quick` brings them one after the other,
+## for a parcel that arrives in the middle of a wave.
+static func extras(id: String, had: int, now: int, from: float, g: RandomNumberGenerator, quick := false) -> Array:
+	var out := []
+	if id == "chopper":
+		if had == 0:
+			out.append({what = "copter", t = from, x = 0.0, d = Battle.FAR})
+		return out
+	if not EXTRA.has(id):
+		return out
+	var type: int = EXTRA[id][0]
+	for i in int(Content.value(id, "them", now)) - int(Content.value(id, "them", had)):
+		out.append({what = "foes", type = type, n = 1, x = L[g.randi() % 3] + (g.randf_range(-0.8, 0.8) if type != Content.Foe.BRUTE else 0.0), w = 1.0,
+			t = from + i * (2.5 if quick else float(EXTRA[id][1])), d = Battle.FAR})
+	return out
+
+
 ## What their belt adds to any wave.
 func _extras(them: Dictionary) -> void:
-	var total := Tune.length(wave)
-	if them.has("fireworks"):
-		for i in int(Content.value("fireworks", "them", them.fireworks)):
-			_foes(Content.Foe.PITCHER, 7.0 + i * 8.0, 1, L[rng.randi() % 3] + rng.randf_range(-0.8, 0.8), 1.0)
-	if them.has("muscle"):
-		for i in int(Content.value("muscle", "them", them.muscle)):
-			_foes(Content.Foe.BRUTE, 14.0 + i * (total - 16.0) / 3.0, 1, L[rng.randi() % 3], 1.0)
-	if them.has("marksman"):
-		for i in int(Content.value("marksman", "them", them.marksman)):
-			_foes(Content.Foe.MARKSMAN, 9.0 + i * 9.0, 1, L[rng.randi() % 3] + rng.randf_range(-0.8, 0.8), 1.0)
-	if them.has("chopper"):
-		spawns.append({what = "copter", t = 4.0, x = 0.0, d = Battle.FAR})
+	for id: String in them:
+		spawns.append_array(extras(id, 0, them[id], 4.0 if id == "chopper" else float(EXTRA.get(id, [0, 0, 0])[2]), rng))
 
 
 ## Boss waves: the boss runs itself; this is what comes with it.

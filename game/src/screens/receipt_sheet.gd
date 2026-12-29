@@ -32,10 +32,12 @@ func _ready() -> void:
 	_paper.add_child(Kit.pad(c, 20, 22, 20, 34))
 	_paper.draw.connect(_draw_paper)
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.add_child(_paper)
-	add_child(center)
+	var room := Kit.pad(Fit.of(center), 12, roundi(maxf(App.insets.y, 10.0)) + 4, 12, roundi(maxf(App.insets.w, 10.0)) + 4)
+	room.set_anchors_preset(Control.PRESET_FULL_RECT)
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(room)
 
 	_add(c, Kit.label("TOTAL CHAOS", Kit.STENCIL, 26, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
 	_add(c, Kit.label("WAVE %d  %s" % [r.wave, String(r.get("name", "")).to_upper()], Kit.MONO, 13, Color(Paint.INK, 0.75), HORIZONTAL_ALIGNMENT_CENTER))
@@ -107,7 +109,7 @@ func _goods(c: Control, title: String, ids: Array, side: String) -> void:
 	words.add_child(Kit.words(", ".join(ids.map(func(id: String) -> String: return Content.PARCELS[id].name)), Kit.HEAD, 19))
 	row.add_child(words)
 	for id: String in ids.slice(0, 3):
-		row.add_child(Tile.make(id, 1, side, 42.0))
+		row.add_child(Tile.make(id, Content.ZONES[Content.zone(run.receipt.wave)].stack, side, 42.0))
 	_add(c, row)
 
 

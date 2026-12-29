@@ -3,9 +3,9 @@ extends Control
 ## Between two waves. Top to bottom: what they have, what comes next, what is for sale, what you have.
 
 const SERVICE := {
-	raise = ["Upgrade", "Raise one of your parcels a level."],
+	raise = ["Copy", "One more of a parcel you have."],
 	recall = ["Recall", "Take one parcel off their belt."],
-	strap = ["Extra strap", "One more place on your belt, for good."],
+	strap = ["Strap", "One more place on your belt, for good."],
 }
 
 var main: Main
@@ -20,6 +20,7 @@ var _shelf := Kit.row(8)
 var _hire := Btn.make("", "paper", 18.0)
 var _shuffle := Btn.make("", "paper", 18.0)
 var _service := Btn.make("", "kraft", 18.0)
+var _tools := Kit.row(8)
 var _tray := Kit.column(4)
 var _go := Btn.make("", "blue", 27.0)
 var _placing := -1  ## which parcel in your hands is looking for a place
@@ -151,10 +152,11 @@ func _build() -> void:
 	yc.add_child(your_belt)
 	yours.add_child(Kit.pad(yc, 10, 5, 10, 4))
 
-	var tools := Kit.row(8)
+	_tools = Kit.row(8)
 	for b: Btn in [_hire, _shuffle, _service]:
+		b.font_size = lerpf(18.0, 18.0 / Kit.text_scale, 0.75)  # three in a row, whatever the text size
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tools.add_child(b)
+		_tools.add_child(b)
 	_shelf.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	var root: Control
@@ -164,7 +166,7 @@ func _build() -> void:
 		for part: Control in [theirs, _next]:
 			a.add_child(part)
 		_next.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		for part: Control in [_shelf, tools, _tray, Kit.space(), yours, _go]:
+		for part: Control in [_shelf, _tools, _tray, Kit.space(), yours, _go]:
 			b.add_child(part)
 		var both := Kit.row(16)
 		for c: Control in [a, b]:
@@ -177,12 +179,12 @@ func _build() -> void:
 	else:
 		_next.size_flags_vertical = Control.SIZE_FILL
 		root = Kit.column(9)
-		for part: Control in [head, theirs, _next, Kit.space(true, 0), _shelf, tools, Kit.space(true, 0), _tray, yours, _go]:
+		for part: Control in [head, theirs, _next, Kit.space(true, 0), _shelf, _tools, Kit.space(true, 0), _tray, yours, _go]:
 			root.add_child(part)
 	# On a tablet the depot stays a readable column in the middle.
 	var most := 1040.0 if _wide else 560.0
 	var gap := maxi(side, roundi((size.x - most) * 0.5))
-	var m := Kit.pad(root, gap, roundi(maxf(i.y, 10.0)) + 4, gap, roundi(maxf(i.w, 12.0)) + 4)
+	var m := Kit.pad(Fit.of(root), gap, roundi(maxf(i.y, 10.0)) + 4, gap, roundi(maxf(i.w, 12.0)) + 4)
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(m)
 	if not _go.pressed.is_connected(_leave):
@@ -257,10 +259,19 @@ func _show_next() -> void:
 		if Content.BOSS_WAVES.has(run.wave):
 			c.add_child(Kit.words(Content.BOSSES[Content.BOSS_WAVES[run.wave]].line, Kit.BOLD, 15, Paint.RED_DARK, HORIZONTAL_ALIGNMENT_CENTER))
 		var row := Kit.row(4, BoxContainer.ALIGNMENT_CENTER)
+		var stack: int = Content.ZONES[Content.zone(run.wave)].stack
+		if _wide:
+			# Room enough to say right away what each of them would do.
+			for i in ids.size():
+				if i > 0:
+					c.add_child(Kit.label("then" if ids.size() == 4 and i == 2 else "or", Kit.SUB, 17, Color(Paint.INK, 0.5), HORIZONTAL_ALIGNMENT_CENTER))
+				c.add_child(_spelled_out(ids[i], stack))
+			_next.add_child(Kit.pad(c, 10, 6, 12, 9))
+			return
 		for i in ids.size():
 			if i > 0:
-				row.add_child(Kit.label("or", Kit.SUB, 19, Color(Paint.INK, 0.55)))
-			row.add_child(_offer(ids[i], 1, 56.0))
+				row.add_child(Kit.label("then" if ids.size() == 4 and i == 2 else "or", Kit.SUB, 19 if ids.size() < 4 else 16, Color(Paint.INK, 0.55)))
+			row.add_child(_offer(ids[i], stack, 56.0 if ids.size() < 4 else 50.0))
 		c.add_child(row)
 	if run.captain == "mix" and run.wave < Content.WAVES:
 		var after := run.manifest(run.wave + 1)
@@ -271,6 +282,18 @@ func _show_next() -> void:
 				row.add_child(Tile.make(id, 1, "", 30.0, _info.bind(id)))
 			c.add_child(row)
 	_next.add_child(Kit.pad(c, 10, 6, 10, 9))
+
+
+func _spelled_out(id: String, lv: int) -> Control:
+	var row := Kit.row(12)
+	row.add_child(Tile.make(id, lv, "", 62.0, _info.bind(id)))
+	var c := Kit.column(-1, BoxContainer.ALIGNMENT_CENTER)
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.add_child(Kit.label(Content.PARCELS[id].name, Kit.HEAD, 19))
+	c.add_child(Kit.words("You: " + Content.effect(id, "you", lv), Kit.BOLD, 14, Paint.BLUE_DARK))
+	c.add_child(Kit.words("Them: " + Content.effect(id, "them", lv), Kit.BOLD, 14, Paint.RED_DARK))
+	row.add_child(c)
+	return row
 
 
 func _offer(id: String, lv: int, s: float) -> Control:
@@ -307,29 +330,35 @@ func _show_shelf() -> void:
 		_shelf.add_child(card)
 
 
+## Whatever has to be decided first, above your belt: a parcel without a place, or which one a service is for. The other offers step
+## aside until then.
 func _show_tray() -> void:
 	for c in _tray.get_children():
 		c.queue_free()
 	_tray.visible = not run.hand.is_empty() or _picking != ""
-	if _picking != "":
-		_tray.add_child(Kit.words("Which one?" if _picking == "raise" else "Which of theirs?", Kit.HEAD, 20, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
-		return
-	if run.hand.is_empty():
+	_tools.visible = not _tray.visible
+	if not _tray.visible:
 		_placing = -1
 		return
 	var card := Card.new(Paint.PAPER)
 	var row := Kit.row(8)
-	row.add_child(Kit.words("No room for" if _placing < 0 else "Swap it with?", Kit.HEAD, 18))
+	var text := "No room for" if _placing < 0 else "Swap it with?"
+	if _picking != "":
+		text = "Which one?" if _picking == "raise" else "Which of theirs?"
+	row.add_child(Kit.words(text, Kit.HEAD, 18))
 	row.get_child(0).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for i in run.hand.size():
-		var t := Tile.make(run.hand[i].id, run.hand[i].lv, "you", 46.0, _hand_info.bind(i))
-		t.chosen = i == _placing
-		row.add_child(t)
-	if _placing >= 0:
+	if _picking == "":
+		for i in run.hand.size():
+			var t := Tile.make(run.hand[i].id, run.hand[i].lv, "you", 46.0, _hand_info.bind(i))
+			t.chosen = i == _placing
+			row.add_child(t)
+	if _placing >= 0 or _picking != "":
 		row.add_child(Btn.sign_("close", func() -> void:
 			_placing = -1
+			_picking = ""
 			your_belt.mark_all(false)
-			refresh(), 38.0))
+			their_belt.mark_all(false)
+			refresh(), 42.0))
 	card.add_child(Kit.pad(row, 10, 6, 10, 8))
 	_tray.add_child(card)
 
@@ -412,8 +441,8 @@ func _shelf_info(_t: Tile, i: int) -> void:
 		b.price = o.price
 		b.disabled = run.coins < o.price
 		card.actions([b])
-		if at >= 0 and run.belt[at].lv < Content.LEVELS:
-			card.note("You have one: it would become level %d." % mini(run.belt[at].lv + o.lv, Content.LEVELS))
+		if at >= 0 and run.belt[at].lv < Content.MOST:
+			card.note("You have this. It would become ×%d." % mini(run.belt[at].lv + o.lv, Content.MOST))
 		elif Belts.find(run.theirs, o.id) >= 0:
 			card.note("They have one too.")
 	main.open_sheet(card)
@@ -546,7 +575,7 @@ func _explain() -> void:
 			[their_belt, "This is their belt. What you leave on the road ends up here, and everyone over there gets it."],
 			[_next, "This is coming next. Decide now which one you want, and which one you can live with on their side."],
 			[_shelf, "Or buy something. Tap a parcel to read what it does, for you and for them."],
-			[your_belt, "Your belt has %d places. A second copy makes a parcel stronger." % run.places],
+			[your_belt, "Your belt has %d places. Two of the same share one, and add up." % run.places],
 		]
 	elif not run.hand.is_empty() and p.first("hand"):
 		stops = [[_tray, "Your belt is full. Swap it in, bin it, or sell it. What you sell, they get."]]

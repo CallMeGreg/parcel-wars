@@ -19,6 +19,10 @@ func _ready() -> void:
 	view.handle_input_locally = false
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(view)
+	if a.what == "reel":
+		await _reel(view)
+		get_tree().quit()
+		return
 	call("_" + a.what, view)
 	for i in int(a.get("frames", "8")):
 		await get_tree().process_frame
@@ -69,6 +73,53 @@ func _wear(view: SubViewport) -> void:
 	_sheet(view, People.HAS.filter(func(n: String) -> bool: return n.begins_with("wear")), 4, Vector2(1.3, 1.6), 20.0)
 
 
+## Moments of a wave on one sheet, through the real wave screen: --wave=8 --from=14 --every=0.8 --count=24 --cols=8 --tall=420
+## --you=... --them=... --recipe=... --captain=... --offer=hats,coffee --want=hats (what the bot opens) --chaos=6 --people=20
+func _reel(view: SubViewport) -> void:
+	a.screen = "wave"
+	view.size = Vector2i(585, 1266)
+	_screen(view)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var main := view.get_child(0) as Main
+	var w := main.screen as WaveScreen
+	var tall := int(a.get("tall", "420"))
+	var wide := roundi(tall * 390.0 / 844.0)
+	var cols := int(a.get("cols", "8"))
+	var count := int(a.get("count", "24"))
+	var sheet := Image.create(cols * (wide + 4), ceili(float(count) / cols) * (tall + 4), false, Image.FORMAT_RGB8)
+	var next := float(a.get("from", "0"))
+	var every := float(a.get("every", "0.8"))
+	var b := w.battle
+	var after := 0
+	var i := 0
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	while i < count and is_instance_valid(main):
+		await get_tree().process_frame
+		if b.done:
+			after += 1
+		if b.time >= next or after >= every * 60.0:
+			next += every
+			after = 0
+			view.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
+			var shot := view.get_texture().get_image()
+			shot.convert(Image.FORMAT_RGB8)
+			shot.resize(wide, tall, Image.INTERPOLATE_LANCZOS)
+			sheet.blit_rect(shot, Rect2i(0, 0, wide, tall), Vector2i((i % cols) * (wide + 4), (i / cols) * (tall + 4)))
+			i += 1
+	print("people ", b.people(), " signed ", b.signed, " delivered ", b.delivered, " done ", b.done, " won ", b.won, " time ", snappedf(b.time, 0.1))
+	sheet.save_png(a.out)
+
+
+func _parcels(text: String) -> Array:
+	var out := []
+	for pair in text.split(",", false):
+		var bits := pair.split(":")
+		out.append(Belts.parcel(bits[0], int(bits[1]) if bits.size() > 1 else 1))
+	return out
+
+
 ## A wave played by the bot, stopped at --at seconds. --wave=3 --at=9 --people=12 --zone=first --you=hats:2,coffee:1 --them=party:1
 func _battle(view: SubViewport) -> void:
 	var wave := int(a.get("wave", "3"))
@@ -81,14 +132,8 @@ func _battle(view: SubViewport) -> void:
 	run.wave = wave
 	run.room = 25 + 10 * Content.zone(wave)
 	run.people = int(a.get("people", "12"))
-	var levels := func(text: String) -> Array:
-		var out := []
-		for pair in text.split(",", false):
-			var bits := pair.split(":")
-			out.append(Belts.parcel(bits[0], int(bits[1]) if bits.size() > 1 else 1))
-		return out
-	run.belt = levels.call(a.get("you", ""))
-	run.theirs = levels.call(a.get("them", ""))
+	run.belt = _parcels(a.get("you", ""))
+	run.theirs = _parcels(a.get("them", ""))
 	if a.has("recipe"):
 		run.recipes[wave] = a.recipe
 	var b := Battle.new(run.setup())
@@ -159,6 +204,10 @@ func _screen(view: SubViewport) -> void:
 	match what:
 		"title": pass
 		"depot", "receipt": main._show(DepotScreen.new(main))
+		"tour":
+			p.seen = {}
+			main._show(DepotScreen.new(main))
+			(main.screen as DepotScreen)._explain()
 		"parcel":
 			main._show(DepotScreen.new(main))
 			(main.screen as DepotScreen)._shelf_info(null, 1)
@@ -173,8 +222,30 @@ func _screen(view: SubViewport) -> void:
 			App.profile.picks = 0
 			(main.screen as EndScreen)._next()
 		"wave":
-			var w := main._wave_screen(Battle.new(run.leave())) as WaveScreen
-			w.autoplay = Bot.new("both", 0.85, 3)
+			if a.has("you"):
+				run.belt = _parcels(a.you)
+			if a.has("them"):
+				run.theirs = _parcels(a.them)
+			if a.has("people"):
+				run.people = int(a.people)
+			if a.has("recipe"):
+				run.recipes[wave] = a.recipe
+			run.chaos = int(a.get("chaos", "0"))
+			var setup := run.leave()
+			if a.has("offer"):
+				var offer: PackedStringArray = String(a.offer).split(",")
+				setup.plan = WavePlan.make({wave = wave, recipe = run.recipes[wave], parcels = Array(offer), them = run.their_levels(), seed = 5})
+			var w := main._wave_screen(Battle.new(setup)) as WaveScreen
+			if a.has("coach"):
+				p.seen = {}
+			else:
+				w.autoplay = Bot.new("both", 0.85, 3)
+				w.autoplay.run = run
+				if a.has("want"):
+					w.autoplay._wave = wave
+					w.autoplay._want = {}
+					for id: String in Content.PARCELS:
+						w.autoplay._want[id] = 40.0 if String(a.want).split(",").has(id) else -20.0
 			main._show(w)
 		_:
 			main._show(DepotScreen.new(main))
