@@ -72,7 +72,7 @@ func _open(t: StampTile) -> void:
 	row.add_child(c)
 	s.body.add_child(row)
 	var full := p.envelope.size() >= p.stamp_places()
-	var b := Btn.make("Take it off" if on else ("Envelope is full" if full else "Put it on"), "paper" if on else "blue", 22.0, func() -> void:
+	var b := Btn.make("Remove" if on else ("Envelope is full" if full else "Equip"), "paper" if on else "blue", 22.0, func() -> void:
 		if on:
 			p.envelope.erase(t.id)
 		else:
