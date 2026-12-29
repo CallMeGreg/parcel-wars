@@ -165,6 +165,10 @@ func _process(_dt: float) -> void:
 
 
 func _done(verdict: String) -> void:
+	# Nodes that were made and never put anywhere are never freed either.
+	var lost := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	if lost > 0 and verdict == "ok":
+		verdict = "%d NODES LEFT OVER" % lost
 	print("seen: ", seen)
 	print("ui bot: %s, %d taps, %d s of play" % [verdict, taps, int(_t)])
 	get_tree().quit(0 if verdict == "ok" else 1)

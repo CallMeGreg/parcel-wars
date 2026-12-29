@@ -204,6 +204,10 @@ func _draw() -> void:
 	if _walk_hint and not blocking():
 		var y := size.y - maxf(App.insets.w, 14.0) - 128.0
 		var text := "Lean to walk" if App.settings.controls == "tilt" else "Hold a side to walk"
+		if not DisplayServer.is_touchscreen_available():
+			text = "Hold a side, or the arrow keys"
+		if size.x > size.y:
+			y += 58.0
 		var w := Kit.HEAD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.size(24)).x + 34.0
 		Kit.slab(self, Rect2(size.x * 0.5 - w * 0.5, y - 21, w, 42), Paint.PAPER, null, 9.0)
 		Kit.write(self, text, Kit.HEAD, 24, Vector2(size.x * 0.5, y), Paint.INK)

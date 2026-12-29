@@ -16,9 +16,10 @@ const DEVICES := {
 	mac_small = [Vector2(960, 600), Vector4.ZERO],
 }
 const STATES := ["title", "title_run", "envelope", "depot_2", "depot_boss", "depot_double", "depot_counter", "depot_hand", "depot_pick", "depot_mix", "receipt", "receipt_boss",
-	"parcel", "yours", "settings", "settings_tilt", "pause", "catalogue", "album", "end", "picks", "news", "wave", "tour"]
+	"parcel", "yours", "settings", "settings_tilt", "pause", "catalogue", "album", "end", "picks", "news", "news_2", "news_3", "wave", "tour"]
 
 var bad := 0
+var tight := {}  ## screen -> for each text size, [how large its text ends up after shrinking to fit, on which device]
 
 
 func _ready() -> void:
@@ -36,6 +37,13 @@ func _ready() -> void:
 			for state: String in STATES:
 				if only == "" or state.begins_with(only):
 					await _try(name_, text, state)
+	print("how large text ends up at each of the three sizes, on the tightest device:")
+	for state: String in tight:
+		var t: Array = tight[state]
+		print("  %-14s  %.2f %-9s  %.2f %-9s  %.2f %-9s" % [state, t[0][0], t[0][1], t[1][0], t[1][1], t[2][0], t[2][1]])
+		if t[0][0] < 0.85 or t[2][0] < 1.0:
+			bad += 1
+			print("  ^ too small to read, or the large text is not large")
 	print("fit: ", "ok" if bad == 0 else "%d problems" % bad)
 	get_tree().quit(1 if bad else 0)
 
@@ -52,6 +60,12 @@ func _try(device: String, text: int, state: String) -> void:
 	var main := _make(view, state)
 	for i in (45 if state == "depot_pick" else 8):
 		await get_tree().process_frame
+	for f: Fit in main.find_children("*", "Fit", true, false):
+		if not tight.has(state):
+			tight[state] = [[9.0, ""], [9.0, ""], [9.0, ""]]
+		var seen: float = f._k * Kit.text_scale
+		if seen < tight[state][text][0]:
+			tight[state][text] = [seen, device]
 	var safe := Rect2(App.insets.x, App.insets.y, view.size.x - App.insets.x - App.insets.z, view.size.y - App.insets.y - App.insets.w).grow(1.0)
 	var found := {}
 	_look(main.over_all if main.sheet else main.screen, safe, found, "")
@@ -134,8 +148,8 @@ func _make(view: SubViewport, state: String) -> Main:
 			fell = [Belts.parcel("ticking", 1), Belts.parcel("needles", 1)], kills = 388, lost = 49, purse = 27, wage = 12, tips = 4,
 			news = [{what = "stolen", id = "needles"}, {what = "burst", side = "you", ids = ["hats", "sticker"]}, {what = "chain", side = "them"}],
 			before = {belt = run.belt.duplicate(true), theirs = run.theirs.slice(0, 2)}, place = state == "receipt_boss", fresh = 12}
-	if state in ["end", "news"]:
-		run.phase = "won" if state == "news" else "over"
+	if state == "end" or state.begins_with("news"):
+		run.phase = "won" if state != "end" else "over"
 		p.best = 3
 		p.wins = 0
 		run.tally.merge({kills = 6125, lost = 742, signed = 29, delivered = 36}, true)
@@ -146,10 +160,12 @@ func _make(view: SubViewport, state: String) -> Main:
 		"envelope": main._show(EnvelopeScreen.new(main))
 		"end": main._show(EndScreen.new(main))
 		"picks": main._show(EndScreen.new(main, true))
-		"news":
+		"news", "news_2", "news_3":
 			main._show(EndScreen.new(main))
 			p.picks = 0
 			(main.screen as EndScreen)._next()
+			for i in int(state.trim_prefix("news").trim_prefix("_")) - 1:
+				(main.screen as EndScreen)._news_page()
 		"wave": main._show(main._wave_screen(Battle.new(run.leave())))
 		_:
 			main._show(DepotScreen.new(main))

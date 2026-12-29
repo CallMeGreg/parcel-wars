@@ -28,47 +28,61 @@ func _ready() -> void:
 	var c := Kit.column(7)
 	_paper.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_paper.custom_minimum_size.x = 316
+	# A wide screen is not high: there the goods and the money stand side by side.
+	var room := get_viewport_rect().size
+	var wide := room.x > room.y
+	_paper.custom_minimum_size.x = 620 if wide else 316
 	_paper.add_child(Kit.pad(c, 20, 22, 20, 34))
 	_paper.draw.connect(_draw_paper)
 	var center := CenterContainer.new()
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.add_child(_paper)
-	var room := Kit.pad(Fit.of(center), 12, roundi(maxf(App.insets.y, 10.0)) + 4, 12, roundi(maxf(App.insets.w, 10.0)) + 4)
-	room.set_anchors_preset(Control.PRESET_FULL_RECT)
-	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(room)
+	var frame := Kit.pad(Fit.of(center), 12, roundi(maxf(App.insets.y, 10.0)) + 4, 12, roundi(maxf(App.insets.w, 10.0)) + 4)
+	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(frame)
 
 	_add(c, Kit.label("TOTAL CHAOS", Kit.STENCIL, 26, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
 	_add(c, Kit.label("WAVE %d  %s" % [r.wave, String(r.get("name", "")).to_upper()], Kit.MONO, 13, Color(Paint.INK, 0.75), HORIZONTAL_ALIGNMENT_CENTER))
 	_add(c, _rule())
-	_goods(c, "YOU SIGNED FOR", r.signed, "you")
-	_goods(c, "FORWARDED TO THEM", r.delivered, "them")
-	_goods(c, "NOBODY'S", r.denied, "")
+	var goods := c
+	var money := c
+	if wide:
+		var both := Kit.row(26)
+		goods = Kit.column(7)
+		money = Kit.column(7)
+		for side: Control in [goods, money]:
+			side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			both.add_child(side)
+		c.add_child(both)
+	_goods(goods, "YOU SIGNED FOR", r.signed, "you")
+	_goods(goods, "FORWARDED TO THEM", r.delivered, "them")
+	_goods(goods, "NOBODY'S", r.denied, "")
 	var fell: Array = r.fell.map(func(p: Dictionary) -> String: return p.id)
-	_goods(c, "FELL OFF THEIR BELT", fell, "")
+	_goods(goods, "FELL OFF THEIR BELT", fell, "")
 	for n: Dictionary in r.news:
 		match n.what:
 			"stolen":
-				_add(c, _line("They kept your %s" % Content.PARCELS[n.id].name, "", Paint.RED_DARK))
+				_add(goods, _line("They kept your %s" % Content.PARCELS[n.id].name, "", Paint.RED_DARK))
 			"burst":
-				_add(c, _line("%s went off" % ("Your Ticking Parcel" if n.side == "you" else "Their Ticking Parcel"), "-%d" % n.ids.size(), Paint.RED_DARK if n.side == "you" else Paint.BLUE_DARK))
+				_add(goods, _line("%s went off" % ("Your Ticking Parcel" if n.side == "you" else "Their Ticking Parcel"), "-%d" % n.ids.size(), Paint.RED_DARK if n.side == "you" else Paint.BLUE_DARK))
 			"chain":
-				_add(c, _line("The Chain Letter is %s now" % ("theirs" if n.side == "them" else "yours"), "", Paint.INK))
+				_add(goods, _line("The Chain Letter is %s now" % ("theirs" if n.side == "them" else "yours"), "", Paint.INK))
 	if r.signed.is_empty() and r.delivered.is_empty() and r.denied.is_empty():
-		_add(c, _line("No deliveries", "", Color(Paint.INK, 0.6)))
-	_add(c, _rule())
-	_add(c, _line("Wage", "+%d" % r.wage))
+		_add(goods, _line("No deliveries", "", Color(Paint.INK, 0.6)))
+	if not wide:
+		_add(money, _rule())
+	_add(money, _line("Wage", "+%d" % r.wage))
 	if r.purse > 0:
-		_add(c, _line("From the road", "+%d" % r.purse))
+		_add(money, _line("From the road", "+%d" % r.purse))
 	if r.tips > 0:
-		_add(c, _line("Tips", "+%d" % r.tips))
-	_add(c, _line("People", "%d/%d" % [run.people, run.room]))
+		_add(money, _line("Tips", "+%d" % r.tips))
+	_add(money, _line("People", "%d/%d" % [run.people, run.room]))
 	if r.get("place", false):
-		_add(c, _rule())
-		_add(c, _line("A new place on your belt", "+1", Paint.BLUE_DARK))
-		_add(c, _line("Room for more people", "+10", Paint.BLUE_DARK))
-		_add(c, _line("New recruits", "+%d" % r.get("fresh", 0), Paint.BLUE_DARK))
+		_add(money, _rule())
+		_add(money, _line("A new place on your belt", "+1", Paint.BLUE_DARK))
+		_add(money, _line("Room for more people", "+10", Paint.BLUE_DARK))
+		_add(money, _line("New recruits", "+%d" % r.get("fresh", 0), Paint.BLUE_DARK))
 	for l in _lines:
 		l.modulate.a = 0.0
 	_paper.position.y = -60

@@ -79,16 +79,18 @@ func _wear(view: SubViewport) -> void:
 
 ## Moments of a wave on one sheet, through the real wave screen: --wave=8 --from=14 --every=0.8 --count=24 --cols=8 --tall=420
 ## --you=... --them=... --recipe=... --captain=... --offer=hats,coffee --want=hats (what the bot opens) --chaos=6 --people=20
+## --fine=1 draws at an iPhone's full size, for single pictures.
 func _reel(view: SubViewport) -> void:
 	a.screen = "wave"
-	view.size = Vector2i(585, 1266)
+	var points := Vector2(float(a.get("w", "390")), float(a.get("h", "844")))
+	view.size = Vector2i(points * (3.0 if a.has("fine") else 1.5))
 	_screen(view)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var main := view.get_child(0) as Main
 	var w := main.screen as WaveScreen
 	var tall := int(a.get("tall", "420"))
-	var wide := roundi(tall * 390.0 / 844.0)
+	var wide := roundi(tall * points.x / points.y)
 	var cols := int(a.get("cols", "8"))
 	var count := int(a.get("count", "24"))
 	var sheet := Image.create(cols * (wide + 4), ceili(float(count) / cols) * (tall + 4), false, Image.FORMAT_RGB8)
@@ -320,7 +322,7 @@ func _screen(view: SubViewport) -> void:
 		if run.belt.size() < run.places:
 			Belts.put(run.belt, run.places, pair[0], pair[1])
 	for id: String in ["weights", "party", "coffee", "empty"]:
-		Belts.push(run.theirs, run.their_places(), id)
+		Belts.push(run.theirs, run.their_places(), id, 1, run.junk())
 	run._open_depot()
 	if a.has("counter"):
 		run.counter = {what = a.counter, price = 12, sold = false}

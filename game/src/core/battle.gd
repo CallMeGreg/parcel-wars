@@ -269,7 +269,7 @@ func _init(setup: Dictionary) -> void:
 		a.resize(MAX_PEOPLE)
 	_head.resize(COLS * ROWS)
 	_add_up()
-	meter_need = Tune.meter(wave) * (1.1 if against == "overtime" else 1.0) / (1.0 + stamp("overtime") / 100.0)
+	meter_need = Tune.meter(wave) * (1.1 if against == "overtime" else 1.0) / (1.0 + stamp("overtime") / 100.0) / (1.6 if captain == "mix" else 1.0)
 	chaos_len = Content.CAPTAINS[captain].chaos
 	guard = (4 if captain == "moose" else 0) + int(stamp("box_fort")) * belt.filter(func(p: Dictionary) -> bool: return p.id == "empty").size()
 	muscle = int(mine("muscle"))
@@ -499,7 +499,7 @@ func step(dt: float) -> void:
 	time += dt
 	var world := dt  # their time; Rush Order and Deep Breath slow it
 	if chaos_t > 0.0 and captain == "dash":
-		world *= 0.2
+		world *= 0.15
 	if breath > 0.0:
 		breath -= dt
 		world *= 0.08

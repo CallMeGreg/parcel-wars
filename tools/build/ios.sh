@@ -111,22 +111,37 @@ archive() {
 	say "Archive: $out/$SLUG.xcarchive"
 }
 
-upload() {
-	cat >"$out/upload.plist" <<-END
+# app_store <export|upload>: signs the archive for the store and keeps the .ipa here, or sends it to App Store Connect.
+app_store() {
+	cat >"$out/$1.plist" <<-END
 		<?xml version="1.0" encoding="UTF-8"?>
 		<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 		<plist version="1.0">
 		<dict>
 			<key>method</key><string>app-store-connect</string>
-			<key>destination</key><string>upload</string>
+			<key>destination</key><string>$1</string>
 			<key>signingStyle</key><string>automatic</string>
 			<key>manageAppVersionAndBuildNumber</key><false/>
 		</dict>
 		</plist>
 	END
+	quietly "$1-$SLUG" xcodebuild -exportArchive -archivePath "$out/$SLUG.xcarchive" \
+		-exportOptionsPlist "$out/$1.plist" -exportPath "$out/$1" "${signing[@]}"
+}
+
+upload() {
+	# Signing comes first and by itself, because it registers the bundle id, and App Store Connect can only make an app for an id it
+	# knows.
+	say "Signing $APP_NAME for the App Store"
+	app_store export
 	say "Uploading $APP_NAME to App Store Connect"
-	quietly "upload-$SLUG" xcodebuild -exportArchive -archivePath "$out/$SLUG.xcarchive" \
-		-exportOptionsPlist "$out/upload.plist" -exportPath "$out/upload" "${signing[@]}"
+	if ! (app_store upload); then
+		if grep -q 'App record with bundle identifier' "$BUILD/logs/upload-$SLUG.log"; then
+			die "App Store Connect has no app for $BUNDLE_ID yet. Make one there under Apps > + > New App; the bundle id is in its
+list now. Then run this again."
+		fi
+		exit 1
+	fi
 	say "Uploaded. It shows up in TestFlight once Apple has processed it."
 }
 

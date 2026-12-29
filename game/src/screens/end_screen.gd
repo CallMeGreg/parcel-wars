@@ -5,6 +5,7 @@ extends Control
 var main: Main
 var only_picks := false
 var _news := {}
+var _queue: Array[Callable] = []  ## news that has not been shown yet; each makes its box
 var _page := 0
 var _root := Kit.column(12)
 var _won := false
@@ -151,44 +152,61 @@ func _picks() -> void:
 
 # --- what is new ---------------------------------------------------------------------------------------------------------------------------
 
+## A first win can bring a lot at once, so it comes in pages: never more than can be read at a glance.
 func _show_news() -> void:
+	_queue.clear()
+	for id: String in _news.captains:
+		_queue.append(_new_captain.bind(id))
+	if _news.tier > 0:
+		_queue.append(_new_parcels)
+	if _news.places > 0:
+		_queue.append(func() -> Control: return Kit.words("Room for one more stamp on your envelope", Kit.HEAD, 21, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
+	if _news.chaos > 0:
+		_queue.append(func() -> Control: return Kit.words("Chaos level %d: %s" % [_news.chaos, Content.CHAOS[_news.chaos - 1]], Kit.HEAD, 21, Paint.RED_DARK,
+				HORIZONTAL_ALIGNMENT_CENTER))
+	_news_page()
+
+
+func _news_page() -> void:
 	_clear()
 	_root.add_child(Kit.space(true))
 	_root.add_child(Kit.words("NEW", Kit.STENCIL, 46, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
-	for id: String in _news.captains:
-		var info: Dictionary = Content.CAPTAINS[id]
-		var row := Kit.row(12)
-		var pic := TextureRect.new()
-		pic.texture = Kit.icon("captain_" + id)
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.custom_minimum_size = Vector2(76, 76)
-		row.add_child(pic)
-		var c := Kit.column(0, BoxContainer.ALIGNMENT_CENTER)
-		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		c.add_child(Kit.words("%s joins you" % info.name, Kit.HEAD, 24))
-		c.add_child(Kit.words(info.trait_text, Kit.BOLD, 15))
-		row.add_child(c)
-		_root.add_child(_boxed(row))
-	if _news.tier > 0:
-		var ids := Content.PARCELS.keys().filter(func(id: String) -> bool: return Content.PARCELS[id].tier == _news.tier)
-		var c := Kit.column(6)
-		c.add_child(Kit.words("In the catalogue", Kit.HEAD, 24, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
-		var row := Kit.row(8, BoxContainer.ALIGNMENT_CENTER)
-		for id: String in ids:
-			var cc := Kit.column(0)
-			cc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			cc.add_child(Tile.make(id, 1, "", 64.0, func(_t: Tile) -> void: main.open_sheet(ParcelCard.new(id, 1))))
-			cc.add_child(Kit.words(Content.PARCELS[id].name, Kit.SUB, 15, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
-			row.add_child(cc)
-		c.add_child(row)
-		_root.add_child(_boxed(c))
-	if _news.places > 0:
-		_root.add_child(_boxed(Kit.words("Room for one more stamp on your envelope", Kit.HEAD, 21, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER)))
-	if _news.chaos > 0:
-		_root.add_child(_boxed(Kit.words("Chaos level %d: %s" % [_news.chaos, Content.CHAOS[_news.chaos - 1]], Kit.HEAD, 21, Paint.RED_DARK, HORIZONTAL_ALIGNMENT_CENTER)))
+	for i in mini(3 if size.x > size.y else 4, _queue.size()):
+		_root.add_child(_boxed((_queue.pop_front() as Callable).call()))
 	_root.add_child(Kit.space(true))
-	_root.add_child(Btn.make("Good", "blue", 26.0, main.title))
+	_root.add_child(Btn.make("Good", "blue", 26.0, main.title if _queue.is_empty() else _news_page))
 	App.play("unlock")
+
+
+func _new_captain(id: String) -> Control:
+	var info: Dictionary = Content.CAPTAINS[id]
+	var row := Kit.row(12)
+	var pic := TextureRect.new()
+	pic.texture = Kit.icon("captain_" + id)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.custom_minimum_size = Vector2(76, 76)
+	row.add_child(pic)
+	var c := Kit.column(0, BoxContainer.ALIGNMENT_CENTER)
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.add_child(Kit.words("%s joins you" % info.name, Kit.HEAD, 24))
+	c.add_child(Kit.words(info.trait_text, Kit.BOLD, 15))
+	row.add_child(c)
+	return row
+
+
+func _new_parcels() -> Control:
+	var ids := Content.PARCELS.keys().filter(func(id: String) -> bool: return Content.PARCELS[id].tier == _news.tier)
+	var c := Kit.column(6)
+	c.add_child(Kit.words("In the catalogue", Kit.HEAD, 24, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
+	var row := Kit.row(8, BoxContainer.ALIGNMENT_CENTER)
+	for id: String in ids:
+		var cc := Kit.column(0)
+		cc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cc.add_child(Tile.make(id, 1, "", 64.0, func(_t: Tile) -> void: main.open_sheet(ParcelCard.new(id, 1))))
+		cc.add_child(Kit.words(Content.PARCELS[id].name, Kit.SUB, 15, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
+		row.add_child(cc)
+	c.add_child(row)
+	return c
 
 
 func _boxed(inside: Control) -> Control:

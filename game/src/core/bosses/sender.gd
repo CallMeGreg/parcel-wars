@@ -15,7 +15,7 @@ var shell := 0.0  ## Hard Hats: what the first hits of a phase go into
 
 func begin() -> void:
 	patience = 125.0
-	max_hp = health(42.0)
+	max_hp = health(40.0)
 	hp = max_hp
 	d = 60.0
 	body = part("body", 0.0, d, 2.2 if not battle.them.has("jumbo") else 2.7, 1.4, max_hp)

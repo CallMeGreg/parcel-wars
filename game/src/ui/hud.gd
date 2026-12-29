@@ -123,8 +123,10 @@ func show_hints(on := true) -> void:
 	_hint = 3.0 if on else 0.0
 
 
+## In the middle below the squad where there is room for it; a wide screen has that room beside the road.
 func chaos_center() -> Vector2:
-	return Vector2(size.x * 0.5, size.y - maxf(App.insets.w, 14.0) - 50.0)
+	var low := size.y - maxf(App.insets.w, 14.0) - 50.0
+	return Vector2(size.x * 0.5, low) if size.x < size.y else Vector2(size.x - maxf(App.insets.z, 14.0) - 58.0, low)
 
 
 func on_chaos(at: Vector2) -> bool:
@@ -369,6 +371,8 @@ func _draw_chaos() -> void:
 	var ink := Color.WHITE if full or u > 0.35 else Color(1, 1, 1, 0.55)
 	Kit.write(self, "TOTAL", Kit.STENCIL, 13.0 / Kit.text_scale, Vector2(0, -9), ink)
 	Kit.write(self, "CHAOS", Kit.STENCIL, 19.0 / Kit.text_scale, Vector2(0, 7), ink)
+	if full and App.keys_used:
+		Kit.write(self, "SPACE", Kit.HEAD, 15.0 / Kit.text_scale, Vector2(0, -52), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 4.0)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -378,7 +382,7 @@ func _draw_hints() -> void:
 		var a := maxf(show_ * (0.55 + 0.45 * sin(_t * 5.0 + side)), 0.30 if held == side else 0.0)
 		if a <= 0.01:
 			continue
-		var c := Vector2(size.x * (0.5 + side * 0.33), size.y - maxf(App.insets.w, 14.0) - 70.0)
+		var c := Vector2(size.x * (0.5 + side * (0.33 if size.x < size.y else 0.24)), size.y - maxf(App.insets.w, 14.0) - 70.0)
 		draw_circle(c, 34, Color(Paint.INK, 0.45 * a), true, -1, true)
 		draw_arc(c, 34, 0, TAU, 40, Color(1, 1, 1, 0.8 * a), 3.0, true)
 		Glyph.draw(self, "left" if side < 0 else "right", c, 34, Color(1, 1, 1, a))

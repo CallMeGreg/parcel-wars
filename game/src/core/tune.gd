@@ -10,7 +10,7 @@ static func foe_hp(wave: int) -> float:
 
 ## From Overnight on parcels come stacked, and the horde keeps pace with that. It climbs evenly, so no single wave is a wall.
 static func _late(wave: int) -> float:
-	return [0.90, 0.90, 0.94, 0.98, 0.86, 0.81, 0.98, 1.17, 1.36, 1.45][clampi(wave - 11, 0, 9)] if wave >= 11 else 1.0
+	return [0.90, 0.90, 0.94, 0.98, 0.85, 0.78, 0.96, 1.14, 1.32, 1.43][clampi(wave - 11, 0, 9)] if wave >= 11 else 1.0
 
 
 ## How many of them a wave brings before parcels and recipes change it. The first zones are thinned out, so that somebody without a

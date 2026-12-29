@@ -19,7 +19,7 @@ const VALUE := {
 }
 
 var mind := "both"
-var care := 0.6  ## how much `both` minds what they get; measured to be the best mix
+var care := 0.6  ## how much `both` minds what they get; between 0.3 and 1 the win rates are within each other's noise
 var hands := 0.8
 var rng := RandomNumberGenerator.new()
 var goal := 0.0

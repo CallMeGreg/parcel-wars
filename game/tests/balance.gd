@@ -5,7 +5,7 @@ extends SceneTree
 
 
 func _init() -> void:
-	var a := {mind = "both", hands = "0.85", runs = "10", seed = "1", stamps = "0", tier = "6", captain = "pip", chaos = "0", guided = "0", late = "", care = "0.6"}
+	var a := {mind = "both", hands = "0.85", runs = "10", seed = "1", stamps = "0", tier = "6", captain = "pip", chaos = "0", guided = "0", late = "", care = "0.6", lapse = ""}
 	for arg in OS.get_cmdline_user_args():
 		var pair := arg.trim_prefix("--").split("=")
 		if pair.size() == 2:
@@ -22,6 +22,10 @@ func _init() -> void:
 			# `late` lets a test switch the way of thinking from a certain wave on, to see where choices begin to matter.
 			if a.late != "" and run.wave >= int(String(a.late).split(":")[0]):
 				bot.mind = String(a.late).split(":")[1]
+			if a.lapse != "":
+				# In these waves, and in the Depots before them, it decides at random: shows how much the decisions there are worth.
+				var span := String(a.lapse).split("-")
+				bot.mind = "random" if run.wave >= int(span[0]) and run.wave <= int(span[1]) else String(a.mind)
 			var purse := run.coins
 			bot.shop(run)
 			var w := run.wave

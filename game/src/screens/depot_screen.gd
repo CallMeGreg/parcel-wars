@@ -119,7 +119,7 @@ var _wide := false
 func _build() -> void:
 	for c in get_children():
 		c.queue_free() if c is MarginContainer else null
-	for keep: Control in [their_belt, your_belt, _their_places, _people, _coins, _next, _shelf, _hire, _shuffle, _service, _tray, _go]:
+	for keep: Control in [their_belt, your_belt, _their_places, _people, _coins, _next, _shelf, _hire, _shuffle, _service, _tools, _tray, _go]:
 		if keep.get_parent():
 			keep.get_parent().remove_child(keep)
 	_wide = size.x > size.y
@@ -153,7 +153,6 @@ func _build() -> void:
 	yc.add_child(your_belt)
 	yours.add_child(Kit.pad(yc, 10, 5, 10, 4))
 
-	_tools = Kit.row(8)
 	for b: Btn in [_hire, _shuffle, _service]:
 		b.font_size = lerpf(18.0, 18.0 / Kit.text_scale, 0.75)  # three in a row, whatever the text size
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL

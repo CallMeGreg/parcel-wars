@@ -12,7 +12,7 @@ var drift := 0.0
 
 
 func begin() -> void:
-	max_hp = health(16.5)
+	max_hp = health(15.5)
 	hp = max_hp
 	d = 60.0
 	body = part("body", 0.0, d, 2.3, 1.2, max_hp)

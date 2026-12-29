@@ -19,7 +19,7 @@ var chosen := false:
 	set(v):
 		chosen = v
 		queue_redraw()
-var _pic := TextureRect.new()
+var _pic: TextureRect  ## only a stamp that is there has a picture
 var _down := false
 var _press_at := Vector2.ZERO
 
@@ -39,6 +39,7 @@ static func make(id_: String, lv_: int, w: float, on_tap := Callable()) -> Stamp
 func _ready() -> void:
 	if id == "" or lv <= 0:
 		return
+	_pic = TextureRect.new()
 	_pic.texture = Kit.icon(ART[id][0])
 	_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
