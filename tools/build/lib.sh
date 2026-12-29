@@ -3,21 +3,21 @@
 #
 # Environment, all optional:
 #   GODOT       the editor to use (default: the cached one from setup.sh, then `godot` on PATH)
-#   TC_CACHE   where setup.sh and sim_template.sh keep the editor, the engine source and the simulator template
-#   TC_GAME    the Godot project to build (default: game/ in this repository)
+#   PW_CACHE   where setup.sh and sim_template.sh keep the editor, the engine source and the simulator template
+#   PW_GAME    the Godot project to build (default: game/ in this repository)
 
 GODOT_VERSION=4.8-stable
 TEAM_ID=ACPF4NWF99
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 BUILD=$ROOT/build
-GAME=${TC_GAME:-$ROOT/game}
+GAME=${PW_GAME:-$ROOT/game}
 
 if [ "$(uname -s)" = Darwin ]; then
-	CACHE=${TC_CACHE:-$HOME/Library/Caches/total-chaos}
+	CACHE=${PW_CACHE:-$HOME/Library/Caches/parcel-wars}
 	CACHED_GODOT=$CACHE/Godot.app/Contents/MacOS/Godot
 	TEMPLATES="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION/-/.}"
 else
-	CACHE=${TC_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/total-chaos}
+	CACHE=${PW_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/parcel-wars}
 	CACHED_GODOT=$CACHE/godot
 	TEMPLATES="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/${GODOT_VERSION/-/.}"
 fi
@@ -55,8 +55,8 @@ find_godot() {
 # flavor <test|prod>: the two apps that live side by side. ICON_NAME is what a phone shows under the icon.
 flavor() {
 	case $1 in
-		test) APP_NAME="Chaos Test" ICON_NAME="Chaos Test" SLUG=ChaosTest BUNDLE_ID=com.callmegreg.totalchaos.test PRESET_SUFFIX=" Test" ;;
-		prod) APP_NAME="Total Chaos" ICON_NAME="Total Chaos" SLUG=TotalChaos BUNDLE_ID=com.callmegreg.totalchaos PRESET_SUFFIX="" ;;
+		test) APP_NAME="Parcel Test" ICON_NAME="Parcel Test" SLUG=ParcelTest BUNDLE_ID=com.callmegreg.parcelwars.test PRESET_SUFFIX=" Test" ;;
+		prod) APP_NAME="Parcel Wars" ICON_NAME="Parcel Wars" SLUG=ParcelWars BUNDLE_ID=com.callmegreg.parcelwars PRESET_SUFFIX="" ;;
 		*) die "Say test or prod, not '$1'." ;;
 	esac
 }

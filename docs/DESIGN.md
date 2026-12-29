@@ -1,12 +1,12 @@
-# Total Chaos: design
+# Parcel Wars: design
 
-> **Pick your lane. They get the other one.**
+> **Pick your lane wisely.**
 
-Everyone knows the ad: a little soldier on a bridge, a horde in one lane, crates and "+1" gates in the others. Total Chaos keeps the
+Everyone knows the ad: a little soldier on a bridge, a horde in one lane, crates and "+1" gates in the others. Parcel Wars keeps the
 one thing that ad gets right, that you can only shoot what you stand in front of, and adds the rule that turns it into a strategy
 game: **what you don't take, they take.**
 
-TOTAL CHAOS is a delivery company. It supplies both sides of the same war and does not care who signs. Every parcel you leave on the
+PARCEL WARS is a delivery company. It supplies both sides of the same war and does not care who signs. Every parcel you leave on the
 road is flown to the horde, and whoever comes over the hill after that is wearing it.
 
 ## Pillars

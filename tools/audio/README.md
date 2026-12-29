@@ -1,6 +1,6 @@
 # Sound
 
-The whole soundtrack and all effects of Total Chaos are computed by this folder: oscillators, noise, filters, resonances. There are no
+The whole soundtrack and all effects of Parcel Wars are computed by this folder: oscillators, noise, filters, resonances. There are no
 samples and nothing to license. The same source always gives the same bytes.
 
     python tools/audio/build.py                     everything (about a minute on eight cores)

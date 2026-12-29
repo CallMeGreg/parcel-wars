@@ -6,7 +6,7 @@
 #   tools/build/ios.sh <test|prod> archive [build number]  signed release archive in build/ios, nothing leaves the Mac
 #   tools/build/ios.sh <test|prod> upload [build number]   the same archive, sent to App Store Connect
 #
-# test is "Chaos Test", prod is "Total Chaos"; they install side by side and keep separate saves.
+# test is "Parcel Test", prod is "Parcel Wars"; they install side by side and keep separate saves.
 # App Store Connect wants a higher build number every time, so the default is the UTC time, for example 20261222.1437.
 # Signing is automatic and uses the account signed in to Xcode. Set ASC_KEY_PATH, ASC_KEY_ID and ASC_ISSUER_ID to use an
 # App Store Connect API key instead. Set CI to build without opening a simulator window.

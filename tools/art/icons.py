@@ -10,7 +10,7 @@ import os, pathlib, subprocess, tempfile
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-GODOT = os.environ.get("GODOT") or str(pathlib.Path.home() / "Library/Caches/total-chaos/Godot.app/Contents/MacOS/Godot")
+GODOT = os.environ.get("GODOT") or str(pathlib.Path.home() / "Library/Caches/parcel-wars/Godot.app/Contents/MacOS/Godot")
 OUT = ROOT / "game/assets/icons"
 
 

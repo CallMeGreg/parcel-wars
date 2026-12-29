@@ -15,7 +15,7 @@ from scipy import signal
 sys.path.insert(0, str(Path(__file__).parent))
 from synth.dsp import SR, loudness, punch, read, to_db, true_peak_db
 
-OUT = Path.home() / "Library/Caches/total-chaos/audio-work"
+OUT = Path.home() / "Library/Caches/parcel-wars/audio-work"
 
 
 def spectrogram(ax, x, top=16000, size=1024, floor=-75):

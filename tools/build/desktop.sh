@@ -2,7 +2,7 @@
 # Builds the desktop versions into build/desktop/. Each folder holds exactly what belongs in one Steam depot.
 #
 #   tools/build/desktop.sh prod macos|windows|linux|all
-#   tools/build/desktop.sh test macos        "Chaos Test", a debug build with its own saves
+#   tools/build/desktop.sh test macos        "Parcel Test", a debug build with its own saves
 #   tools/build/desktop.sh prod appstore     the sandboxed build for the Mac App Store
 #
 # Without certificates a macOS build is signed ad hoc, which is enough for this Mac. For distribution set:

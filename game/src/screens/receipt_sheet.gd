@@ -42,7 +42,7 @@ func _ready() -> void:
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(frame)
 
-	_add(c, Kit.label("TOTAL CHAOS", Kit.STENCIL, 26, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
+	_add(c, Kit.label("PARCEL WARS", Kit.STENCIL, 26, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
 	_add(c, Kit.label("WAVE %d  %s" % [r.wave, String(r.get("name", "")).to_upper()], Kit.MONO, 13, Color(Paint.INK, 0.75), HORIZONTAL_ALIGNMENT_CENTER))
 	_add(c, _rule())
 	var goods := c

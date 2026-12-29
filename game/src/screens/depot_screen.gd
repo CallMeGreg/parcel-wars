@@ -202,7 +202,7 @@ func _draw() -> void:
 	# Two strips of tape and a print, like the lid of a parcel.
 	Kit.tape(self, Rect2(size.x * 0.5 - 30, -30, 60, size.y + 60), Color(1, 1, 1, 0.35))
 	draw_set_transform(Vector2(size.x * 0.5, size.y * 0.5), -0.35)
-	Kit.write(self, "TOTAL CHAOS", Kit.STENCIL, 86.0 / Kit.text_scale, Vector2.ZERO, Color(Paint.KRAFT_DARK, 0.20))
+	Kit.write(self, "PARCEL WARS", Kit.STENCIL, 82.0 / Kit.text_scale, Vector2.ZERO, Color(Paint.KRAFT_DARK, 0.20))
 	draw_set_transform(Vector2.ZERO)
 
 

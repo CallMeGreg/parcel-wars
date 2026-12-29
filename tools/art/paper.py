@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes the stationery of the interface in game/assets/art: cardboard, paper, tape and the wear of rubber stamps.
 
-    ~/Library/Caches/total-chaos/venv/bin/python tools/art/paper.py
+    ~/Library/Caches/parcel-wars/venv/bin/python tools/art/paper.py
 
 Needs numpy and Pillow. Same input, same bytes.
 """
