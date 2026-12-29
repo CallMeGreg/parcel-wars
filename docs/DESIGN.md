@@ -24,9 +24,9 @@ The squad walks up a three-lane road and fires straight ahead, always and by its
 | On the road | What it does | Whoever gets there first |
 |---|---|---|
 | **Gate** `+3` | Adds people. Shots raise the number, up to double. A row of small ones stays as it is. | If the horde walks through it, *they* get the people. |
-| **Gate** `-4` | Takes people away. Shots raise it too, past zero. | Leave it to the horde and it takes *theirs*. Shooting it is a mistake. |
+| **Gate** `-4` | Takes people away. Shots raise it too, past zero. | Leave it to the horde and it takes *theirs*. |
 | **Parcel** | Has a number. Shoot it to zero to sign for it: it works for the whole squad from that moment. | If it passes you, a courier drone picks it up and flies it to them. |
-| **Courier drone** | Carries the parcel up the road. When it arrives, everybody who is still far away puts it on. | Shoot it down and nobody gets the parcel. |
+| **Courier drone** | Carries the parcel up the road. Its number is never higher than what was left on the parcel. When it arrives, everybody who is still far away puts it on. | Shoot it down and nobody gets the parcel. |
 | **Barrel** | Explodes when shot or touched. | Hurts everything nearby, on both sides. |
 | **Divider** | A wall between lanes. | Once it reaches you, you live with your lane. |
 | **Steamroller** | Cannot be stopped. | Flattens anyone in its lane. |

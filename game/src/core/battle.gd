@@ -1248,10 +1248,10 @@ func _props(dt: float, scroll: float) -> void:
 					p.gone = true
 
 
-## Nobody signed for it: a courier takes it to them.
+## Nobody signed for it: a courier takes it to them. What was shot off the parcel stays off, so its number never goes up.
 func _send(p: Prop) -> void:
 	p.gone = true
-	var c := add_prop(Kind.COURIER, p.x, -1.6, 0.75, 0.6, Tune.courier_hp(wave))
+	var c := add_prop(Kind.COURIER, p.x, -1.6, 0.75, 0.6, minf(p.hp, Tune.courier_hp(wave)))
 	c.id = p.id
 	c.value = p.value
 	c.state = p.state

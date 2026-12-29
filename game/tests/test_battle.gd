@@ -44,6 +44,18 @@ func test_nobody_signed() -> void:
 	same([short(b.theirs), short(b.fell)], ["party:1 hats:5", "ice:2"], "their oldest has fallen off")
 
 
+func test_a_courier_is_never_tougher_than_the_parcel_was() -> void:
+	var most := Tune.courier_hp(6)
+	for left: float in [most * 0.2, most * 2.0]:
+		var b := road()
+		b.sn = 0  # nobody shoots
+		b.back.append(99.0)
+		b.add_parcel(3.0, 1.0, "hats").hp = left
+		go(b, 1.5)
+		var flying := b.props.filter(func(p: Battle.Prop) -> bool: return p.kind == Battle.Kind.COURIER)
+		same(flying.map(func(p: Battle.Prop) -> float: return p.hp), [minf(left, most)], "%.0f left on the parcel" % left)
+
+
 func test_whoever_is_far_away_puts_it_on() -> void:
 	var b := road({their_places = 2})
 	var far := b.add_foe(Content.Foe.BRUTE, -3.0, 40.0)

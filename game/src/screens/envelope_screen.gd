@@ -76,17 +76,35 @@ func rebuild() -> void:
 ## What is different about a captain.
 func _about(id: String, shown: bool) -> Control:
 	var info: Dictionary = Content.CAPTAINS[id]
-	var c := Kit.column(9)
-	c.add_child(Kit.words(info.trait_text, Kit.HEAD, 22))
+	var c := Kit.column(12)
 	var parcel := Kit.row(10)
 	var look := func(t: Tile) -> void: main.open_sheet(ParcelCard.new(info.parcel, t.lv))
 	parcel.add_child(Tile.make(info.parcel, info.get("copies", 1), "you", 46.0, look if shown else Callable()))
 	parcel.add_child(Kit.label("Starts with %s" % Content.PARCELS[info.parcel].name, Kit.BOLD, 16))
 	c.add_child(parcel)
-	c.add_child(Kit.words("%s: %s" % [info.move, info.move_text], Kit.BOLD, 16, Paint.RED_DARK))
-	var all := Kit.pad(c, 16, 11, 16, 15)
+	c.add_child(_line("Trait:", info.trait_text, Paint.BLUE_DARK))
+	c.add_child(_line("Special Ability:", "%s. %s" % [info.move, info.move_text], Paint.RED_DARK))
+	var all := Kit.pad(c, 16, 14, 16, 15)
 	all.modulate.a = 1.0 if shown else 0.0
 	return all
+
+
+## Words that begin with what they are about, in a colour of its own.
+static func _line(what: String, text: String, color: Color) -> RichTextLabel:
+	var l := RichTextLabel.new()
+	l.fit_content = true
+	l.scroll_active = false
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_override("normal_font", Kit.BOLD)
+	l.add_theme_font_size_override("normal_font_size", 16)
+	l.add_theme_color_override("default_color", Paint.INK)
+	l.push_font(Kit.HEAD, 18)
+	l.push_color(color)
+	l.add_text(what + " ")
+	l.pop_all()
+	l.add_text(text)
+	return l
 
 
 func _chaos(p: Profile) -> Control:
@@ -182,6 +200,5 @@ class Letter:
 			k += 1
 		draw_texture_rect(Kit.icon("captain_" + p.captain), Rect2(24, 32, 156, 156), false, Color.WHITE if open else Color(0.1, 0.12, 0.25, 0.75))
 		var ax := 208.0
-		Kit.write(self, info.name if open else "???", Kit.HEAD, 37.0, Vector2(ax, 146), Paint.INK, HORIZONTAL_ALIGNMENT_LEFT)
-		Kit.write(self, info.title if open else "", Kit.SUB, 18.0, Vector2(ax, 173), Color(Paint.INK, 0.75), HORIZONTAL_ALIGNMENT_LEFT)
-		Kit.barcode(self, Rect2(ax, 187, size.x - ax - 20, 14), hash(p.captain), Color(Paint.INK, 0.8))
+		Kit.write(self, info.name if open else "???", Kit.HEAD, 37.0, Vector2(ax, 151), Paint.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		Kit.write(self, info.title if open else "", Kit.SUB, 18.0, Vector2(ax, 178), Color(Paint.INK, 0.75), HORIZONTAL_ALIGNMENT_LEFT)

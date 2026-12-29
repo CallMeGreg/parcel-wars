@@ -77,7 +77,7 @@ func _ready() -> void:
 		_add(money, _line("From the road", "+%d" % r.purse))
 	if r.tips > 0:
 		_add(money, _line("Tips", "+%d" % r.tips))
-	_add(money, _line("People", "%d/%d" % [run.people, run.room]))
+	_add(money, _line("Friendlies", "%d/%d" % [run.people, run.room]))
 	if r.get("place", false):
 		_add(money, _rule())
 		_add(money, _line("New upgrade slot", "+1", Paint.BLUE_DARK))
