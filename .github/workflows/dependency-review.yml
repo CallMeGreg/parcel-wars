@@ -8,6 +8,8 @@ permissions:
 
 jobs:
   dependency-review:
+    # GitHub offers this for public repositories; in a private one it needs a paid feature and would always fail.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code

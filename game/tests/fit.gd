@@ -72,6 +72,12 @@ func _try(device: String, text: int, state: String) -> void:
 	for what: String in found:
 		bad += 1
 		print("%-9s text %d  %-14s %s" % [device, text, state, what])
+	if state == "depot_mix":
+		var shown := (main.screen as DepotScreen)._next.find_children("*", "Tile", true, false).map(func(t: Tile) -> String: return t.id)
+		for id: String in App.run.manifest() + App.run.manifest(App.run.wave + 1):
+			if not shown.has(id):
+				bad += 1
+				print("%-9s text %d  Mix does not see %s" % [device, text, id])
 	view.queue_free()
 	await get_tree().process_frame
 

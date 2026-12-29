@@ -258,7 +258,6 @@ func _show_next() -> void:
 	else:
 		if Content.BOSS_WAVES.has(run.wave):
 			c.add_child(Kit.words(Content.BOSSES[Content.BOSS_WAVES[run.wave]].line, Kit.BOLD, 15, Paint.RED_DARK, HORIZONTAL_ALIGNMENT_CENTER))
-		var row := Kit.row(4, BoxContainer.ALIGNMENT_CENTER)
 		var stack: int = Content.ZONES[Content.zone(run.wave)].stack
 		if _wide:
 			# Room enough to say right away what each of them would do.
@@ -266,20 +265,20 @@ func _show_next() -> void:
 				if i > 0:
 					c.add_child(Kit.label("then" if ids.size() == 4 and i == 2 else "or", Kit.SUB, 17, Color(Paint.INK, 0.5), HORIZONTAL_ALIGNMENT_CENTER))
 				c.add_child(_spelled_out(ids[i], stack))
-			_next.add_child(Kit.pad(c, 10, 6, 12, 9))
-			return
-		for i in ids.size():
-			if i > 0:
-				row.add_child(Kit.label("then" if ids.size() == 4 and i == 2 else "or", Kit.SUB, 19 if ids.size() < 4 else 16, Color(Paint.INK, 0.55)))
-			row.add_child(_offer(ids[i], stack, 56.0 if ids.size() < 4 else 50.0))
-		c.add_child(row)
+		else:
+			var row := Kit.row(4, BoxContainer.ALIGNMENT_CENTER)
+			for i in ids.size():
+				if i > 0:
+					row.add_child(Kit.label("then" if ids.size() == 4 and i == 2 else "or", Kit.SUB, 19 if ids.size() < 4 else 16, Color(Paint.INK, 0.55)))
+				row.add_child(_offer(ids[i], stack, 56.0 if ids.size() < 4 else 50.0))
+			c.add_child(row)
 	if run.captain == "mix" and run.wave < Content.WAVES:
 		var after := run.manifest(run.wave + 1)
 		if not after.is_empty():
 			var row := Kit.row(6, BoxContainer.ALIGNMENT_CENTER)
-			row.add_child(Kit.label("then", Kit.SUB, 15, Color(Paint.INK, 0.55)))
+			row.add_child(Kit.label("Wave %d:" % (run.wave + 1), Kit.SUB, 15, Color(Paint.INK, 0.55)))
 			for id: String in after:
-				row.add_child(Tile.make(id, 1, "", 30.0, _info.bind(id)))
+				row.add_child(Tile.make(id, Content.ZONES[Content.zone(run.wave + 1)].stack, "", 32.0, _info.bind(id)))
 			c.add_child(row)
 	_next.add_child(Kit.pad(c, 10, 6, 10, 9))
 
