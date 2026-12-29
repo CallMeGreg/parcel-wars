@@ -1,0 +1,239 @@
+extends Node
+## Plays a wave with fingers and with tilt, the way a phone reports them: through the same events and sensors, not through shortcuts.
+##
+##   Godot --headless --path game --fixed-fps 60 res://tests/drills.tscn
+
+var main: Main
+var failed := 0
+var passed := 0
+
+
+func _ready() -> void:
+	App.no_saves = true
+	App.settings.controls = "hold"
+	App.settings.level = 0.0
+	App.settings.tilt = 1.0
+	App.insets = Vector4(0, 47, 0, 34)
+	App.profile = Profile.new()
+	App.profile.runs = 3
+	for id: String in Coach.NOTES:
+		App.profile.seen[id] = true
+	App.profile.seen["walk"] = true
+	App.run = null
+	get_window().size = Vector2i(390, 844)
+	main = Main.new()
+	add_child(main)
+	await _wait(1.2)
+	main.start_run(Run.start({seed = 4}))
+	await _wait(1.2)
+	await _fingers()
+	await _buttons()
+	await _pausing()
+	await _notes()
+	await _tilt()
+	await _sheets()
+	print("drills: %d passed, %d failed" % [passed, failed])
+	get_tree().quit(1 if failed else 0)
+
+
+func _fingers() -> void:
+	var b := _screen().battle
+	_touch(0, Vector2(60, 600), true)
+	await _wait(0.3)
+	_expect(b.squad_x < -1.0, "holding the left half walks left (%.2f)" % b.squad_x)
+	_touch(1, Vector2(330, 600), true)
+	await _wait(0.4)
+	_expect(b.squad_v > 1.0, "a second finger on the right takes over (%.2f)" % b.squad_v)
+	_touch(1, Vector2(330, 600), false)
+	await _wait(0.2)
+	_expect(b.squad_v < -1.0, "lifting it goes back to the first (%.2f)" % b.squad_v)
+	_touch(0, Vector2(60, 600), false)
+	await _wait(0.3)
+	_expect(is_zero_approx(b.squad_v), "no finger, no walking (%.2f)" % b.squad_v)
+	var x := b.squad_x
+	await _wait(0.3)
+	_expect(is_equal_approx(b.squad_x, x), "and it stays there")
+	# A thumb that slides over the middle keeps its side, as long as it stays down.
+	_touch(0, Vector2(150, 700), true)
+	_drag(0, Vector2(250, 700))
+	await _wait(0.2)
+	_expect(b.squad_v < -1.0 or b.squad_x <= b.x_min + 0.01, "sliding keeps the side (%.2f)" % b.squad_v)
+	_touch(0, Vector2(250, 700), false)
+	await _wait(0.2)
+
+
+func _buttons() -> void:
+	var w := _screen()
+	w.battle.meter = 1.0
+	_touch(0, w.hud.chaos_center(), true)
+	await _wait(0.1)
+	_touch(0, w.hud.chaos_center(), false)
+	_expect(w.battle.chaos_t > 0.0, "the button starts Total Chaos")
+	_expect(w.pad.held() == 0, "and is not a step to either side")
+
+
+func _pausing() -> void:
+	var w := _screen()
+	_touch(0, Vector2(330, 600), true)
+	await _wait(0.1)
+	_touch(1, w.hud.pause_button.get_global_rect().get_center(), true)
+	_touch(1, w.hud.pause_button.get_global_rect().get_center(), false)
+	await _wait(0.4)
+	_expect(main.sheet is PauseSheet, "the pause button works by touch while a thumb is down")
+	var t := w.battle.time
+	await _wait(0.4)
+	_expect(is_equal_approx(w.battle.time, t), "nothing moves while it is paused")
+	_touch(0, Vector2(330, 600), false)
+	var go: Btn
+	for n in main.sheet.find_children("*", "Btn", true, false) if main.sheet else []:
+		if (n as Btn).kind == "blue":
+			go = n
+	_expect(go != null, "there is a way on")
+	if go:
+		_touch(0, go.get_global_rect().get_center(), true)
+		_touch(0, go.get_global_rect().get_center(), false)
+	await _wait(0.5)
+	_expect(main.sheet == null and w.battle.time > t, "a tap goes on")
+	await _wait(0.3)
+	_expect(is_zero_approx(w.battle.squad_v), "the thumb from before the pause is forgotten")
+	_touch(0, Vector2(60, 600), true)
+	await _wait(0.1)
+	w.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	await _wait(0.3)
+	_expect(main.sheet is PauseSheet, "a phone call pauses the game")
+	main.resume()
+	await _wait(0.3)
+	_expect(is_zero_approx(w.battle.squad_v), "and nobody walks on by himself afterwards")
+	_touch(0, Vector2(60, 600), false)
+
+
+func _notes() -> void:
+	var w := _screen()
+	_touch(0, Vector2(60, 600), true)
+	await _wait(0.1)
+	w.coach._open["gate"] = true
+	w.coach._say("gate", Coach.NOTES.gate, Vector2(200, 300))
+	await _wait(0.6)
+	_expect(w.coach.blocking(), "a note stops the world")
+	_touch(1, Vector2(330, 600), true)
+	_touch(1, Vector2(330, 600), false)
+	await _wait(0.1)
+	_expect(not w.coach.blocking(), "the other thumb puts it away")
+	_touch(0, Vector2(60, 600), false)
+	await _wait(0.1)
+
+
+func _sheets() -> void:
+	main.pause()
+	main.open_sheet(SettingsSheet.new(main))
+	await _wait(0.3)
+	var knob: Knob = main.sheet.find_children("*", "Knob", true, false)[0]
+	var r := knob.get_global_rect()
+	App.settings.music = 0.1
+	_touch(0, r.position + Vector2(r.size.x * 0.2, r.size.y * 0.5), true)
+	for i in 8:
+		_drag(0, r.position + Vector2(r.size.x * (0.2 + 0.1 * i), r.size.y * 0.5), Vector2(r.size.x * 0.1, 0))
+	_touch(0, r.position + Vector2(r.size.x * 0.9, r.size.y * 0.5), false)
+	await _wait(0.1)
+	_expect(knob.value > 0.75, "a slider follows the finger (%.2f)" % knob.value)
+	App.profile.best = 20
+	App.profile.wins = 1
+	main.open_sheet(CatalogueSheet.new())
+	await _wait(0.3)
+	var list: ScrollContainer = main.sheet.find_children("*", "ScrollContainer", true, false)[0]
+	var c := list.get_global_rect().get_center()
+	_touch(0, c + Vector2(0, 100), true)
+	for i in 12:
+		_drag(0, c + Vector2(0, 100 - i * 18), Vector2(0, -18))
+		await _wait(0.02)
+	_touch(0, c + Vector2(0, -98), false)
+	await _wait(0.2)
+	_expect(list.scroll_vertical > 60, "a list scrolls with the finger (%d)" % list.scroll_vertical)
+	_expect(main.sheet.find_children("*", "ParcelCard", true, false).is_empty(), "and does not take that for a tap")
+	main.close_sheet()
+	# A button lets go without firing when another finger comes down, and when the phone takes the touch away.
+	var fired := [0]
+	var b := Btn.make("Test", "blue", 20.0, func() -> void: fired[0] += 1)
+	b.position = Vector2(100, 300)
+	main.over_all.add_child(b)
+	await _wait(0.1)
+	var at := b.get_global_rect().get_center()
+	_touch(0, at, true)
+	_touch(1, Vector2(30, 800), true)
+	_touch(1, Vector2(30, 800), false)
+	_touch(0, at, false)
+	_expect(fired[0] == 0, "another finger takes the press away")
+	_touch(0, at, true)
+	_touch(0, at, false, true)
+	_expect(fired[0] == 0, "so does the system")
+	_touch(3, at, true)
+	_touch(3, at, false)
+	_expect(fired[0] == 1, "any finger can press it")
+	b.queue_free()
+
+
+func _tilt() -> void:
+	var b := _screen().battle
+	App.settings.controls = "tilt"
+	b.squad_x = 0.0
+	_lean(0.0)
+	await _wait(0.3)
+	_expect(is_zero_approx(b.squad_v), "held level it stands still")
+	_lean(14.0)
+	await _wait(0.3)
+	_expect(b.squad_v > 2.0, "leaning to the right walks right (%.2f)" % b.squad_v)
+	_lean(-14.0)
+	await _wait(0.4)
+	_expect(b.squad_v < -2.0 or b.squad_x <= b.x_min + 0.01, "leaning to the left walks left (%.2f)" % b.squad_v)
+	_lean(14.0, 70.0)
+	await _wait(0.5)
+	_expect(b.squad_v > 2.0 or b.squad_x >= b.x_max - 0.01, "also when the phone lies almost flat (%.2f)" % b.squad_v)
+	App.settings.level = 14.0
+	await _wait(0.5)
+	_expect(is_zero_approx(b.squad_v), "level is where the player says it is (%.2f)" % b.squad_v)
+	App.settings.level = 0.0
+	App.settings.controls = "hold"
+	Input.set_gravity(Vector3.ZERO)
+
+
+## Gravity as a phone feels it that leans `side` degrees and is tipped back by `back`.
+func _lean(side: float, back := 35.0) -> void:
+	var g := Vector3(0, -9.81, 0).rotated(Vector3.RIGHT, deg_to_rad(-back))
+	var s := sin(deg_to_rad(side))
+	Input.set_gravity(Vector3(9.81 * s, g.y * cos(deg_to_rad(side)), g.z * cos(deg_to_rad(side))))
+
+
+func _screen() -> WaveScreen:
+	return main.screen as WaveScreen
+
+
+func _touch(index: int, at: Vector2, down: bool, canceled := false) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = index
+	e.pressed = down
+	e.canceled = canceled
+	e.position = get_viewport().get_screen_transform() * at
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
+func _drag(index: int, at: Vector2, by := Vector2.ZERO) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = index
+	e.relative = by
+	e.position = get_viewport().get_screen_transform() * at
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
+func _wait(seconds: float) -> void:
+	for i in int(seconds * 60.0):
+		await get_tree().physics_frame
+
+
+func _expect(ok: bool, what: String) -> void:
+	if ok:
+		passed += 1
+	else:
+		failed += 1
+	print("  %s  %s" % ["ok  " if ok else "FAIL", what])

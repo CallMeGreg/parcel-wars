@@ -1,0 +1,156 @@
+class_name Profile
+extends RefCounted
+## What stays between runs: the loyalty card, stamps, captains, the catalogue. Nothing here is bought; it is all played for.
+
+const HOLES := 5  ## on the loyalty card
+const FIRST_PLACES := 3
+
+var best := 1  ## the furthest wave ever reached
+var wins := 0
+var runs := 0
+var punches := 0
+var picks := 0  ## stamps still to choose
+var stamps := {}  ## id -> level
+var envelope: Array = []
+var against := ""  ## what they hold in the next run
+var captain := "pip"
+var chaos := 0
+var chaos_open := 0
+var seen := {}  ## notes and news that have been read
+var known := {}  ## parcel -> [times yours, times theirs]
+var tally := {kills = 0, lost = 0, waves = 0, denied = 0, sold = 0, empties = 0, chaos = 0, coins = 0}
+var fastest := 0
+var offers := 0  ## counts stamp offers, so each is drawn anew and stays the same until it is taken
+
+const KEEP := ["best", "wins", "runs", "punches", "picks", "stamps", "envelope", "against", "captain", "chaos", "chaos_open", "seen", "known", "tally",
+	"fastest", "offers"]
+
+
+func reached(need: Dictionary) -> bool:
+	return best >= int(need.get("wave", 0)) and wins >= int(need.get("wins", 0))
+
+
+func tier() -> int:
+	var t := 0
+	for u: Dictionary in Content.UNLOCKS:
+		if reached(u.need):
+			t = maxi(t, u.tier)
+	return t
+
+
+func parcels() -> Array:
+	return Run._tier_ids(tier())
+
+
+func captains() -> Array:
+	return Content.CAPTAINS.keys().filter(func(id: String) -> bool: return reached(Content.CAPTAINS[id].need))
+
+
+## Places for stamps: one more for each kind of boss beaten the first time.
+func stamp_places() -> int:
+	return FIRST_PLACES + (1 if best > 5 else 0) + (1 if best > 10 else 0) + (1 if wins > 0 else 0)
+
+
+func on_envelope() -> Dictionary:
+	var out := {}
+	for id: String in envelope:
+		if stamps.has(id) and out.size() < stamp_places():
+			out[id] = int(stamps[id])
+	return out
+
+
+## Books a finished run. Returns what is new: {punched, picks, best, tier, captains, places, chaos}.
+func close(run: Run) -> Dictionary:
+	assert(not run.booked, "a run counts once")
+	var before_tier := tier()
+	var before_captains := captains()
+	var before_places := stamp_places()
+	var before_best := best
+	var won := run.phase == "won"
+	var cleared := Content.WAVES if won else run.wave - 1
+	runs += 1
+	best = maxi(best, run.wave if not won else Content.WAVES)
+	if won:
+		wins += 1
+		if run.chaos >= chaos_open:
+			chaos_open = mini(chaos_open + 1, Content.CHAOS.size())
+	for key: String in tally:
+		if run.tally.has(key):
+			tally[key] += int(run.tally[key])
+	tally.waves += cleared
+	var had := punches
+	punches += cleared
+	var full := punches / HOLES
+	punches %= HOLES
+	if room_for_stamps() == 0:
+		full = 0
+	picks += full
+	against = ""
+	return {had = had, punched = cleared, picks = full, best = best > before_best, tier = tier() if tier() > before_tier else 0,
+		captains = captains().filter(func(id: String) -> bool: return not before_captains.has(id)), places = stamp_places() - before_places,
+		chaos = chaos_open if won else 0}
+
+
+## How many stamps or levels are still to be had.
+func room_for_stamps() -> int:
+	var n := 0
+	for id: String in Content.STAMPS:
+		n += _top(id) - int(stamps.get(id, 0))
+	return n
+
+
+func _top(id: String) -> int:
+	# Some stamps say the same at every level; those come only once.
+	var you: Array = Content.STAMPS[id].you
+	return 1 if you[0] == you[-1] else you.size()
+
+
+## The two stamps to choose from.
+func offer() -> Array:
+	var g := RandomNumberGenerator.new()
+	g.seed = hash("offer/%d/%d" % [offers, runs])
+	var can: Array = Content.STAMPS.keys().filter(func(id: String) -> bool: return int(stamps.get(id, 0)) < _top(id))
+	Run._shuffle(can, g)
+	return can.slice(0, 2)
+
+
+func take(id: String, other: String) -> void:
+	stamps[id] = int(stamps.get(id, 0)) + 1
+	against = other
+	picks = maxi(picks - 1, 0)
+	offers += 1
+	if not envelope.has(id) and envelope.size() < stamp_places():
+		envelope.append(id)
+
+
+## True the first time only.
+func first(note: String) -> bool:
+	if seen.has(note):
+		return false
+	seen[note] = true
+	return true
+
+
+func meet(id: String, side: String) -> void:
+	if not known.has(id):
+		known[id] = [0, 0]
+	known[id][0 if side == "you" else 1] += 1
+
+
+func to_dict() -> Dictionary:
+	var out := {}
+	for key: String in KEEP:
+		out[key] = get(key)
+	return out
+
+
+static func from_dict(d: Dictionary) -> Profile:
+	var p := Profile.new()
+	for key: String in KEEP:
+		if d.has(key):
+			var v: Variant = Run._whole(d[key])
+			if key == "tally":
+				p.tally.merge(v, true)
+			else:
+				p.set(key, v)
+	return p

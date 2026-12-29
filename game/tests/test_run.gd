@@ -1,0 +1,181 @@
+extends TestSuite
+
+
+func start(more := {}) -> Run:
+	var setup := {seed = 11, captain = "pip", unlocked = Content.PARCELS.keys()}
+	setup.merge(more, true)
+	return Run.start(setup)
+
+
+## A battle that has just been won, without playing it.
+func won(r: Run) -> Battle:
+	r.phase = "wave"
+	var b := Battle.new(r.setup())
+	b.won = true
+	b.done = true
+	return b
+
+
+func test_a_seed_is_a_whole_run() -> void:
+	var a := start()
+	var b := start()
+	for w in range(1, 21):
+		same(a.manifest(w), b.manifest(w), "deliveries of wave %d" % w)
+	same(a.recipes, b.recipes, "waves")
+	same(a.to_dict(), b.to_dict(), "everything else")
+	check(a.recipes != start({seed = 12}).recipes or a.catalogue != start({seed = 12}).catalogue, "another seed is another run")
+
+
+func test_saving_changes_nothing() -> void:
+	var a := start({stamps = {headcount = 2, bubble_wrap = 1}, against = "tips", chaos = 2})
+	a.wave = 8
+	a.coins = 99
+	a._open_depot()
+	a.buy(1)
+	var b := Run.from_dict(JSON.parse_string(JSON.stringify(a.to_dict())))
+	same(b.to_dict(), a.to_dict(), "after a trip through the save file")
+	same(b.setup().seed, a.setup().seed, "and the next wave is the same one")
+	a.shuffle_shelf()
+	b.shuffle_shelf()
+	same(b.shelf, a.shelf, "and so is the next shelf")
+
+
+func test_deliveries() -> void:
+	for s in 60:
+		var r := start({seed = s})
+		same(r.catalogue.size(), 13, "size of the catalogue")
+		check(r.catalogue.has("empty"), "there is always an Empty Box")
+		for w in range(1, 21):
+			var m := r.manifest(w)
+			var want: Array = [0] if w in [1, 20] else ([2] if w in [5, 10, 15] or w < 8 else ([2, 3] if w < 11 else [3, 4]))
+			check(want.has(m.size()), "wave %d of seed %d brings %d" % [w, s, m.size()])
+			for id: String in m:
+				same(m.count(id), 1, "%s twice in wave %d" % [id, w])
+	same(start({guided = true}).manifest(2), ["coffee", "hats"], "the first choice of a first run")
+
+
+func test_every_captain_parcel_exists() -> void:
+	for id: String in Content.CAPTAINS:
+		same(start({captain = id}).belt.size(), 1, "%s brings something" % id)
+
+
+func test_a_full_belt_has_to_be_sorted_out() -> void:
+	var r := start()
+	r.wave = 6
+	r.coins = 200
+	r.belt = belt("coffee hats ice flyers")
+	r.places = 4
+	r.shelf = [{id = "gloves", lv = 1, price = 5, red = false, sold = false}, {id = "ice", lv = 2, price = 5, red = false, sold = false}]
+	check(r.buy(1), "a copy")
+	same(short(r.belt), "coffee:1 hats:1 ice:3 flyers:1", "goes on its stack")
+	check(r.buy(0), "something new")
+	check(not r.ready_to_go(), "is in your hands, and the Depot stays open")
+	r.place(0, 1)
+	same(short(r.belt), "coffee:1 gloves:1 ice:3 flyers:1", "swapped with one on the belt")
+	same(short(r.hand), "hats:1", "which is in your hands now")
+	r.sell(r.hand, 0)
+	same(short(r.theirs), "hats:1", "selling arms them")
+	check(r.ready_to_go(), "and then you can go")
+	check(not r.buy(0), "what is sold is sold")
+
+
+func test_binning_arms_nobody() -> void:
+	var r := start({stamps = {recycling = 1}})
+	r.belt = belt("coffee")
+	var had := r.coins
+	r.bin(r.belt, 0)
+	same(r.theirs, [], "their belt")
+	same(r.coins - had, 3, "the Recycling stamp pays")
+
+
+func test_red_tags() -> void:
+	var r := start()
+	r.wave = 12
+	r.coins = 100
+	r.shelf = [{id = "dolls", lv = 2, price = 9, red = true, sold = false}, {id = "ice", lv = 1, price = 9, red = false, sold = false},
+			{id = "hats", lv = 1, price = 9, red = false, sold = false}]
+	r.shuffle_shelf()
+	same(r.shelf.filter(func(o: Dictionary) -> bool: return o.red).map(func(o: Dictionary) -> String: return o.id), ["dolls"], "shuffling does not get rid of one")
+	r.leave()
+	same(short(r.theirs), "dolls:2", "not bought, it is theirs")
+	r = start()
+	r.wave = 12
+	r.coins = 100
+	r.shelf = [{id = "dolls", lv = 2, price = 9, red = true, sold = false}]
+	r.buy(0)
+	r.leave()
+	same(r.theirs, [], "bought, it is not")
+
+
+func test_fine_print_delays_what_you_sell() -> void:
+	var r := start({stamps = {fine_print = 2}})
+	r.wave = 3
+	r.belt = belt("hats:2 ice")
+	r.sell(r.belt, 0)
+	same(r.theirs, [], "nothing yet")
+	r.finish(won(r))
+	same(Belts.find(r.theirs, "hats"), -1, "still nothing")
+	r.finish(won(r))
+	check(Belts.find(r.theirs, "hats") >= 0, "two waves later they have it")
+
+
+func test_a_boss_makes_you_bigger() -> void:
+	var r := start()
+	r.wave = 5
+	r.people = 6
+	r.finish(won(r))
+	same([r.places, r.room], [5, 35], "places and room")
+	same(r.people, ceili(35 * 0.67), "and recruits fill two thirds of it")
+	r.wave = 5
+	r.people = 34
+	r.finish(won(r))
+	same(r.people, 42, "at least eight join")
+
+
+func test_what_happened_on_the_road_comes_home() -> void:
+	var r := start()
+	r.wave = 7
+	r.belt = belt("coffee hats weights flyers")
+	r.places = 4
+	r.theirs = belt("ice")
+	var b := won(r)
+	b._sign_for("coffee", 1)
+	b._sign_for("gloves", 1)
+	b._deliver("dolls", 1)
+	b.taken["weights"] = true
+	b._deliver("weights", 1)
+	b.purse = 7
+	var had := r.coins
+	r.finish(b)
+	same(short(r.belt), "coffee:2 hats:1 flyers:1 gloves:1", "the stolen one is gone, and what had no place gets it")
+	same(short(r.theirs), "ice:1 dolls:1 weights:1", "their belt")
+	same(r.coins - had, 7 + Tune.wage(7), "coins")
+	same([r.tally.signed, r.tally.delivered], [2, 2], "the tally")
+	check(r.receipt.news.any(func(n: Dictionary) -> bool: return n.what == "stolen"), "the receipt says so")
+
+
+func test_the_chain_letter_goes_to_and_fro() -> void:
+	var r := start()
+	r.wave = 3
+	r.belt = belt("coffee chain")
+	r.finish(won(r))
+	same([Belts.find(r.belt, "chain"), Belts.find(r.theirs, "chain") >= 0], [-1, true], "theirs after a wave")
+	r.finish(won(r))
+	same([Belts.find(r.theirs, "chain"), Belts.find(r.belt, "chain") >= 0], [-1, true], "and back")
+
+
+func test_a_lost_wave_ends_the_run() -> void:
+	var r := start()
+	r.wave = 9
+	r.phase = "wave"
+	var b := Battle.new(r.setup())
+	b.done = true
+	r.finish(b)
+	same([r.phase, r.wave], ["over", 9], "it ends where it fell")
+
+
+func test_the_last_wave_wins_it() -> void:
+	var r := start()
+	r.wave = 20
+	r.finish(won(r))
+	same(r.phase, "won", "after wave 20")
