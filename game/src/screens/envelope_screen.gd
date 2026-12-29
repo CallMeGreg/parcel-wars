@@ -35,7 +35,7 @@ func rebuild() -> void:
 	var c := Kit.column(5)
 	if open:
 		var trait_ := Kit.row(9)
-		trait_.add_child(Tile.make(info.parcel, 1, "you", 46.0, func(_t: Tile) -> void: main.open_sheet(ParcelCard.new(info.parcel, 1))))
+		trait_.add_child(Tile.make(info.parcel, info.get("copies", 1), "you", 46.0, func(t: Tile) -> void: main.open_sheet(ParcelCard.new(info.parcel, t.lv))))
 		var words := Kit.column(0, BoxContainer.ALIGNMENT_CENTER)
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		words.add_child(Kit.words("Brings %s. %s" % [Content.PARCELS[info.parcel].name, info.trait_text], Kit.BOLD, 16))

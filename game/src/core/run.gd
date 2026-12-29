@@ -54,7 +54,7 @@ static func start(setup: Dictionary) -> Run:
 	r.places = START_PLACES + (1 if r.stamps.has("spare_strap") else 0)
 	r._draw_catalogue(setup.get("unlocked", _tier_ids(0)))
 	r._draw_recipes()
-	Belts.put(r.belt, r.places, Content.CAPTAINS[r.captain].parcel)
+	Belts.put(r.belt, r.places, Content.CAPTAINS[r.captain].parcel, Content.CAPTAINS[r.captain].get("copies", 1))
 	if r.against == "allowance":
 		r._to_them(r._pick(r.stream("gift", 0), r._stock(1), []))
 	if r.chaos >= 4:

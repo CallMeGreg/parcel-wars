@@ -39,6 +39,9 @@ run '^[1-9][0-9]* passed, 0 failed' --quit-after 20000 res://tests/run_tests.tsc
 say "Fitting every screen on every device"
 run '^fit: ok' --quit-after 200000 --fixed-fps 60 res://tests/fit.tscn
 
+say "Playing with fingers and with tilt"
+run '^drills: [1-9][0-9]* passed, 0 failed' --quit-after 20000 --fixed-fps 60 res://tests/drills.tscn
+
 say "Playing"
 run '^ui bot: ok' --quit-after 900000 --fixed-fps 60 res://tests/ui_bot.tscn -- --runs=3 --seed=2
 run '^ui bot: ok' --quit-after 900000 --fixed-fps 60 res://tests/ui_bot.tscn -- --runs=1 --seed=5 --easy

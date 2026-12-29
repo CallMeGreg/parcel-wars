@@ -499,7 +499,7 @@ func step(dt: float) -> void:
 	time += dt
 	var world := dt  # their time; Rush Order and Deep Breath slow it
 	if chaos_t > 0.0 and captain == "dash":
-		world *= 0.3
+		world *= 0.2
 	if breath > 0.0:
 		breath -= dt
 		world *= 0.08
@@ -1825,7 +1825,11 @@ func _chaos(dt: float) -> void:
 			air_t = 0.17
 			var x := rng.randf_range(-3.6, 3.6)
 			var d := rng.randf_range(6.0, 30.0)
-			if fn > 0:
+			if boss and not boss.parts.is_empty() and rng.randf() < 0.45:
+				var part: Prop = boss.parts[rng.randi() % boss.parts.size()]
+				x = part.x
+				d = part.d
+			elif fn > 0:
 				var j := rng.randi() % fn
 				if fd[j] < 40.0 and fd[j] > 3.5:
 					x = fx[j]

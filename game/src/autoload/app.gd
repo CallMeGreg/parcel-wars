@@ -5,6 +5,7 @@ signal settings_changed
 
 const DEFAULTS := {controls = "hold", tilt = 1.0, level = 0.0, music = 0.8, sounds = 0.9, haptics = true, text = 0, calm = false}
 const TEXT_SIZES := [1.0, 1.12, 1.25]
+const NOWHERE := Vector2(-9999, -9999)
 
 var settings := DEFAULTS.duplicate()
 var profile := Profile.new()
@@ -12,6 +13,7 @@ var run: Run
 var keys_used := false  ## a keyboard or gamepad is in use, so show what has the focus
 var no_saves := false
 var insets := Vector4.ZERO  ## notch and home bar in interface units: left, top, right, bottom
+var _finger := -1  ## the finger that stands for the mouse
 
 
 func _enter_tree() -> void:
@@ -48,6 +50,42 @@ func _input(e: InputEvent) -> void:
 		keys_used = true
 	elif e is InputEventMouseButton or e is InputEventScreenTouch:
 		keys_used = false
+	if e is InputEventScreenTouch:
+		_touch(e)
+	elif e is InputEventScreenDrag and e.index == _finger:
+		var m := InputEventMouseMotion.new()
+		m.relative = get_viewport().get_screen_transform().basis_xform(e.relative)
+		m.button_mask = MOUSE_BUTTON_MASK_LEFT
+		_point(m, e.position)
+
+
+## Any finger can press a button. Godot's own emulation follows only the first one that is down, and during a wave that is the thumb
+## that walks: the other one could neither pause nor put a note away. Here the newest finger is the one that counts.
+func _touch(e: InputEventScreenTouch) -> void:
+	if e.pressed:
+		if _finger >= 0 and _finger != e.index:
+			_click(false, NOWHERE)  # whatever the finger before was pressing lets go without firing
+		_finger = e.index
+		_click(true, e.position)
+	elif e.index == _finger:
+		_finger = -1
+		_click(false, NOWHERE if e.canceled else e.position)
+
+
+func _click(down: bool, at: Vector2) -> void:
+	var m := InputEventMouseButton.new()
+	m.button_index = MOUSE_BUTTON_LEFT
+	m.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+	m.pressed = down
+	_point(m, at)
+
+
+## Queued, so that it comes after the touch itself: lists scroll by the touch, and must have seen it first.
+func _point(m: InputEventMouse, at: Vector2) -> void:
+	m.device = InputEvent.DEVICE_ID_EMULATION
+	m.position = get_viewport().get_screen_transform() * at
+	m.global_position = m.position
+	Input.parse_input_event(m)
 
 
 ## On a desktop the window may move to a screen with other pixels.

@@ -15,6 +15,7 @@ var phase := 1
 var act := "enter"  ## what it is doing; the view picks its pose from this
 var act_t := 0.0
 var parts: Array[Battle.Prop] = []
+var patience := 80.0  ## seconds until it starts to hurry
 ## Danger that is about to happen: {x, w, t, time, kind}. The view paints it on the road.
 var warnings: Array = []
 
@@ -83,7 +84,7 @@ func part(name: String, px: float, pd: float, hw: float, hd: float, health_: flo
 
 ## Bosses lose patience: a fight that drags on gets faster and faster.
 func haste() -> float:
-	return battle.h_rate * (1.0 + maxf(battle.time - 70.0, 0.0) / 60.0)
+	return battle.h_rate * (1.0 + maxf(battle.time - patience, 0.0) / 80.0)
 
 
 func go(name: String) -> void:
