@@ -22,7 +22,7 @@ const NOTES := {
 	barrel = "Barrels blow up. They don't care who is standing there.",
 	roller = "Nothing stops a steamroller. It flattens you and the enemy alike.",
 	their_gate = "Gates work for anyone. The enemy got to that one first.",
-	full = "Your squad is full. Some of those who don't fit leave a coin.",
+	full = "Your squad is full, so this gate pays coins instead.",
 	three = "Three parcels now: one for you, two for the enemy. Choose what they get, too.",
 	coins = "A strongbox. Shoot it open.",
 }
@@ -113,9 +113,7 @@ func react(e: Array) -> void:
 		Ev.GATE_THEM:
 			if not _open.has("gate") and e[2] < 40.0:
 				_say("their_gate", NOTES.their_gate, _where(e[1], e[2]))
-		Ev.JOIN:
-			if e[1] == 0:
-				_say("full", NOTES.full, _where(e[2], 0.0))
+		Ev.FULL: _say("full", NOTES.full, _where(e[2], 0.0))
 
 
 func tick(dt: float) -> void:

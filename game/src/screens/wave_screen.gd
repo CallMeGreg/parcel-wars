@@ -247,14 +247,13 @@ func _react(e: Array) -> void:
 			_often("hat_lost", 0.08)
 			App.buzz("light")
 		Ev.JOIN:
-			if e[1] > 0:
-				_often("join", 0.05)
-				if e[4] == "gate":
-					hud.say("+%d" % e[1], _at(e[2], 0.0, 2.8), Paint.BLUE_LIGHT, 32.0)
-				else:
-					hud.say("+1", _at(e[2], e[3]), Paint.BLUE_LIGHT, 18.0)
-			elif e[4] == "gate":
-				hud.say("FULL", _at(e[2], 0.0, 2.8), Paint.GOLD, 24.0)
+			_often("join", 0.05)
+			if e[4] == "gate":
+				hud.say("+%d" % e[1], _at(e[2], 0.0, 2.8), Paint.BLUE_LIGHT, 32.0)
+			else:
+				hud.say("+1", _at(e[2], e[3]), Paint.BLUE_LIGHT, 18.0)
+		Ev.FULL:
+			hud.say("+%d %s" % [e[1], "coin" if e[1] == 1 else "coins"], _at(e[2], 0.0, 1.6), Paint.GOLD, 26.0)
 		Ev.GATE_YOU:
 			App.play("gate" if e[3] > 0 else "gate_them")
 			App.buzz("medium")

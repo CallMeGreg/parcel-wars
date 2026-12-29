@@ -29,7 +29,7 @@ enum Kind { GATE, PARCEL, BARREL, WALL, ROLLER, COINS, COURIER, COPTER, BOSS }
 enum Ev {
 	KILL, HIT, CLINK, MISS, LOST, HAT_LOST, JOIN, GATE_YOU, GATE_THEM, GATE_UP, OPENED, UNCLAIMED, DELIVERED, DENIED, STOLEN, DROPPED,
 	BOOM, COIN, COIN_GOT, THROW, LAND, SNIPE, BEAM, TRACER, CHAOS, CHAOS_END, CHAOS_READY, WALL_NEAR, ROLLER_NEAR, BOSS, REVIVE, DOLL,
-	DOOR, SHOVE, HONK, LAST_STAND, GOLD, CRUSH, BLOCKED,
+	DOOR, SHOVE, HONK, LAST_STAND, GOLD, CRUSH, BLOCKED, FULL,
 }
 const DYNAMITE := 1
 const COIN := 2
@@ -99,7 +99,7 @@ var squad_v := 0.0
 var squad_r := 0.5
 var x_min := -HALF + 0.35
 var x_max := HALF - 0.35
-var room := 25  ## how many people the squad can hold; the rest turn into coins
+var room := 25  ## how many people the squad can hold; the rest leave coins
 var sn := 0
 var sx := PackedFloat32Array()
 var sd := PackedFloat32Array()
@@ -1272,9 +1272,14 @@ func _through_gate(p: Prop) -> void:
 		n = maxi(n + _part(n * gate_bonus) + (gate_plus if n > 1 else 0), 1)
 		var came := _join(n, p.x, 1.2)
 		first_gate = false
-		say([Ev.JOIN, came, p.x, 0.5, "gate"])
-		for k in (n - came + 1) / 3:
-			drop_coin(p.x, 0.8, 1)
+		if came > 0:
+			say([Ev.JOIN, came, p.x, 0.5, "gate"])
+		if came < n:
+			# No room for them: every two leave a coin, and so does a single one.
+			var paid := (n - came + 1) / 2
+			for k in paid:
+				drop_coin(p.x, 0.8, 1)
+			say([Ev.FULL, paid, p.x, 0.5])
 	else:
 		for k in mini(-n, people() - 1):
 			if sn > 0:
@@ -1874,6 +1879,8 @@ func _finish(dt: float) -> void:
 			if p.kind in [Kind.PARCEL, Kind.COURIER] or (p.kind == Kind.GATE and p.d > -0.5):
 				over = false
 				break
+	if boss and not coins.is_empty():
+		over = false  # what a boss leaves behind can still be picked up
 	if not over:
 		end_t = 0.0
 		return

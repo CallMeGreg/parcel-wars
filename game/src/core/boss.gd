@@ -61,8 +61,13 @@ func fall() -> void:
 	battle.lobs.clear()
 	for j in battle.fn:
 		battle._fell(j, "roller")
+	# Nobody else joins once it is down: the gates fall with it. All that is left on the road is its coins, always ahead of you.
+	for p in battle.props:
+		if p.kind == Battle.Kind.GATE and not p.gone:
+			p.gone = true
+			battle.say([Battle.Ev.CRUSH, p.x, p.d, p.uid])
 	for i in 8 + battle.wave / 3:
-		battle.drop_coin(x + battle.rng.randf_range(-1.5, 1.5), minf(d, 14.0), 1)
+		battle.drop_coin(x + battle.rng.randf_range(-1.5, 1.5), clampf(d, 4.0, 14.0), 1)
 	battle.say([Battle.Ev.BOSS, "fall", x, d])
 
 
