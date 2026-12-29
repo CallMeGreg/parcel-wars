@@ -1,6 +1,6 @@
 extends Node
 ## Plays a wave with fingers and with tilt, the way a phone reports them: through the same events and sensors, not through shortcuts.
-## Then finds a place in the Depot for a parcel that has none, and beats the Convoy.
+## Then finds a place in the Depot for a parcel that has none, looks at what the Depot explains, and beats the Convoy.
 ##
 ##   Godot --headless --path game --fixed-fps 60 res://tests/drills.tscn
 
@@ -34,6 +34,7 @@ func _ready() -> void:
 	await _tilt()
 	await _sheets()
 	await _slots()
+	await _three()
 	await _convoy()
 	print("drills: %d passed, %d failed" % [passed, failed])
 	get_tree().quit(1 if failed else 0)
@@ -208,6 +209,23 @@ func _slots() -> void:
 	await _tap(_button("Add to Your Upgrades"))
 	_expect(_ids(run.belt) == ["ice", "hats"] and run.hand.is_empty(), "it goes there right away")
 	_expect(not depot._go.disabled, "and the next wave can come")
+
+
+## The tip about three parcels waits until there are three. Wave 11 can also be two deliveries of two.
+func _three() -> void:
+	var run := App.run
+	run.wave = 11
+	for id: String in ["depot", "hand", "queue", "red", "service"]:
+		App.profile.seen[id] = true
+	for recipe: String in ["double_booked", "night_shift"]:
+		run.recipes[11] = recipe
+		main._show(DepotScreen.new(main))
+		await _wait(0.2)
+		(main.screen as DepotScreen)._explain()
+		await _wait(0.2)
+		var tours := main.screen.find_children("*", "Tour", true, false)
+		var three := run.manifest().size() == 3
+		_expect(tours.size() == (1 if three else 0), "%d parcels, %s" % [run.manifest().size(), "and a tip about three" if three else "and no tip about three"])
 
 
 ## The last truck blows up like the others, although the boss has fallen with it.

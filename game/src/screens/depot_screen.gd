@@ -585,10 +585,8 @@ func _explain() -> void:
 		stops = [[_service, "The counter is open today. It won't be every time."]]
 	elif run.wave == 6 and p.first("express"):
 		stops = [[their_belt, "Express: the enemy has one more upgrade slot now. So do you."]]
-	elif run.wave == 11 and p.first("night"):
-		stops = [[_next, "Overnight: some deliveries have three parcels now. The enemy gets everything you don't."]]
-	elif run.wave == 16 and p.first("dead"):
-		stops = [[their_belt, "The last five waves. Whatever is in the Enemy Upgrades at wave 20, the last boss will use."]]
+	elif run.manifest().size() == 3 and p.first("triple"):
+		stops = [[_next, "Deliveries can have up to three parcels now. The enemy gets everything you don't."]]
 	if stops.is_empty():
 		return
 	App.save_profile()
