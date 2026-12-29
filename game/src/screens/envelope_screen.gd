@@ -1,6 +1,6 @@
 class_name EnvelopeScreen
 extends Control
-## A run is a letter to wave 20: who sends it, and which stamps are on it.
+## A run is a letter to wave 20: who sends it, and which stamps are on it. Only says what is different from captain to captain.
 
 var main: Main
 
@@ -32,19 +32,17 @@ func rebuild() -> void:
 	envelope.owner_ = self
 
 	var who := DepotScreen.Card.new(Paint.PAPER)
-	var c := Kit.column(5)
+	var c := Kit.column(9)
 	if open:
-		var trait_ := Kit.row(9)
-		trait_.add_child(Tile.make(info.parcel, info.get("copies", 1), "you", 46.0, func(t: Tile) -> void: main.open_sheet(ParcelCard.new(info.parcel, t.lv))))
-		var words := Kit.column(0, BoxContainer.ALIGNMENT_CENTER)
-		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		words.add_child(Kit.words("Brings %s. %s" % [Content.PARCELS[info.parcel].name, info.trait_text], Kit.BOLD, 16))
-		trait_.add_child(words)
-		c.add_child(trait_)
+		c.add_child(Kit.words(info.trait_text, Kit.HEAD, 22))
+		var parcel := Kit.row(10)
+		parcel.add_child(Tile.make(info.parcel, info.get("copies", 1), "you", 46.0, func(t: Tile) -> void: main.open_sheet(ParcelCard.new(info.parcel, t.lv))))
+		parcel.add_child(Kit.label("Generates %s" % Content.PARCELS[info.parcel].name, Kit.BOLD, 16))
+		c.add_child(parcel)
 		c.add_child(Kit.words("%s: %s" % [info.move, info.move_text], Kit.BOLD, 16, Paint.RED_DARK))
 	else:
 		c.add_child(Kit.words("To unlock: %s." % info.need_text, Kit.BOLD, 17))
-	who.add_child(Kit.pad(c, 14, 9, 14, 12))
+	who.add_child(Kit.pad(c, 16, 11, 16, 15))
 
 	# A wide screen has the envelope on the left and everything else beside it.
 	var wide := size.x > size.y
@@ -124,7 +122,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
-## The envelope itself: sender on the left, stamps top right, address in the middle.
+## The envelope itself: the sender, and the stamps top right.
 class Letter:
 	extends Control
 
@@ -132,7 +130,7 @@ class Letter:
 	var owner_: EnvelopeScreen
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(320, 268)
+		custom_minimum_size = Vector2(320, 226)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _ready() -> void:
@@ -153,8 +151,8 @@ class Letter:
 		row.position = Vector2(size.x - row.size.x - 14, 14)
 		var left := Btn.sign_("back", owner_.turn.bind(-1), 38.0, "kraft")
 		var right := Btn.sign_("play", owner_.turn.bind(1), 38.0, "kraft")
-		left.position = Vector2(9, 88)
-		right.position = Vector2(138, 88)
+		left.position = Vector2(10, 92)
+		right.position = Vector2(156, 92)
 		add_child(left)
 		add_child(right)
 
@@ -172,15 +170,8 @@ class Letter:
 			draw_colored_polygon(PackedVector2Array([Vector2(x + 6, r.end.y - 11), Vector2(x + 20, r.end.y - 11), Vector2(x + 14, r.end.y - 4), Vector2(x, r.end.y - 4)]), c)
 			x += 25.0
 			k += 1
-		Kit.write(self, "FROM", Kit.MONO, 12.0, Vector2(20, 26), Color(Paint.INK, 0.6), HORIZONTAL_ALIGNMENT_LEFT)
-		var face := Rect2(36, 40, 112, 112)
-		draw_texture_rect(Kit.icon("captain_" + p.captain), face, false, Color.WHITE if open else Color(0.1, 0.12, 0.25, 0.75))
-		Kit.write(self, info.name if open else "???", Kit.HEAD, 31.0, Vector2(92, 176), Paint.INK)
-		Kit.write(self, info.title if open else "", Kit.SUB, 16.0, Vector2(92, 202), Color(Paint.INK, 0.6))
-		var ax := 186.0
-		Kit.write(self, "TO", Kit.MONO, 12.0, Vector2(ax, 134), Color(Paint.INK, 0.6), HORIZONTAL_ALIGNMENT_LEFT)
-		Kit.write(self, "Wave 20", Kit.HEAD, 31.0, Vector2(ax, 158), Paint.INK, HORIZONTAL_ALIGNMENT_LEFT)
-		Kit.write(self, "The far end of the road", Kit.SUB, 16.0, Vector2(ax, 183), Color(Paint.INK, 0.75), HORIZONTAL_ALIGNMENT_LEFT)
-		for y: float in [195.0]:
-			draw_line(Vector2(ax, y), Vector2(size.x - 24, y), Color(Paint.INK, 0.18), 1.5)
-		Kit.barcode(self, Rect2(ax, 206, size.x - ax - 24, 22), hash(p.captain), Color(Paint.INK, 0.8))
+		draw_texture_rect(Kit.icon("captain_" + p.captain), Rect2(24, 32, 156, 156), false, Color.WHITE if open else Color(0.1, 0.12, 0.25, 0.75))
+		var ax := 208.0
+		Kit.write(self, info.name if open else "???", Kit.HEAD, 37.0, Vector2(ax, 146), Paint.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		Kit.write(self, info.title if open else "", Kit.SUB, 18.0, Vector2(ax, 173), Color(Paint.INK, 0.75), HORIZONTAL_ALIGNMENT_LEFT)
+		Kit.barcode(self, Rect2(ax, 187, size.x - ax - 20, 14), hash(p.captain), Color(Paint.INK, 0.8))
