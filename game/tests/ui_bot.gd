@@ -139,8 +139,8 @@ func _tap_something() -> void:
 	for c: Control in t:
 		if c is Btn and (c as Btn).kind == "blue" and rng.randf() < 0.45:
 			pick = c
-	if pick is Btn and (pick as Btn).text in ["Give up", "End it"] and rng.randf() < 0.9:
-		return
+	if pick is Btn and (pick as Btn).text in ["Give up", "End it"] and (easy or rng.randf() < 0.9):
+		return  # an easy run is there to see everything up to the last wave
 	_tap(pick.get_global_rect().get_center())
 
 
@@ -161,7 +161,7 @@ func _process(_dt: float) -> void:
 		_finished = App.profile.runs
 		print("run %d: wave %d, best %d, stamps %d, picks %d" % [_finished, App.run.wave if App.run else 0, App.profile.best, App.profile.stamps.size(), App.profile.picks])
 	if _finished >= runs and main.screen is TitleScreen:
-		_done("ok")
+		_done("ok" if not easy or App.profile.wins > 0 else "ONLY GOT TO WAVE %d" % App.profile.best)
 
 
 func _done(verdict: String) -> void:
