@@ -57,7 +57,7 @@ func _ready() -> void:
 		c.add_child(both)
 	_goods(goods, "YOU SIGNED FOR", r.signed, "you")
 	_goods(goods, "FORWARDED TO THE ENEMY", r.delivered, "them")
-	_goods(goods, "NOBODY'S", r.denied, "")
+	_goods(goods, "DENIED", r.denied, "")
 	var fell: Array = r.fell.map(func(p: Dictionary) -> String: return p.id)
 	_goods(goods, "THE ENEMY LOST", fell, "")
 	for n: Dictionary in r.news:

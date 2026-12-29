@@ -283,7 +283,7 @@ func _react(e: Array) -> void:
 		Ev.DENIED:
 			App.play("denied")
 			App.buzz("success")
-			hud.say("NOBODY'S!", _at(e[1], e[2]), Paint.YELLOW, 26.0)
+			hud.say("DENIED!", _at(e[1], e[2]), Paint.YELLOW, 26.0)
 		Ev.STOLEN:
 			if e[3] != "person":
 				App.play("stolen")

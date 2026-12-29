@@ -132,10 +132,10 @@ enum Foe { GRUNT, RUNNER, PITCHER, BRUTE, DOORMAN, PIRATE, DRUMMER, MINI, MARKSM
 const FOES := [
 	{id = "grunt", name = "Grunt", hp = 1.0, walk = 1.3, r = 0.34, touch = 1, note = ""},
 	{id = "runner", name = "Runner", hp = 0.6, walk = 4.4, r = 0.29, touch = 1, note = "Quick, and there is never just one."},
-	{id = "pitcher", name = "Pitcher", hp = 1.6, walk = 2.2, r = 0.36, touch = 1, note = "Throws at where you stand. Leave the ring."},
+	{id = "pitcher", name = "Pitcher", hp = 1.6, walk = 2.2, r = 0.36, touch = 1, note = "Dodge his throws."},
 	{id = "brute", name = "Brute", hp = 10.0, walk = 0.45, r = 0.72, touch = 6, note = "Takes six people with him. Start early."},
 	{id = "doorman", name = "Doorman", hp = 6.0, walk = 0.9, r = 0.8, touch = 1, note = "Everything behind the door is safe. Break it, or go round."},
-	{id = "pirate", name = "Porch Pirate", hp = 2.6, walk = 5.5, r = 0.34, touch = 1, note = "Runs off with parcels. Drop him and he drops it."},
+	{id = "pirate", name = "Porch Pirate", hp = 2.6, walk = 5.5, r = 0.34, touch = 1, note = "Runs off with parcels. Drop him to recover them."},
 	{id = "drummer", name = "Drummer", hp = 4.0, walk = 1.2, r = 0.42, touch = 1, note = "Everyone near him marches faster. Shoot him first."},
 	{id = "mini", name = "Small one", hp = 0.36, walk = 2.4, r = 0.22, touch = 1, note = ""},
 	{id = "marksman", name = "Marksman", hp = 2.0, walk = 2.0, r = 0.36, touch = 1, note = "Aims along a line, then fires. Don't stand on it."},
@@ -171,7 +171,7 @@ const BOSSES := {
 ## need: how the captain is unlocked. chaos: seconds the button's effect lasts.
 const CAPTAINS := {
 	pip = {name = "Pip", title = "The new hire", parcel = "coffee", trait_text = "Shots raise gates nearly twice as fast.",
-		move = "Full Auto", move_text = "Everyone fires three times as fast.", chaos = 6.0, need = {}, need_text = ""},
+		move = "Rapid Fire", move_text = "Everyone fires three times as fast.", chaos = 6.0, need = {}, need_text = ""},
 	moose = {name = "Moose", title = "Freight", parcel = "weights", trait_text = "Shrugs off the first 4 hits of every wave.",
 		move = "Stampede", move_text = "Everyone charges up the road and flattens what is in the way.", chaos = 2.6,
 		need = {wave = 6}, need_text = "Beat the Forklift"},

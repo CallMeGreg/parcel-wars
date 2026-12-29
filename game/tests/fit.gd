@@ -16,7 +16,8 @@ const DEVICES := {
 	mac_small = [Vector2(960, 600), Vector4.ZERO],
 }
 const STATES := ["title", "title_run", "envelope", "depot_2", "depot_boss", "depot_double", "depot_counter", "depot_hand", "depot_pick", "depot_mix", "receipt", "receipt_boss",
-	"parcel", "yours", "settings", "settings_tilt", "pause", "catalogue", "album", "end", "picks", "news", "news_2", "news_3", "wave", "tour"]
+	"parcel", "yours", "settings", "settings_tilt", "pause", "catalogue", "album", "end", "picks", "news", "news_2", "news_3", "wave", "tour", "tour_2",
+	"tour_3", "tour_4"]
 
 var bad := 0
 var tight := {}  ## screen -> [how large its text ends up after shrinking to fit, on which device]
@@ -170,7 +171,10 @@ func _make(view: SubViewport, state: String) -> Main:
 			main._show(DepotScreen.new(main))
 			var depot := main.screen as DepotScreen
 			match state:
-				"tour": depot._explain()
+				"tour", "tour_2", "tour_3", "tour_4":
+					depot._explain()
+					for i in int(state.trim_prefix("tour").trim_prefix("_")) - 1:
+						(depot.find_children("*", "Tour", true, false)[0] as Tour)._next()
 				"parcel": depot._shelf_info(null, 1)
 				"yours": depot._picked_yours(1, depot.your_belt._tiles[1])
 				"depot_pick":

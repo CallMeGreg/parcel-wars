@@ -573,10 +573,10 @@ func _explain() -> void:
 	var stops := []
 	if p.first("depot"):
 		stops = [
-			[their_belt, "Enemy Upgrades. Every parcel you leave on the road ends up here, and works for all enemies."],
-			[_next, "The next delivery. Decide now which parcel you want, and which one the enemy can have."],
-			[_shelf, "You can also buy something. Tap a parcel to read what it does for you and for the enemy."],
-			[your_belt, "Your Upgrades have %d slots. Two of the same share a slot and add up." % run.places],
+			[their_belt, "Every parcel you leave on the road ends up here and works for the enemy."],
+			[_next, "Plan ahead and decide which upgrade you want to prioritize in the next wave."],
+			[_shelf, "You can also buy upgrades with coins. Tap a parcel to read what it does for you and against you."],
+			[your_belt, "You start with four upgrade slots. Identical upgrades will stack up in the same slot."],
 		]
 	elif not run.hand.is_empty() and p.first("hand"):
 		stops = [[_tray, "Your Upgrades are full. Swap this one in, or sell it."]]
