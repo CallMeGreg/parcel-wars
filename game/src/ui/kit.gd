@@ -134,6 +134,11 @@ static func write(on: CanvasItem, text: String, font: Font, n: float, at: Vector
 	on.draw_string(font, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, s, color)
 
 
+## What everything says that waits for a tap. `t` lets it breathe.
+static func tap_hint(on: CanvasItem, at: Vector2, t: float) -> void:
+	write(on, "Tap to continue", SUB, 15, at, Color(Paint.INK, 0.45 + 0.2 * sin(t * 4.0)))
+
+
 static var _icons := {}
 
 

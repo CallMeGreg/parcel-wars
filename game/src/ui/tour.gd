@@ -86,4 +86,4 @@ func _draw() -> void:
 	box.set_corner_radius_all(14)
 	draw_style_box(box, r.grow(1.0 + sin(_t * 5.0) * 2.0))
 	Kit.slab(self, _box, Paint.PAPER, Kit.PAPER, 12.0, 3.0, 4.0)
-	Kit.write(self, "Tap to go on", Kit.SUB, 15, Vector2(_box.get_center().x, _box.end.y - 19), Color(Paint.INK, 0.45 + 0.2 * sin(_t * 4.0)))
+	Kit.tap_hint(self, Vector2(_box.get_center().x, _box.end.y - 19), _t)

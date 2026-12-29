@@ -16,9 +16,9 @@ func _init(id: String, lv: int, side := "", red := false) -> void:
 	top.add_child(words)
 	body.add_child(top)
 	body.add_child(_side("YOU", Content.effect(id, "you", lv), Paint.BLUE))
-	body.add_child(_side("THEM", Content.effect(id, "them", lv), Paint.RED))
+	body.add_child(_side("ENEMY", Content.effect(id, "them", lv), Paint.RED))
 	if red:
-		body.add_child(Kit.words("They have put this on hold. If you don't buy it, it goes on their belt.", Kit.BOLD, 15, Paint.RED_DARK))
+		body.add_child(Kit.words("The enemy wants this one. If you don't buy it, it joins the Enemy Upgrades.", Kit.BOLD, 15, Paint.RED_DARK))
 	elif lv < Content.MOST and id not in ["empty", "ticking", "magnet"]:
 		body.add_child(Kit.words("Another one makes it ×%d. ×%d is the most." % [lv + 1, Content.MOST], Kit.TEXT, 14, Color(Paint.INK, 0.6)))
 

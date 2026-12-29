@@ -195,7 +195,7 @@ func _slots() -> void:
 	await _tap(_button("Sell"))
 	await _tap(held.call())
 	_expect(_button("Swap it in") == null, "with an empty slot nothing has to be swapped")
-	await _tap(_button("Add to your upgrades"))
+	await _tap(_button("Add to Your Upgrades"))
 	_expect(_ids(run.belt) == ["ice", "hats"] and run.hand.is_empty(), "it goes there right away")
 	_expect(not depot._go.disabled, "and the next wave can come")
 

@@ -194,7 +194,7 @@ func _finish(dt: float) -> void:
 			App.play("lose")
 			Sfx.hush(6.0)
 			App.buzz("warning")
-			hud.shout("RETURNED\nTO SENDER".split("\n")[0], "to sender", Paint.RED, 2.4)
+			hud.shout("WASTED", "", Paint.RED, 2.4)
 			slow_motion(0.25, 1.6)
 	_over_t += dt
 	if _over_t > (1.35 if battle.won else 2.3) and _over_t < 90.0:
@@ -269,7 +269,7 @@ func _react(e: Array) -> void:
 		Ev.OPENED:
 			App.play("open")
 			App.buzz("heavy")
-			hud.ribbon("Yours" if e[5] else "Yours, but the belt is full", e[3], "you", e[6])
+			hud.ribbon("Your upgrade" if e[5] else "Yours, but no free slot", e[3], "you", e[6])
 			hud.fly(e[3], "you", _at(e[1], e[2]))
 			App.profile.meet(e[3], "you")
 		Ev.UNCLAIMED:
@@ -277,7 +277,7 @@ func _react(e: Array) -> void:
 		Ev.DELIVERED:
 			App.play("delivered")
 			App.buzz("warning")
-			hud.ribbon("Theirs", e[3], "them", e[5])
+			hud.ribbon("Enemy upgrade", e[3], "them", e[5])
 			hud.fly(e[3], "them", _at(e[1], e[2]))
 			App.profile.meet(e[3], "them")
 		Ev.DENIED:
@@ -381,7 +381,7 @@ func _boss(e: Array) -> void:
 			App.buzz("swell")
 			slow_motion(0.22, 1.5)
 			view.stage.bump(1.0)
-			hud.shout("DELIVERED!", "", Paint.YELLOW, 2.2)
+			hud.shout("THREAT\nNEUTRALIZED", "", Paint.YELLOW, 2.2)
 		"phase":
 			App.play("boss_phase")
 			App.buzz("heavy")
@@ -393,7 +393,7 @@ func _boss(e: Array) -> void:
 		"thief":
 			App.play("thief")
 			App.buzz("warning")
-			hud.ribbon("Stolen from your belt", e[4], "them")
+			hud.ribbon("Stolen from Your Upgrades", e[4], "them")
 		"beam":
 			App.play("carrier_beam")
 			App.buzz("heavy")

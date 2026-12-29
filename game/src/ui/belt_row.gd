@@ -8,6 +8,7 @@ var side := "you"
 var places := 4
 var junk := 1
 var tile_size := 54.0
+var top := 4.0  ## room above the tiles; theirs needs more, for the tag on the next one to go
 var roll := 0.0
 var _tiles: Array[Tile] = []
 var _t := 0.0
@@ -17,7 +18,8 @@ static func make(side_: String, tile_size_ := 54.0) -> BeltRow:
 	var b := BeltRow.new()
 	b.side = side_
 	b.tile_size = tile_size_
-	b.custom_minimum_size = Vector2(120, tile_size_ + 22.0)
+	b.top = 8.0 if side_ == "them" else 4.0
+	b.custom_minimum_size = Vector2(120, b.top + tile_size_ + 18.0)
 	return b
 
 
@@ -55,7 +57,7 @@ func _where(slot: float) -> Vector2:
 	var step := _step()
 	var from := size.x * 0.5 - _slots() * step * 0.5
 	var s := minf(tile_size, step - 3.0)
-	return Vector2(from + slot * step + (step - s) * 0.5, 4.0 + tile_size - s)
+	return Vector2(from + slot * step + (step - s) * 0.5, top + tile_size - s)
 
 
 func _tile(p: Dictionary) -> Tile:
@@ -154,7 +156,7 @@ func mark_all(on: bool) -> void:
 
 
 func _draw() -> void:
-	var y := 4.0 + tile_size - 5.0
+	var y := top + tile_size - 5.0
 	var r := Rect2(4, y, size.x - 8, 17)
 	Kit.plate(self, r, Paint.INK, 8.5)
 	Kit.plate(self, r.grow(-2.5), Color("3b4266"), 6)

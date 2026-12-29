@@ -3,9 +3,9 @@ extends Control
 ## Between two waves. Top to bottom: what they have, what comes next, what is for sale, what you have.
 
 const SERVICE := {
-	raise = ["Copy", "One more of a parcel you have."],
-	recall = ["Recall", "Take one parcel off their belt."],
-	strap = ["Strap", "One more place on your belt, for good."],
+	raise = ["Copy", "One more of an upgrade you have."],
+	recall = ["Recall", "Takes away one of the Enemy Upgrades."],
+	strap = ["+1 slot", "One more slot for Your Upgrades, for good."],
 }
 
 var main: Main
@@ -136,7 +136,7 @@ func _build() -> void:
 	var theirs := Card.new(Paint.KRAFT, Paint.RED)
 	var tc := Kit.column(4)
 	var th := Kit.row()
-	th.add_child(Kit.label("THEIR BELT", Kit.HEAD, 19, Color.WHITE))
+	th.add_child(Kit.label("ENEMY UPGRADES", Kit.HEAD, 19, Color.WHITE))
 	th.add_child(Kit.space())
 	th.add_child(_their_places)
 	tc.add_child(th)
@@ -146,7 +146,7 @@ func _build() -> void:
 	var yours := Card.new(Paint.KRAFT, Paint.BLUE)
 	var yc := Kit.column(4)
 	var yh := Kit.row()
-	yh.add_child(Kit.label("YOUR BELT", Kit.HEAD, 19, Color.WHITE))
+	yh.add_child(Kit.label("YOUR UPGRADES", Kit.HEAD, 19, Color.WHITE))
 	yh.add_child(Kit.space())
 	yh.add_child(_people)
 	yc.add_child(yh)
@@ -218,7 +218,7 @@ func refresh(animate := true) -> void:
 	else:
 		their_belt.set_parcels(run.theirs, run.their_places(), run.junk())
 		your_belt.set_parcels(run.belt, run.places)
-	_their_places.text = "%d of %d places" % [Belts.used(run.theirs, run.junk()), run.their_places()]
+	_their_places.text = "%d of %d slots" % [Belts.used(run.theirs, run.junk()), run.their_places()]
 	_show_next()
 	_show_shelf()
 	_show_tray()
@@ -252,7 +252,7 @@ func _show_next() -> void:
 	c.add_child(Kit.space(false, 2))
 	var ids := run.manifest()
 	if ids.is_empty():
-		var line: String = Content.BOSSES[Content.BOSS_WAVES[run.wave]].line if Content.BOSS_WAVES.has(run.wave) else "Nothing to deliver. Just them."
+		var line: String = Content.BOSSES[Content.BOSS_WAVES[run.wave]].line if Content.BOSS_WAVES.has(run.wave) else "Nothing to deliver. Just enemies."
 		c.add_child(Kit.words(line, Kit.BOLD, 17, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
 	else:
 		if Content.BOSS_WAVES.has(run.wave):
@@ -289,7 +289,7 @@ func _spelled_out(id: String, lv: int) -> Control:
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c.add_child(Kit.label(Content.PARCELS[id].name, Kit.HEAD, 19))
 	c.add_child(Kit.words("You: " + Content.effect(id, "you", lv), Kit.BOLD, 14, Paint.BLUE_DARK))
-	c.add_child(Kit.words("Them: " + Content.effect(id, "them", lv), Kit.BOLD, 14, Paint.RED_DARK))
+	c.add_child(Kit.words("Enemy: " + Content.effect(id, "them", lv), Kit.BOLD, 14, Paint.RED_DARK))
 	row.add_child(c)
 	return row
 
@@ -342,7 +342,7 @@ func _show_tray() -> void:
 	var row := Kit.row(8)
 	var text := "Swap it with?" if _placing >= 0 else ("Free slot for" if _has_slot() else "No room for")
 	if _picking != "":
-		text = "Which one?" if _picking == "raise" else "Which of theirs?"
+		text = "Copy which one?" if _picking == "raise" else "Take away which one?"
 	row.add_child(Kit.words(text, Kit.HEAD, 18))
 	row.get_child(0).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if _picking == "":
@@ -442,7 +442,7 @@ func _shelf_info(_t: Tile, i: int) -> void:
 		if at >= 0 and run.belt[at].lv < Content.MOST:
 			card.note("You have this. It would become ×%d." % mini(run.belt[at].lv + o.lv, Content.MOST))
 		elif Belts.find(run.theirs, o.id) >= 0:
-			card.note("They have one too.")
+			card.note("The enemy has one too.")
 	main.open_sheet(card)
 
 
@@ -456,7 +456,7 @@ func _picked_theirs(i: int, t: Tile) -> void:
 	var card := ParcelCard.new(t.id, t.lv, "them")
 	var full := Belts.used(run.theirs, run.junk()) >= run.their_places()
 	if full:
-		card.note("First in line to fall off their belt." if i == 0 else ("%d more until it falls off their belt." % (i + 1)))
+		card.note("The next parcel the enemy gets pushes this one out." if i == 0 else ("%d more parcels until this one is pushed out." % (i + 1)))
 	main.open_sheet(card)
 
 
@@ -519,7 +519,7 @@ func _place(from: int, to: int) -> void:
 func _hand_info(_t: Tile, i: int) -> void:
 	var p: Dictionary = run.hand[i]
 	var card := ParcelCard.new(p.id, p.lv, "you")
-	card.actions([Btn.make("Add to your upgrades" if _has_slot() else "Swap it in", "blue", 21.0, func() -> void:
+	card.actions([Btn.make("Add to Your Upgrades" if _has_slot() else "Swap it in", "blue", 21.0, func() -> void:
 		main.close_sheet()
 		if _has_slot():
 			_place(i, run.belt.size())
@@ -573,25 +573,25 @@ func _explain() -> void:
 	var stops := []
 	if p.first("depot"):
 		stops = [
-			[their_belt, "This is their belt. What you leave on the road ends up here, and everyone over there gets it."],
-			[_next, "This is coming next. Decide now which one you want, and which one you can live with on their side."],
-			[_shelf, "Or buy something. Tap a parcel to read what it does, for you and for them."],
-			[your_belt, "Your belt has %d places. Two of the same share one, and add up." % run.places],
+			[their_belt, "Enemy Upgrades. Every parcel you leave on the road ends up here, and works for all enemies."],
+			[_next, "The next delivery. Decide now which parcel you want, and which one the enemy can have."],
+			[_shelf, "You can also buy something. Tap a parcel to read what it does for you and for the enemy."],
+			[your_belt, "Your Upgrades have %d slots. Two of the same share a slot and add up." % run.places],
 		]
 	elif not run.hand.is_empty() and p.first("hand"):
-		stops = [[_tray, "Your belt is full. Swap it in, or sell it."]]
+		stops = [[_tray, "Your Upgrades are full. Swap this one in, or sell it."]]
 	elif Belts.used(run.theirs, run.junk()) >= run.their_places() and not run.receipt.get("fell", []).is_empty() and p.first("queue"):
-		stops = [[their_belt, "Their belt is full. Whatever they get next pushes the oldest one off. Even an Empty Box."]]
+		stops = [[their_belt, "The enemy has no free slot. The next parcel they get pushes out their oldest one. Even an Empty Box."]]
 	elif run.shelf.any(func(o: Dictionary) -> bool: return o.red and not o.sold) and p.first("red"):
-		stops = [[_shelf, "A red tag: they have put this one on hold. If you don't buy it, they will."]]
+		stops = [[_shelf, "A red tag: the enemy wants this one. If you don't buy it, they will."]]
 	elif _service.visible and p.first("service"):
 		stops = [[_service, "The counter is open today. It won't be every time."]]
 	elif run.wave == 6 and p.first("express"):
-		stops = [[their_belt, "Express: their belt has one more place now. So has yours."]]
+		stops = [[their_belt, "Express: the enemy has one more upgrade slot now. So do you."]]
 	elif run.wave == 11 and p.first("night"):
-		stops = [[_next, "Overnight: some deliveries have three parcels now. They get everything you don't."]]
+		stops = [[_next, "Overnight: some deliveries have three parcels now. The enemy gets everything you don't."]]
 	elif run.wave == 16 and p.first("dead"):
-		stops = [[their_belt, "The last five waves. Whatever is on this belt at wave 20, the last boss will use."]]
+		stops = [[their_belt, "The last five waves. Whatever is in the Enemy Upgrades at wave 20, the last boss will use."]]
 	if stops.is_empty():
 		return
 	App.save_profile()

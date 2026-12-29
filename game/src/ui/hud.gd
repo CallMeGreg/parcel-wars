@@ -20,7 +20,7 @@ var run: Run
 var pause_button: Btn
 var _ribbons: Array = []  ## {top, name, id, side, t}
 var _floats: Array = []  ## {text, at, v, t, color, size}
-var _shout := {}  ## {text, sub, t, color}
+var _shout := {}  ## {text, sub, t, color}; the text may have more than one line
 var _t := 0.0
 var _coins_shown := 0.0
 var _boss_shown := 1.0
@@ -419,12 +419,17 @@ func _draw_shout() -> void:
 	var k := lerpf(2.4, 1.0, 1.0 - pow(1.0 - clampf(u / 0.16, 0.0, 1.0), 3.0)) * (1.0 + 0.25 * smoothstep(out, _shout.life, u))
 	var a := smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(out, _shout.life, u))
 	var c := Vector2(size.x * 0.5, size.y * 0.40)
+	var lines := String(_shout.text).split("\n")
 	var s := 58.0
-	var w := Kit.BIG.get_string_size(_shout.text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s)).x
-	s *= minf(1.0, (size.x - 36.0) / w)
+	for l in lines:
+		s = minf(s, 58.0 * (size.x - 36.0) / Kit.BIG.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 58).x)
+	var step := s * 1.02
+	var first := (lines.size() - 1) * -0.5 * step
 	draw_set_transform(c, -0.06, Vector2(k, k))
-	Kit.write(self, _shout.text, Kit.BIG, s, Vector2(0, 5), Color(Paint.INK, a * 0.6), HORIZONTAL_ALIGNMENT_CENTER, 8.0, Color(Paint.INK, a * 0.6))
-	Kit.write(self, _shout.text, Kit.BIG, s, Vector2.ZERO, Color(_shout.color, a), HORIZONTAL_ALIGNMENT_CENTER, 7.0, Color(Paint.INK, a))
+	for i in lines.size():
+		Kit.write(self, lines[i], Kit.BIG, s, Vector2(0, first + i * step + 5), Color(Paint.INK, a * 0.6), HORIZONTAL_ALIGNMENT_CENTER, 8.0, Color(Paint.INK, a * 0.6))
+	for i in lines.size():
+		Kit.write(self, lines[i], Kit.BIG, s, Vector2(0, first + i * step), Color(_shout.color, a), HORIZONTAL_ALIGNMENT_CENTER, 7.0, Color(Paint.INK, a))
 	if _shout.sub != "":
-		Kit.write(self, _shout.sub, Kit.HEAD, 23.0, Vector2(0, s * 0.82), Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, 4.0, Color(Paint.INK, a))
+		Kit.write(self, _shout.sub, Kit.HEAD, 23.0, Vector2(0, s * 0.82 - first), Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, 4.0, Color(Paint.INK, a))
 	draw_set_transform(Vector2.ZERO)

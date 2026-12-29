@@ -52,7 +52,7 @@ func _result() -> void:
 	var run := App.run
 	_clear()
 	_root.add_child(Kit.space(true))
-	var verdict := Verdict.new("DELIVERED" if _won else "RETURNED\nTO SENDER", Paint.BLUE_DARK if _won else Paint.RED_DARK)
+	var verdict := Verdict.new("DELIVERED" if _won else "WASTED", Paint.BLUE_DARK if _won else Paint.RED_DARK)
 	_root.add_child(verdict)
 	var card := DepotScreen.Card.new(Paint.PAPER)
 	var c := Kit.column(6)
@@ -63,7 +63,7 @@ func _result() -> void:
 	g.columns = 2
 	g.add_theme_constant_override("h_separation", 18)
 	g.add_theme_constant_override("v_separation", 2)
-	for pair: Array in [["Sent home", run.tally.kills], ["People lost", run.tally.lost], ["Parcels signed", run.tally.signed], ["Parcels they got", run.tally.delivered]]:
+	for pair: Array in [["Sent home", run.tally.kills], ["People lost", run.tally.lost], ["Parcels signed", run.tally.signed], ["Enemy parcels", run.tally.delivered]]:
 		var row := Kit.row(6)
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var l := Kit.label(pair[0], Kit.BOLD, 15, Color(Paint.INK, 0.7))
@@ -82,7 +82,7 @@ func _result() -> void:
 	var loyal := Loyalty.new(_news.had, _news.punched)
 	_root.add_child(loyal)
 	_root.add_child(Kit.space(true))
-	var b := Btn.make("Go on", "blue", 26.0, _next)
+	var b := Btn.make("Continue", "blue", 26.0, _next)
 	_root.add_child(b)
 	await get_tree().create_timer(0.35).timeout
 	if is_instance_valid(verdict):
@@ -166,7 +166,7 @@ func _news_page() -> void:
 	for i in mini(3 if size.x > size.y else 4, _queue.size()):
 		_root.add_child(_boxed((_queue.pop_front() as Callable).call()))
 	_root.add_child(Kit.space(true))
-	_root.add_child(Btn.make("Good", "blue", 26.0, main.title if _queue.is_empty() else _news_page))
+	_root.add_child(Btn.make("Continue", "blue", 26.0, main.title if _queue.is_empty() else _news_page))
 	App.play("unlock")
 
 
@@ -239,13 +239,9 @@ class Verdict:
 		var s := lerpf(2.6, 1.0, k)
 		draw_set_transform(size * 0.5, -0.10, Vector2(s, s))
 		var c := Color(color, k)
-		var lines := text.split("\n")
-		var fs := 47.0 if lines.size() > 1 else 54.0
-		var h := fs * 1.0 * lines.size() + 26.0
-		var w := 0.0
-		for l in lines:
-			w = maxf(w, Kit.STENCIL.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs)).x)
-		w += 34.0
+		var fs := minf(74.0, 54.0 * 290.0 / Kit.STENCIL.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 54).x)
+		var h := fs + 26.0
+		var w := Kit.STENCIL.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(fs)).x + 34.0
 		for g: Array in [[0.0, 6.0], [10.0, 2.5]]:
 			var box := StyleBoxFlat.new()
 			box.draw_center = false
@@ -253,8 +249,7 @@ class Verdict:
 			box.set_border_width_all(int(g[1]))
 			box.set_corner_radius_all(int(12 - g[0] * 0.5))
 			draw_style_box(box, Rect2(-w * 0.5, -h * 0.5, w, h).grow(-g[0]))
-		for i in lines.size():
-			Kit.write(self, lines[i], Kit.STENCIL, fs, Vector2(0, (i - (lines.size() - 1) * 0.5) * fs * 0.96), c)
+		Kit.write(self, text, Kit.STENCIL, fs, Vector2.ZERO, c)
 
 
 ## The card with the holes.
