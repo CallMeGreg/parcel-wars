@@ -37,7 +37,7 @@ func rebuild() -> void:
 		c.add_child(Kit.words(info.trait_text, Kit.HEAD, 22))
 		var parcel := Kit.row(10)
 		parcel.add_child(Tile.make(info.parcel, info.get("copies", 1), "you", 46.0, func(t: Tile) -> void: main.open_sheet(ParcelCard.new(info.parcel, t.lv))))
-		parcel.add_child(Kit.label("Generates %s" % Content.PARCELS[info.parcel].name, Kit.BOLD, 16))
+		parcel.add_child(Kit.label("Starts with %s" % Content.PARCELS[info.parcel].name, Kit.BOLD, 16))
 		c.add_child(parcel)
 		c.add_child(Kit.words("%s: %s" % [info.move, info.move_text], Kit.BOLD, 16, Paint.RED_DARK))
 	else:
