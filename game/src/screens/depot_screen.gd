@@ -340,7 +340,7 @@ func _show_tray() -> void:
 		return
 	var card := Card.new(Paint.PAPER)
 	var row := Kit.row(8)
-	var text := "No room for" if _placing < 0 else "Swap it with?"
+	var text := "Swap it with?" if _placing >= 0 else ("Free slot for" if _has_slot() else "No room for")
 	if _picking != "":
 		text = "Which one?" if _picking == "raise" else "Which of theirs?"
 	row.add_child(Kit.words(text, Kit.HEAD, 18))
@@ -470,10 +470,7 @@ func _picked_yours(i: int, t: Tile) -> void:
 		_changed()
 		return
 	if _placing >= 0:
-		run.place(_placing, i)
-		App.play("belt")
-		_placing = -1
-		_changed()
+		_place(_placing, i)
 		return
 	var card := ParcelCard.new(t.id, t.lv, "you")
 	card.actions([_sale(run.belt, i)])
@@ -507,11 +504,26 @@ func _move(from: int, to: int) -> void:
 	_changed()
 
 
+func _has_slot() -> bool:
+	return run.belt.size() < run.places
+
+
+## From your hands onto your belt: into an empty slot, or in exchange for what lies there.
+func _place(from: int, to: int) -> void:
+	run.place(from, to)
+	App.play("belt")
+	_placing = -1
+	_changed()
+
+
 func _hand_info(_t: Tile, i: int) -> void:
 	var p: Dictionary = run.hand[i]
 	var card := ParcelCard.new(p.id, p.lv, "you")
-	card.actions([Btn.make("Swap it in", "blue", 21.0, func() -> void:
+	card.actions([Btn.make("Add to your upgrades" if _has_slot() else "Swap it in", "blue", 21.0, func() -> void:
 		main.close_sheet()
+		if _has_slot():
+			_place(i, run.belt.size())
+			return
 		_placing = i
 		your_belt.mark_all(true)
 		_show_tray())])

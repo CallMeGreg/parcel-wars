@@ -1,5 +1,6 @@
 extends Node
 ## Plays a wave with fingers and with tilt, the way a phone reports them: through the same events and sensors, not through shortcuts.
+## Then finds a place in the Depot for a parcel that has none.
 ##
 ##   Godot --headless --path game --fixed-fps 60 res://tests/drills.tscn
 
@@ -32,6 +33,7 @@ func _ready() -> void:
 	await _notes()
 	await _tilt()
 	await _sheets()
+	await _slots()
 	print("drills: %d passed, %d failed" % [passed, failed])
 	get_tree().quit(1 if failed else 0)
 
@@ -170,6 +172,50 @@ func _sheets() -> void:
 	_touch(3, at, false)
 	_expect(fired[0] == 1, "any finger can press it")
 	b.queue_free()
+
+
+## A parcel in your hands goes into an empty slot by itself. Only when there is none it has to be swapped.
+func _slots() -> void:
+	var run := App.run
+	run.wave = 3
+	run.places = 2
+	run.belt = [Belts.parcel("coffee"), Belts.parcel("hats")]
+	run.hand = [Belts.parcel("ice")]
+	run._open_depot()
+	main._show(DepotScreen.new(main))
+	await _wait(0.3)
+	var depot := main.screen as DepotScreen
+	var held := func() -> Control: return depot._tray.find_children("*", "Tile", true, false)[-1]
+	await _tap(held.call())
+	await _tap(_button("Swap it in"))
+	_expect(_ids(run.belt) == ["coffee", "hats"] and depot._placing == 0, "a full belt asks which one has to go")
+	await _tap(depot.your_belt._tiles[1])
+	_expect(_ids(run.belt) == ["coffee", "ice"] and _ids(run.hand) == ["hats"], "and swaps the two")
+	await _tap(depot.your_belt._tiles[0])
+	await _tap(_button("Sell"))
+	await _tap(held.call())
+	_expect(_button("Swap it in") == null, "with an empty slot nothing has to be swapped")
+	await _tap(_button("Add to your upgrades"))
+	_expect(_ids(run.belt) == ["ice", "hats"] and run.hand.is_empty(), "it goes there right away")
+	_expect(not depot._go.disabled, "and the next wave can come")
+
+
+func _ids(parcels: Array) -> Array:
+	return parcels.map(func(p: Dictionary) -> String: return p.id)
+
+
+func _button(text: String) -> Btn:
+	for b: Btn in main.over_all.find_children("*", "Btn", true, false):
+		if b.text == text and not b.is_queued_for_deletion():
+			return b
+	return null
+
+
+func _tap(c: Control) -> void:
+	var at := c.get_global_rect().get_center()
+	_touch(0, at, true)
+	_touch(0, at, false)
+	await _wait(0.3)
 
 
 func _tilt() -> void:
