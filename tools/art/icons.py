@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turns rendered pictures (game/tests/look.gd) into the icon files and the launch picture that the exports need.
+"""Turns rendered pictures (game/tests/app_icon.gd and look.gd) into the icon files and the launch picture that the exports need.
 
     tools/art/icons.py            renders everything and writes game/assets/icons/
 
@@ -14,10 +14,10 @@ GODOT = os.environ.get("GODOT") or str(pathlib.Path.home() / "Library/Caches/par
 OUT = ROOT / "game/assets/icons"
 
 
-def render(folder, size, *options):
+def render(folder, scene, *options):
     path = pathlib.Path(folder) / "picture.png"
-    subprocess.run([GODOT, "--path", str(ROOT / "game"), "--resolution", "320x200", "res://tests/look.tscn", "--", *options, f"--size={size}",
-                    "--frames=10", f"--out={path}"], check=True, capture_output=True, timeout=90)
+    subprocess.run([GODOT, "--path", str(ROOT / "game"), "--resolution", "320x200", f"res://tests/{scene}.tscn", "--", *options, f"--out={path}"],
+                   check=True, capture_output=True, timeout=90)
     return Image.open(path).convert("RGB")
 
 
@@ -42,14 +42,14 @@ if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
         for variant, name in (("prod", "icon"), ("test", "icon_test")):
-            square = render(folder, "2048x2048", "--what=icon", f"--icon={variant}").resize((1024, 1024), Image.LANCZOS)
+            square = render(folder, "app_icon", f"--icon={variant}", "--size=2048").resize((1024, 1024), Image.LANCZOS)
             square.save(OUT / f"{name}_1024.png", optimize=True)
             mac(square).save(OUT / f"{name}_macos_1024.png", optimize=True)
             if variant == "prod":
                 square.resize((256, 256), Image.LANCZOS).save(OUT / "app.png", optimize=True)
                 mac(square).save(OUT / "icon.ico", sizes=[(n, n) for n in (256, 128, 64, 48, 32, 16)])
         # Few colours are enough for cardboard, and keep the app small.
-        lid = render(folder, "1170x2532", "--what=screen", "--screen=lid")
+        lid = render(folder, "look", "--what=screen", "--screen=lid", "--size=1170x2532", "--frames=10")
         lid.quantize(96, dither=Image.Dither.FLOYDSTEINBERG).convert("RGB").save(OUT / "icon_launch@3x.png", optimize=True)
         lid.resize((780, 1688), Image.LANCZOS).quantize(96, dither=Image.Dither.FLOYDSTEINBERG).convert("RGB").save(OUT / "icon_launch@2x.png", optimize=True)
     print(*sorted(p.name for p in OUT.iterdir() if p.suffix in (".png", ".ico")))
