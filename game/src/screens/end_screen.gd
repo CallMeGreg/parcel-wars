@@ -63,7 +63,7 @@ func _result() -> void:
 	g.columns = 2
 	g.add_theme_constant_override("h_separation", 18)
 	g.add_theme_constant_override("v_separation", 2)
-	for pair: Array in [["Sent home", run.tally.kills], ["People lost", run.tally.lost], ["Parcels signed", run.tally.signed], ["Enemy parcels", run.tally.delivered]]:
+	for pair: Array in [["Enemies killed", run.tally.kills], ["Friendlies lost", run.tally.lost], ["Parcels earned", run.tally.signed], ["Parcels lost", run.tally.delivered]]:
 		var row := Kit.row(6)
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var l := Kit.label(pair[0], Kit.BOLD, 15, Color(Paint.INK, 0.7))
