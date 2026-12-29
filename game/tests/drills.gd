@@ -1,6 +1,6 @@
 extends Node
 ## Plays a wave with fingers and with tilt, the way a phone reports them: through the same events and sensors, not through shortcuts.
-## Then finds a place in the Depot for a parcel that has none.
+## Then finds a place in the Depot for a parcel that has none, and beats the Convoy.
 ##
 ##   Godot --headless --path game --fixed-fps 60 res://tests/drills.tscn
 
@@ -34,6 +34,7 @@ func _ready() -> void:
 	await _tilt()
 	await _sheets()
 	await _slots()
+	await _convoy()
 	print("drills: %d passed, %d failed" % [passed, failed])
 	get_tree().quit(1 if failed else 0)
 
@@ -207,6 +208,24 @@ func _slots() -> void:
 	await _tap(_button("Add to Your Upgrades"))
 	_expect(_ids(run.belt) == ["ice", "hats"] and run.hand.is_empty(), "it goes there right away")
 	_expect(not depot._go.disabled, "and the next wave can come")
+
+
+## The last truck blows up like the others, although the boss has fallen with it.
+func _convoy() -> void:
+	var run := Run.start({seed = 4})
+	run.wave = 10
+	run.people = 20
+	main._show(main._wave_screen(Battle.new(run.setup())))
+	await _wait(0.3)
+	var boss := _screen().battle.boss
+	for p: Battle.Prop in boss.parts.duplicate():
+		boss.hit(p, p.hp + 1.0)
+		await _wait(0.2)
+	_expect(boss.beaten, "the Convoy is beaten")
+	await _wait(3.2)
+	var hulk := main.view.props.hulk
+	var left := hulk.get_children().filter(func(n: Node3D) -> bool: return n.visible) if hulk else []
+	_expect(left.is_empty(), "and none of its trucks stays on the road (%d)" % left.size())
 
 
 func _ids(parcels: Array) -> Array:
