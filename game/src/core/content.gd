@@ -181,7 +181,7 @@ const CAPTAINS := {
 	fuse = {name = "Fuse", title = "Handle with care", parcel = "dynamite", copies = 2, trait_text = "Every explosion is 33% bigger.",
 		move = "Air Mail", move_text = "Ticking parcels rain on the whole road.", chaos = 4.0,
 		need = {wave = 11}, need_text = "Beat the Convoy"},
-	penny = {name = "Penny", title = "Accounts", parcel = "party", trait_text = "Starts with 14 coins. The Depot is 15% cheaper.",
+	penny = {name = "Penny", title = "Accounts", parcel = "party", trait_text = "Starts with 20 coins. Parcels in the Depot are 15% cheaper.",
 		move = "Payday", move_text = "Everyone you hit turns to gold.", chaos = 5.0,
 		need = {wave = 16}, need_text = "Beat the Carrier"},
 	mix = {name = "Mix", title = "Double agent", parcel = "mirror", copies = 3, trait_text = "Sees two waves ahead. The Special fills 60% faster.",

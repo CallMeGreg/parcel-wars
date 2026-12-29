@@ -49,7 +49,7 @@ static func start(setup: Dictionary) -> Run:
 	r.chaos = setup.get("chaos", 0)
 	r.guided = setup.get("guided", false)
 	r.people = START_PEOPLE + int(r.stamp("headcount"))
-	r.coins = START_COINS + int(r.stamp("allowance")) + (14 if r.captain == "penny" else 0)
+	r.coins = START_COINS + int(r.stamp("allowance")) + (15 if r.captain == "penny" else 0)
 	r.places = START_PLACES + (1 if r.stamps.has("spare_strap") else 0)
 	r._draw_catalogue(setup.get("unlocked", _tier_ids(0)))
 	r._draw_recipes()
