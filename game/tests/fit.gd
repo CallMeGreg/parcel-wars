@@ -100,7 +100,7 @@ func _look(n: Node, safe: Rect2, found: Dictionary, path: String) -> void:
 		var c := n as Control
 		if not c.is_visible_in_tree():
 			return
-		var leaf := c is Label or c is Btn or c is Tile or c is StampTile or c is BeltRow or c is Knob or c is ScrollContainer
+		var leaf := c is Label or c is RichTextLabel or c is Btn or c is Tile or c is StampTile or c is BeltRow or c is Knob or c is ScrollContainer
 		if leaf:
 			var r := c.get_global_rect()
 			var name_ := _name(c)
@@ -111,6 +111,8 @@ func _look(n: Node, safe: Rect2, found: Dictionary, path: String) -> void:
 				var l := c as Label
 				if l.get_minimum_size().y > l.size.y + 1.5 or (l.autowrap_mode == TextServer.AUTOWRAP_OFF and l.get_minimum_size().x > l.size.x + 1.5):
 					found["%s is cut off" % name_] = true
+			elif c is RichTextLabel and (c as RichTextLabel).get_content_height() > c.size.y + 1.5:
+				found["%s is cut off" % name_] = true
 		if c is ScrollContainer:
 			return
 	for child in n.get_children():
@@ -123,6 +125,8 @@ func _name(c: Control) -> String:
 	var words := ""
 	if c is Label:
 		words = (c as Label).text
+	elif c is RichTextLabel:
+		words = (c as RichTextLabel).get_parsed_text()
 	elif c is Btn:
 		words = (c as Btn).text
 	elif c is Tile:
