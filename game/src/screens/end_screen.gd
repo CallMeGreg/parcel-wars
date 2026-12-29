@@ -292,7 +292,6 @@ class Loyalty:
 		var r := Rect2((size.x - w) * 0.5, 0, w, 126)
 		Kit.slab(self, r, Color("bfe0ff"), null, 12.0, 3.0, 5.0)
 		Kit.write(self, "LOYALTY CARD", Kit.STENCIL, 19.0, Vector2(r.position.x + 16, 20), Paint.INK, HORIZONTAL_ALIGNMENT_LEFT)
-		Kit.write(self, "%d waves = 1 stamp" % Profile.HOLES, Kit.SUB, 15.0, Vector2(r.end.x - 16, 20), Color(Paint.INK, 0.7), HORIZONTAL_ALIGNMENT_RIGHT)
 		var full := shown / Profile.HOLES
 		var here := shown % Profile.HOLES
 		if here == 0 and shown > 0:
@@ -313,4 +312,6 @@ class Loyalty:
 				else:
 					Kit.write(self, str(i + 1), Kit.HEAD, 16.0, at, Color(Paint.INK, 0.45))
 		if full > 0:
-			Kit.write(self, "+%d full" % full, Kit.HEAD, 17.0, Vector2(r.position.x + w * 0.5, 20), Paint.RED_DARK)
+			Kit.write(self, "+%d full" % full, Kit.HEAD, 17.0, Vector2(r.end.x - 16, 20), Paint.RED_DARK, HORIZONTAL_ALIGNMENT_RIGHT)
+		else:
+			Kit.write(self, "%d waves = 1 stamp" % Profile.HOLES, Kit.SUB, 15.0, Vector2(r.end.x - 16, 20), Color(Paint.INK, 0.7), HORIZONTAL_ALIGNMENT_RIGHT)
