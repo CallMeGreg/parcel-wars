@@ -50,11 +50,11 @@ func step(dt: float) -> void:
 	act_t += dt
 	age_warnings(dt)
 	if act == "enter":
-		d = move_toward(d, 27.0, 12.0 * dt)
-		if d <= 27.0:
+		d = move_toward(d, 21.0, 12.0 * dt)
+		if d <= 21.0:
 			go("drive")
 	else:
-		d = maxf(d - 0.17 * dt * battle.h_speed, 13.0)
+		d = maxf(d - 0.13 * dt * battle.h_speed, 12.0)
 	var angry := parts.size() == 1
 	var fast := battle.h_rate * (1.7 if angry else 1.0)
 	for i in parts.size():

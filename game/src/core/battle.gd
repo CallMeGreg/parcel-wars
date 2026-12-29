@@ -557,9 +557,26 @@ func _squad(dt: float) -> void:
 		squad_x = clampf(squad_x, x_min, x_max)
 		squad_v = 0.0
 
-	# In a narrow lane the crowd stretches out behind its captain.
+	# In a narrow lane the crowd stretches out behind its captain. The same goes for danger: whoever leads them clear of the
+	# stripes takes everyone along, however many they are.
 	var left := (x_min if x_min > -HALF + 0.4 else -HALF + 0.35) - 0.12
 	var right := (x_max if x_max < HALF - 0.4 else HALF - 0.35) + 0.12
+	if boss:
+		for w: Dictionary in boss.warnings:
+			if squad_x > w.x + w.w * 0.8:
+				left = maxf(left, w.x + w.w + 0.1)
+			elif squad_x < w.x - w.w * 0.8:
+				right = minf(right, w.x - w.w - 0.1)
+	for p in props:
+		if p.kind == Kind.ROLLER and p.d < 20.0 and p.d > -2.5:
+			if squad_x > p.x + p.hw * 0.8:
+				left = maxf(left, p.x + p.hw + 0.1)
+			elif squad_x < p.x - p.hw * 0.8:
+				right = minf(right, p.x - p.hw - 0.1)
+	if right - left < 1.2:
+		var mid := clampf(squad_x, left, right) if right > left else squad_x
+		left = mid - 0.6
+		right = mid + 0.6
 	var room := (right - left) * 0.5
 	var squeeze := minf(1.0, room / maxf(squad_r, 0.01))
 	var stretch := minf(1.0 / squeeze, 2.2)
@@ -622,7 +639,7 @@ func _hit_person(i: int, how: String) -> bool:
 	recent_losses.append(time)
 	if not mini_one:
 		if rng.randf() < mine("dynamite") / 100.0:
-			booms.append({t = 0.05, x = x, d = d + 0.6, r = 2.3, dmg = base_hp * 2.6, people = 0, source = "ours"})
+			booms.append({t = 0.05, x = x, d = d + 0.6, r = 1.9, dmg = base_hp * 0.8, people = 0, source = "ours"})
 		if you.has("party"):
 			for k in int(mine("party")):
 				drop_coin(x, d + 0.5, 1)
@@ -636,9 +653,8 @@ func _hit_person(i: int, how: String) -> bool:
 				say([Ev.DOLL, x, d, true])
 		elif rng.randf() < mine("bandage") / 100.0:
 			back.append(1.6)
-	if rng.randf() < yours("offers") / 100.0:
-		var f := add_foe(Content.Foe.GRUNT, x, FAR, true)
-		if f >= 0:
+	for k in int(yours("offers")):
+		if add_foe(Content.Foe.GRUNT, x + rng.randf_range(-0.8, 0.8), FAR + k * 0.7, true) >= 0:
 			say([Ev.STOLEN, x, d, "person"])
 	if them.has("ice"):
 		slow_t = 2.0
@@ -839,15 +855,40 @@ func _strike(b: int, j: int) -> bool:
 		bbounce[b] -= 1
 		bdmg[b] *= 0.65
 		blast[b] = hit_uid
-		# On to a neighbour: a little back, then sideways and ahead.
-		bvx[b] = (9.0 if rng.randf() < 0.5 else -9.0) + rng.randf_range(-3.0, 3.0)
-		bleft[b] = minf(bleft[b], 7.0)
+		var next := _neighbour(j, 2.6)
+		if next < 0:
+			return true
+		# Straight into the next one: it keeps flying ahead, so the drift is worked out from how far that one is away.
+		var ahead := maxf(fd[next] - fd[j], 0.35)
+		bvx[b] = clampf((fx[next] - fx[j]) * SHOT_SPEED / ahead, -90.0, 90.0)
+		bd[b] = fd[j]
+		bx[b] = fx[j]
+		bleft[b] = minf(bleft[b], 6.0)
 		return false
 	return true
 
 
+## Somebody else within reach of foe j, preferably behind it.
+func _neighbour(j: int, far: float) -> int:
+	var c := clampi(int((fx[j] - COL0) * INV), 0, COLS - 1)
+	var r := clampi(int((fd[j] - ROW0) * INV), 0, ROWS - 1)
+	var best := -1
+	var best_q := far * far
+	for rr in range(r, mini(r + 4, ROWS)):
+		for cc in range(maxi(c - 3, 0), mini(c + 4, COLS)):
+			var k := _head[rr * COLS + cc]
+			while k >= 0:
+				if k != j and fdead[k] == 0 and fd[k] > fd[j] + 0.1:
+					var q := (fx[k] - fx[j]) * (fx[k] - fx[j]) + (fd[k] - fd[j]) * (fd[k] - fd[j])
+					if q < best_q:
+						best_q = q
+						best = k
+				k = _nxt[k]
+	return best
+
+
 func _rocket(x: float, d: float, dmg: float) -> void:
-	booms.append({t = 0.0, x = x, d = d, r = 1.75, dmg = dmg * 3.2 + base_hp * 0.35, people = 0, source = "ours"})
+	booms.append({t = 0.0, x = x, d = d, r = 1.65, dmg = dmg * 2.6 + base_hp * 0.25, people = 0, source = "ours"})
 
 
 ## Damage to one foe. `lucky` only for show.
@@ -882,11 +923,12 @@ func hurt(j: int, dmg: float, lucky := false, blast_ := false) -> void:
 		fr[j] = 0.34
 		say([Ev.DOOR, fx[j], fd[j]])
 	if not blast_:
-		fd[j] += 0.045 * shoving * (0.16 if heavy else 1.0) * (0.35 if fd[j] > 24.0 else 1.0)
+		if fd[j] < 30.0:
+			fd[j] += 0.055 * shoving * (0.2 if heavy else 1.0)
 		if chill > 0.0:
-			fslow[j] = 1.2
+			fslow[j] = 1.6
 		if ignite > 0.0 and fburn[j] <= 0.0 and rng.randf() < ignite:
-			fburn[j] = 2.6
+			fburn[j] = 3.2
 
 
 func _fell(j: int, how: String, lucky := false) -> void:
@@ -909,7 +951,7 @@ func _fell(j: int, how: String, lucky := false) -> void:
 	if type == Content.Foe.BRUTE or type == Content.Foe.DRUMMER:
 		drop_coin(x, d, 1)
 	if flags & DYNAMITE:
-		booms.append({t = 0.09 + rng.randf() * 0.07, x = x, d = d, r = 1.45, dmg = base_hp * 0.85, people = 1, source = "theirs"})
+		booms.append({t = 0.09 + rng.randf() * 0.07, x = x, d = d, r = 1.5, dmg = base_hp * 0.13, people = 2, source = "theirs"})
 	if type == Content.Foe.PIRATE or type == Content.Foe.THIEF:
 		for p in props:
 			if p.holder == fuid[j]:
@@ -932,7 +974,7 @@ func _fell(j: int, how: String, lucky := false) -> void:
 	elif flags & REVIVE:
 		var k := add_foe(Content.Foe.GRUNT if type != Content.Foe.RUNNER else type, x, d + 0.2, true)
 		if k >= 0:
-			fhp[k] = fmax[k] * 0.5
+			fhp[k] = fmax[k] * 0.7
 			fslow[k] = 0.9
 			fhat[k] = 0
 			say([Ev.REVIVE, x, d, false])
@@ -1038,7 +1080,7 @@ func _props(dt: float, scroll: float) -> void:
 				elif p.d < -3.0:
 					p.gone = true
 			Kind.ROLLER:
-				_roll(p)
+				_roll(p, dt)
 			Kind.COURIER:
 				p.t += dt
 				if p.t < 0.7:
@@ -1117,7 +1159,7 @@ func _horde_gate(p: Prop) -> void:
 			j = _nxt[j]
 
 
-func _roll(p: Prop) -> void:
+func _roll(p: Prop, dt: float) -> void:
 	for j in fn:
 		if fdead[j] == 0 and absf(fx[j] - p.x) < p.hw + 0.1 and absf(fd[j] - p.d) < p.hd + 0.2:
 			_fell(j, "roller")
@@ -1126,10 +1168,12 @@ func _roll(p: Prop) -> void:
 				and absf(q.x - p.x) < 1.2 and absf(q.d - p.d) < p.hd:
 			q.gone = true
 			say([Ev.CRUSH, q.x, q.d, q.uid])
-	if p.d < squad_r + p.hd and p.d > -squad_r - p.hd and _tick % 4 == 0:
+	p.t -= dt
+	if p.t <= 0.0 and p.d < squad_r + p.hd and p.d > -squad_r - p.hd:
 		for i in range(sn - 1, -1, -1):
 			if absf(sx[i] - p.x) < p.hw and absf(sd[i] - p.d) < p.hd:
 				_hit_person(i, "roller")
+				p.t = 0.07
 				break
 	if p.d < -5.0:
 		p.gone = true
@@ -1206,21 +1250,23 @@ func _foes(dt: float, scroll: float) -> void:
 			fflash[i] -= dt
 		if fburn[i] > 0.0:
 			fburn[i] -= dt
-			fhp[i] -= base_hp * 0.27 * dt
-			if (_tick + i) % 30 == 0:
+			fhp[i] -= base_hp * 0.5 * dt
+			if rng.randf() < 2.0 * dt:
 				_spread(i)
 			if fhp[i] <= 0.0:
 				_fell(i, "fire")
 				continue
-		var walk := fwalk[i] * h_speed * pace_up
+		# How fast it comes closer, road and all. Coffee, bricks and ice work on that whole speed, or nobody would notice them.
+		var walk := (fwalk[i] + road) * h_speed * pace_up
 		if fslow[i] > 0.0:
 			fslow[i] -= dt
-			walk *= 0.35 if chill <= 0.0 else 1.0 - chill * 1.6
+			walk *= 0.6 if chill <= 0.0 else 1.0 - chill
+		walk -= road
 		if fboost[i] > 0.0:
 			fboost[i] -= dt
 			walk = walk * 1.5 + 1.0
 		if fflags[i] & GOLD and chaos_t > 0.0:
-			walk = 0.0
+			walk = -road
 		var goal := fhome[i]
 		var side := 1.5
 		match type:
@@ -1230,7 +1276,9 @@ func _foes(dt: float, scroll: float) -> void:
 					walk = -scroll / maxf(dt, 0.0001) + (line - 0.6 - d) * 0.0
 					_shooter(i, dt)
 			Content.Foe.DRUMMER:
-				if (_tick + i) % 12 == 0:
+				ft[i] -= dt
+				if ft[i] <= 0.0:
+					ft[i] = 0.2
 					for j in fn:
 						if j != i and absf(fd[j] - d) < 4.0 and absf(fx[j] - x) < 4.0:
 							fboost[j] = 0.35
@@ -1247,6 +1295,8 @@ func _foes(dt: float, scroll: float) -> void:
 			side = 1.2 + 3.4 * hunt
 		var step_x := clampf(goal - x, -side * dt, side * dt)
 		var step_d := -walk * dt - scroll
+		if stampede:
+			step_d = -fwalk[i] * dt - scroll
 		if d < 1.4 and not walls.is_empty() and _walled(x, walls):
 			step_d = maxf(step_d, minf(0.15 - d, 0.0))  # stuck on the other side of a divider
 		elif d < 2.2 and d > -4.0:
@@ -1311,7 +1361,7 @@ func _walled(x: float, walls: Array[Prop]) -> bool:
 
 
 func _spread(i: int) -> void:
-	if rng.randf() > 0.11 + 0.05 * int(you.get("sauce", 1)):
+	if rng.randf() > 0.13 + 0.05 * int(you.get("sauce", 1)):
 		return
 	var c := clampi(int((fx[i] - COL0) * INV), 0, COLS - 1)
 	var r := clampi(int((fd[i] - ROW0) * INV), 0, ROWS - 1)
@@ -1320,7 +1370,7 @@ func _spread(i: int) -> void:
 			var j := _head[rr * COLS + cc]
 			while j >= 0:
 				if j != i and fburn[j] <= 0.0 and fdead[j] == 0:
-					fburn[j] = 2.6
+					fburn[j] = 3.2
 					return
 				j = _nxt[j]
 
@@ -1375,7 +1425,7 @@ func _shooter(i: int, dt: float) -> void:
 			fstate[i] += 1  # after five throws he walks on
 			var rocket := them.has("fireworks")
 			throw(fx[i], fd[i], clampf(squad_x + rng.randf_range(-0.5, 0.5), -4.0, 4.0), rng.randf_range(-0.3, 0.3),
-					1.2, (1.5 if rocket else 1.0) + wave * 0.01, (3 if rocket else 2) + wave / 8 + sn / 16, rocket)
+					1.2, (1.6 if rocket else 1.0) + wave * 0.012, (5 if rocket else 2) + wave / 8 + sn / 14, rocket)
 		return
 	# Marksman: follows you with a line, holds it, fires.
 	if fstate[i] % 2 == 0:
@@ -1402,7 +1452,7 @@ func _shooter(i: int, dt: float) -> void:
 ## Moves a pirate towards a parcel, or home with one. True if that was all he did this step.
 func _pirate(i: int, dt: float, scroll: float) -> bool:
 	if fstate[i] == 1:
-		fd[i] += (6.2 * h_speed + (2.0 if ftype[i] == Content.Foe.THIEF else 0.0)) * dt - scroll * 0.2
+		fd[i] += (6.2 if ftype[i] == Content.Foe.PIRATE else 5.6) * h_speed * dt
 		for p in props:
 			if p.holder == fuid[i]:
 				p.x = fx[i]
@@ -1575,8 +1625,11 @@ func _goose(dt: float, scroll: float) -> void:
 	if goose.t <= 0.0 and next.distance_to(to) < 0.8:
 		goose.left -= 1
 		if person:
-			goose.t = 0.45
+			goose.t = 0.5
+			goose.rude = int(goose.get("rude", 0)) + 1
 			_hit_person(rng.randi() % sn, "goose")
+			if goose.rude >= 4:
+				goose.left = 0  # it has made its point
 		elif best >= 0:
 			goose.t = 0.16
 			hurt(best, base_hp * 2.4, false, true)

@@ -62,6 +62,8 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func close() -> void:
+	if is_queued_for_deletion():
+		return
 	App.play("back")
 	closed.emit()
 	queue_free()

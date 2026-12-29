@@ -66,6 +66,7 @@ func _ready() -> void:
 		_add(c, _rule())
 		_add(c, _line("A new place on your belt", "+1", Paint.BLUE_DARK))
 		_add(c, _line("Room for more people", "+10", Paint.BLUE_DARK))
+		_add(c, _line("New recruits", "+%d" % r.get("fresh", 0), Paint.BLUE_DARK))
 	for l in _lines:
 		l.modulate.a = 0.0
 	_paper.position.y = -60

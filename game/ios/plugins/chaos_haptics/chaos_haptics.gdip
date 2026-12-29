@@ -1,0 +1,17 @@
+; Touch feedback for iOS. Source and build script: tools/ios-haptics
+
+[config]
+
+name="ChaosHaptics"
+binary="chaos_haptics.xcframework"
+initialization="chaos_haptics_init"
+deinitialization="chaos_haptics_deinit"
+
+[dependencies]
+
+linked=[]
+embedded=[]
+system=["CoreHaptics.framework"]
+capabilities=[]
+files=[]
+linker_flags=[]

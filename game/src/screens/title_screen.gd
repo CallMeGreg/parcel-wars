@@ -16,9 +16,7 @@ func _init(main_: Main) -> void:
 
 
 func _ready() -> void:
-	var s := get_node_or_null("/root/Sfx")
-	if s:
-		s.music("title")
+	Sfx.music("title")
 	_seed = randi() % 1000
 	_walk_on()
 	_build()

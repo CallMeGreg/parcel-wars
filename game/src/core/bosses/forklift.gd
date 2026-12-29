@@ -2,12 +2,13 @@ extends Boss
 ## Wave 5. Carries a stack of crates in front of it. Break the stack to reach the driver; he fetches another one. Now and then it
 ## lines up with a lane and charges.
 
-const STAY := 23.0
+const STAY := 17.5
 
 var stack: Battle.Prop
 var body: Battle.Prop
 var target := 1
 var rounds := 0
+var loads := 0
 var struck := 0.0
 
 
@@ -20,7 +21,9 @@ func begin() -> void:
 
 
 func _load() -> void:
-	stack = part("stack", x, d - 1.6, 1.25, 0.6, health(3.0 + rounds * 0.4))
+	# Each load is lighter than the one before, so a small squad gets through in the end.
+	stack = part("stack", x, d - 1.6, 1.25, 0.6, health(3.4 * pow(0.8, loads)))
+	loads += 1
 	stack.value = 3
 
 
@@ -48,7 +51,7 @@ func step(dt: float) -> void:
 		return
 	act_t += dt
 	age_warnings(dt)
-	var fast := battle.h_rate
+	var fast := battle.h_rate * (1.0 + battle.time / 110.0)  # it loses patience
 	match act:
 		"enter":
 			d = move_toward(d, STAY, 11.0 * dt)
@@ -94,8 +97,8 @@ func step(dt: float) -> void:
 			if act_t > 5.0:
 				go("fetch")
 		"fetch":
-			d = move_toward(d, 34.0, 14.0 * dt)
-			if d >= 34.0 and act_t > 0.8:
+			d = move_toward(d, 30.0, 14.0 * dt)
+			if d >= 30.0 and act_t > 0.8:
 				_load()
 				go("line_up")
 	body.x = x

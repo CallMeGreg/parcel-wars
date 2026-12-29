@@ -3,8 +3,6 @@ extends Node3D
 ## The things on the road, one small scene each, matched to the battle's props by uid.
 
 const K := Battle.Kind
-const ROTORS := [Vector3(-0.55, 0.32, -0.45), Vector3(0.55, 0.32, -0.45), Vector3(-0.55, 0.32, 0.45), Vector3(0.55, 0.32, 0.45)]
-
 var view: BattleView
 var hulk: HulkView
 var _nodes := {}  ## uid -> Node3D
@@ -110,19 +108,20 @@ func _make(p: Battle.Prop) -> Node3D:
 			_part(n, "wall_end", Vector3(0, 0, p.hd))
 		K.ROLLER:
 			_part(n, "roller_body")
-			_part(n, "roller_drum", Vector3(0, 0.85, 0.55), "Drum")
+			_part(n, "roller_drum", RoadProps.ROLLER_DRUM, "Drum")
 		K.COINS:
 			_part(n, "coin_crate", Vector3.ZERO, "Crate")
 		K.COURIER:
 			_part(n, "courier_body", Vector3.ZERO, "Body")
 			for i in 4:
-				_part(n, "courier_rotor", ROTORS[i], "Rotor%d" % i)
-			_part(n, "parcel_small", Vector3(0, -0.62, 0))
+				_part(n, "courier_rotor", RoadProps.ROTORS[i], "Rotor%d" % i)
+			_part(n, "parcel_small", RoadProps.COURIER_PARCEL)
 			var item := _part(n, "item_" + p.id, Vector3(0, 0.95, 0), "Item")
 			item.scale = Vector3.ONE * 0.7
 		K.COPTER:
 			_part(n, "copter_body", Vector3.ZERO, "Body")
-			_part(n, "copter_rotor", Vector3(0, 0.62, 0), "Rotor0")
+			_part(n, "copter_rotor", RoadProps.COPTER_ROTOR, "Rotor0")
+			_part(n, "copter_tail", RoadProps.COPTER_TAIL, "Tail")
 	return n
 
 
@@ -138,7 +137,7 @@ func _update(p: Battle.Prop, n: Node3D, dt: float) -> void:
 			_gate(p, n)
 		K.PARCEL:
 			var held := p.holder > 0
-			n.position.y = 1.15 if held else 0.0
+			n.position.y = 1.4 if held else 0.0
 			var crate := n.get_node("Crate") as MeshInstance3D
 			_shine(crate, p)
 			crate.scale = Vector3.ONE * (0.55 if held else 1.0 - clampf(p.flash, 0.0, 0.1) * 0.5)
@@ -184,6 +183,7 @@ func _update(p: Battle.Prop, n: Node3D, dt: float) -> void:
 			n.rotation = Vector3(0.16, clampf((b.squad_x - p.x) * 0.1, -0.5, 0.5), clampf((b.squad_x - p.x) * -0.06, -0.3, 0.3))
 			_shine(n.get_node("Body") as MeshInstance3D, p)
 			(n.get_node("Rotor0") as Node3D).rotate_y(dt * 33.0)
+			(n.get_node("Tail") as Node3D).rotate_x(dt * 40.0)
 			view.shadow(p.x + 0.9, -p.d, 2.4, 1.6)
 
 

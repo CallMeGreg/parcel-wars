@@ -23,6 +23,12 @@ func _init(id: String, lv: int, side := "", red := false) -> void:
 		body.add_child(Kit.words("Another one makes it level %d." % (lv + 1), Kit.TEXT, 14, Color(Paint.INK, 0.6)))
 
 
+	# There is nothing to do here but read, so a tap anywhere puts it away; buttons keep their own taps.
+	card.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			close())
+
+
 func _side(who: String, text: String, color: Color) -> Control:
 	var strip := PanelContainer.new()
 	var box := StyleBoxFlat.new()

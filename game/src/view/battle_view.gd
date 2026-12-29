@@ -45,6 +45,10 @@ var _parcels_at: Array = []
 var _goose: MeshInstance3D
 var _copter: Node3D
 var _copter_rotor: MeshInstance3D
+var _copter_tail: MeshInstance3D
+var _thieves := {}  ## uid -> node
+var _bombs: Crowd
+var _flying: Crowd
 
 
 func _init(stage_: Stage) -> void:
@@ -72,7 +76,9 @@ func _init(stage_: Stage) -> void:
 	_flashes = _light(flash, Battle.MAX_PEOPLE, Color("ffc23a"))
 	_coins = _crowd("coin", 160)
 	_balls = _crowd("ball", 48)
-	for c: Crowd in [_coins, _balls]:
+	_flying = _crowd("rocket", 32)
+	_bombs = _crowd("bomb_parcel", 32)
+	for c: Crowd in [_coins, _balls, _flying, _bombs]:
 		(c.material_override as ShaderMaterial).set_shader_parameter("stride", 0.0)
 	add_child(bits)
 	add_child(digits)
@@ -145,8 +151,11 @@ func show_battle(b: Battle) -> void:
 		_copter = Node3D.new()
 		_copter.add_child(Models.thing("copter_blue_body"))
 		_copter_rotor = Models.thing("copter_rotor")
-		_copter_rotor.position.y = 0.62
+		_copter_rotor.position = RoadProps.COPTER_ROTOR
 		_copter.add_child(_copter_rotor)
+		_copter_tail = Models.thing("copter_tail")
+		_copter_tail.position = RoadProps.COPTER_TAIL * Vector3(-1, 1, -1)
+		_copter.add_child(_copter_tail)
 		_copter.scale = Vector3.ONE * 0.8
 		add_child(_copter)
 
@@ -324,6 +333,7 @@ func _draw_squad(dt: float) -> void:
 		_copter.position = to
 		_copter.rotation.z = clampf((b.squad_x + 0.9 - b.copter_x) * -0.12, -0.4, 0.4)
 		_copter_rotor.rotate_y(dt * 31.0)
+		_copter_tail.rotate_x(dt * 40.0)
 		_shadows.lay(to.x + 0.5, 0.03, 0.0, 2.0, 1.2)
 
 
@@ -362,12 +372,22 @@ func _draw_air(dt: float) -> void:
 		var x := lerpf(l.x0, l.x, u)
 		var z := -lerpf(l.d0, l.d, u)
 		var high: float = 1.0 + sin(u * PI) * (2.0 + l.time * 3.6)
-		_balls.put(x, high, z, 1.0 if not l.rocket else 1.35, 1.0, b.time * 9.0)
+		if l.rocket:
+			(_bombs if l.time > 1.22 and u > 0.0 and l.d0 > 20.0 and b.them.has("chopper") else _flying).put(x, high, z, 1.25, 1.0, b.time * 5.0)
+		else:
+			_balls.put(x, high, z, 1.0, 1.0, b.time * 9.0)
 		_shadows.lay(x, 0.03, z, 0.6, 0.5)
 		mark(0, l.x, -l.d, l.r * 2.0, l.r * 2.0, u, Paint.RED)
 		if l.rocket and randf() < 0.6:
 			bits.one(Bits.PUFF, Vector3(x, high, z), Vector3.ZERO, Color("ffd9a0"), 0.2, 0.4, 0.0)
+	for m: Dictionary in b.booms:
+		if m.source == "ours" and m.t > 0.05 and b.chaos_t > 0.0 and b.captain == "fuse":
+			_bombs.put(m.x, 0.3 + m.t * 26.0, -m.d, 1.2, 1.0, b.time * 6.0 + m.x)
+			_shadows.lay(m.x, 0.03, -m.d, 1.3, 1.1)
 	_balls.flush()
+	_flying.flush()
+	_bombs.flush()
+	_draw_thieves(dt)
 	for i in b.fn:
 		if b.ftype[i] == F.MARKSMAN and b.fstate[i] % 2 == 1:
 			var u := clampf(1.0 - b.ft[i] / 1.5, 0.0, 1.0)
@@ -401,10 +421,38 @@ func _draw_air(dt: float) -> void:
 	if b.boss:
 		for w: Dictionary in b.boss.warnings:
 			var u: float = w.t / w.time
-			mark(1 if w.kind == "stripes" else 2, w.x, -22.0, w.w * 2.0, 56.0, u, Paint.RED)
+			if w.kind != "beam":
+				mark(1 if w.kind == "stripes" else 2, w.x, -22.0, w.w * 2.0, 56.0, u, Paint.RED)
 	for p in b.props:
 		if p.kind == K.ROLLER and p.d > 3.0:
 			mark(1, p.x, -p.d * 0.5, 2.7, p.d, 0.6, Paint.RED)
+
+
+func _draw_thieves(dt: float) -> void:
+	var b := battle
+	var seen := {}
+	for i in b.fn:
+		if b.ftype[i] != F.THIEF:
+			continue
+		seen[b.fuid[i]] = true
+		var n: Node3D = _thieves.get(b.fuid[i])
+		if n == null:
+			n = Models.thing("thief")
+			var rotor := Models.thing("thief_rotor")
+			rotor.position = RoadProps.THIEF_ROTOR
+			n.add_child(rotor)
+			add_child(n)
+			_thieves[b.fuid[i]] = n
+		n.position = Vector3(b.fx[i], 2.6 + sin(b.time * 6.0) * 0.12, -b.fd[i])
+		n.rotation = Vector3(-0.2, PI + sin(b.time * 3.0) * 0.2, 0)
+		(n.get_child(0) as Node3D).rotate_y(dt * 39.0)
+		((n as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("glow", Color(1, 1, 1, clampf(b.fflash[i] * 8.0, 0.0, 0.7)))
+		_shadows.lay(b.fx[i] + 0.7, 0.03, -b.fd[i], 1.4, 1.2)
+		digits.write(str(ceili(b.fhp[i])), n.position + Vector3(0, 1.2, 0), 0.5, Paint.YELLOW, stage.camera.basis)
+	for uid: int in _thieves.keys():
+		if not seen.has(uid):
+			_thieves[uid].queue_free()
+			_thieves.erase(uid)
 
 
 ## Paint on the road, valid for this frame.

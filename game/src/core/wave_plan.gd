@@ -23,6 +23,8 @@ static func make(setup: Dictionary) -> Dictionary:
 	w.speed = Content.ZONES[Content.zone(w.wave)].speed
 	w.rng.seed = setup.seed
 	w.crowd = Tune.crowd(w.wave)
+	if setup.get("gentle", false) and w.wave <= 5:
+		w.crowd *= 0.82  # a first run, before anybody has learned anything
 	var out := {name = "", spawns = w.spawns, parcels = w.parcels}
 	if Content.BOSS_WAVES.has(w.wave):
 		out.boss = Content.BOSS_WAVES[w.wave]
@@ -191,6 +193,8 @@ func _wave(ids: Array) -> void:
 	for i in _much("drummers", 9.0):
 		_foes(Content.Foe.DRUMMER, mid + 0.4 + i * 6.0, 1, L[c[i % 3]], 1.0)
 	var arms: int = recipe.get("pitchers", 0) + (wave / 7 if recipe.has("pitchers") else 0)
+	if wave >= 5:
+		arms = maxi(arms, 1 + wave / 12)  # always somebody who makes you move
 	for i in arms:
 		_foes(Content.Foe.PITCHER, 8.0 * u + i * 6.0 * u, 1, L[rng.randi() % 3] + rng.randf_range(-0.8, 0.8), 1.0)
 
@@ -236,7 +240,7 @@ func _boss(id: String, ids: Array) -> void:
 		"carrier":
 			for i in 10:
 				_gate(12.0 + i * 9.0, (i * 2 + 1) % 3, g + 1)
-				_horde(14.0 + i * 8.0, 0.09, L[(i + 2) % 3])
+				_horde(14.0 + i * 8.0, 0.065, L[(i + 2) % 3])
 		"sender":
 			for i in 13:
 				_gate(10.0 + i * 8.0, (i * 2) % 3, g + 2)

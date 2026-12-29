@@ -14,6 +14,10 @@ func _init() -> void:
 	var zone := Content.zone(wave)
 	# A squad that is keeping up, with an ordinary belt.
 	var plain: Dictionary = [{weights = 1}, {weights = 2, fireworks = 1}, {weights = 3, fireworks = 2, needles = 1}, {weights = 3, fireworks = 3, needles = 2, sauce = 1}][zone]
+	if a.has("you"):
+		plain = {}
+		for e in String(a.you).split("+", false):
+			plain[e.split(":")[0]] = int(e.split(":")[1])
 	var people := int(a.people) if a.people != "" else roundi((25 + zone * 10) * 0.8)
 	for id: String in String(a.ids).split(",", false):
 		var left := 0.0

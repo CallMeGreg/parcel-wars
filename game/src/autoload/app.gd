@@ -93,12 +93,8 @@ func save_run() -> void:
 
 
 func play(sound: String, pitch := 1.0) -> void:
-	var s := get_node_or_null("/root/Sfx")
-	if s:
-		s.play(sound, pitch)
+	Sfx.play(sound, pitch)
 
 
 func buzz(kind: String) -> void:
-	var h := get_node_or_null("/root/Haptics")
-	if h:
-		h.tap(kind)
+	Haptics.tap(kind)

@@ -285,8 +285,9 @@ static func _wear(t: Toy, id: String) -> void:
 		"bandage":
 			t.lathe(PackedVector2Array([Vector2(0.272, 0.90), Vector2(0.295, 0.93), Vector2(0.285, 1.0), Vector2(0.24, 1.03)]), Paint.WHITE, 11)
 			t.ink = false
-			t.box(Vector3(0.12, 0.97, 0.26), Vector3(0.10, 0.03, 0.03), Paint.RED, 0.006)
-			t.box(Vector3(0.12, 0.97, 0.262), Vector3(0.03, 0.10, 0.03), Paint.RED, 0.006)
+			for side: float in [-1.0, 1.0]:
+				t.ball(Vector3(0.12 + 0.022 * side, 0.985, 0.262), Vector3(0.032, 0.032, 0.02), Paint.RED, 7, 5)
+			t.prism(PackedVector2Array([Vector2(-0.05, 0.012), Vector2(0.0, -0.055), Vector2(0.05, 0.012)]), 0.03, Paint.RED, Vector3(0.12, 0.975, 0.262))
 			t.ink = true
 		"clover":
 			t.tube(Vector3(0, 1.04, 0), Vector3(0.02, 1.20, 0), 0.018, 0.018, Paint.GREEN, 5, 0.0)

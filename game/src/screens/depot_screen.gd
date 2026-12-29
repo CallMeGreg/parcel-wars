@@ -101,9 +101,7 @@ func _init(main_: Main) -> void:
 
 
 func _ready() -> void:
-	var s := get_node_or_null("/root/Sfx")
-	if s:
-		s.music("depot")
+	Sfx.music("depot")
 	_build()
 	resized.connect(func() -> void:
 		if (size.x > size.y) != _wide:
@@ -229,7 +227,7 @@ func refresh(animate := true) -> void:
 	_shuffle.text = "Shuffle" if run.shuffle_price() > 0 else "Free shuffle"
 	_shuffle.price = run.shuffle_price() if run.shuffle_price() > 0 else -1
 	_shuffle.disabled = run.coins < run.shuffle_price() or run.wave <= 1
-	_service.visible = not run.counter.is_empty() and not run.counter.sold
+	_service.visible = not run.counter.is_empty()
 	if _service.visible:
 		_service.text = SERVICE[run.counter.what][0]
 		_service.price = run.counter.price

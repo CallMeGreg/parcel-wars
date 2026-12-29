@@ -29,11 +29,13 @@ def play(options, runs, workers=8, seed=1):
             at += n
 
     def job(j):
-        cmd = [GODOT, "--headless", "--path", str(ROOT / "game"), "-s", "tests/balance.gd", "--"]
+        # --quit-after: a script error would otherwise leave the process waiting for ever
+        cmd = [GODOT, "--headless", "--path", str(ROOT / "game"), "--quit-after", "300", "-s", "tests/balance.gd", "--"]
         cmd += [f"--{o}" for o in options.split()] + [f"--seed={j[0]}", f"--runs={j[1]}"]
-        out = subprocess.run(cmd, capture_output=True, text=True).stdout
-        for line in out.splitlines():
-            if "ERROR" in line or "WARNING" in line:
+        done = subprocess.run(cmd, capture_output=True, text=True)
+        out = done.stdout
+        for line in (out + done.stderr).splitlines():
+            if "SCRIPT ERROR" in line or "WARNING" in line:
                 print("   ", line, file=sys.stderr)
         return [json.loads(l[4:]) for l in out.splitlines() if l.startswith("RUN ")]
 
@@ -54,7 +56,7 @@ def summary(name, runs):
 
 
 def waves(runs):
-    print("wave  alive  fell   people before>after   lost  kills  secs  coins  signed theirs denied  arms")
+    print("wave  alive  fell   people before>after   lost  kills  secs  coins  signed theirs denied  arms  harm")
     for w in range(1, 21):
         rows = [row for r in runs for row in r["rows"] if row[0] == w]
         if not rows:
@@ -62,7 +64,7 @@ def waves(runs):
         fell = sum(1 for r in runs if r["wave"] == w and not r["won"])
         m = lambda i: sum(row[i] for row in rows) / len(rows)
         print(f"{w:4d}  {len(rows):5d}  {100 * fell / len(rows):4.0f}%   {m(1):6.1f} > {m(2):5.1f}        {m(4):5.1f}  {m(3):5.0f}  {m(5):4.0f}  {m(6):5.1f}   "
-              f"{m(7):4.2f}   {m(8):4.2f}   {m(9):4.2f}  {m(10):5.2f}")
+              f"{m(7):4.2f}   {m(8):4.2f}   {m(9):4.2f}  {m(10):5.2f} {m(11):5.1f}")
 
 
 if __name__ == "__main__":

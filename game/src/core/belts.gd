@@ -51,12 +51,13 @@ static func push(belt: Array, places: int, id: String, lv := 1, junk := 1) -> Ar
 	return dropped
 
 
-## What the belt amounts to: {id: level}, with stickers, mirrors and a bubble-wrapped first parcel worked out.
-static func effective(belt: Array, other: Array, wrap := 0) -> Dictionary:
+## What the belt amounts to: {id: level}, with stickers, mirrors and a bubble-wrapped first parcel worked out. `lift` is what the
+## later zones add to every parcel, on both belts.
+static func effective(belt: Array, other: Array, wrap := 0, lift := 0) -> Dictionary:
 	var levels := {}
 	for i in belt.size():
 		var p: Dictionary = belt[i]
-		var lv: int = p.lv
+		var lv: int = p.lv + (lift if p.id not in ["empty", "ticking", "chain", "sticker"] else 0)
 		if i == 0 and p.id != "empty":
 			lv += wrap
 		if i + 1 < belt.size() and belt[i + 1].id == "sticker":

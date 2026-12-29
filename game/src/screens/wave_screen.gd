@@ -7,6 +7,7 @@ signal wants_pause
 
 const Ev := Battle.Ev
 const F := Content.Foe
+const SCALE := [1.0, 9.0 / 8.0, 5.0 / 4.0, 3.0 / 2.0, 5.0 / 3.0, 2.0]  ## steps that stay in key, for things that climb
 
 var view: BattleView
 var battle: Battle
@@ -26,6 +27,8 @@ var _chain_t := 0.0
 var _last := {}  ## sound -> time, to keep frequent ones apart
 var _clock := 0.0
 var _heat := 0.0
+var _act := ""
+var _share := 1.0
 
 
 func _init(view_: BattleView, run_: Run, battle_: Battle) -> void:
@@ -55,9 +58,7 @@ func _ready() -> void:
 
 
 func _music(name_: String) -> void:
-	var s := get_node_or_null("/root/Sfx")
-	if s:
-		s.music(name_)
+	Sfx.music(name_)
 
 
 func _notification(what: int) -> void:
@@ -141,6 +142,7 @@ func _process(dt: float) -> void:
 	battle.events.clear()
 	coach.tick(dt)
 	_mix(dt)
+	_boss_noise()
 	if battle.done:
 		_finish(dt)
 
@@ -155,9 +157,23 @@ func _mix(dt: float) -> void:
 	if battle.boss and not battle.boss.beaten:
 		want = maxf(want, 0.6)
 	_heat = lerpf(_heat, want, 1.0 - exp(-(3.0 if want > _heat else 0.8) * dt))
-	var s := get_node_or_null("/root/Sfx")
-	if s:
-		s.layers(_heat, 1.0 if battle.chaos_t > 0.0 else 0.0)
+	Sfx.layers(_heat, 1.0 if battle.chaos_t > 0.0 else 0.0)
+	# Things that hum for as long as they are there.
+	for p in battle.props:
+		match p.kind:
+			Battle.Kind.COURIER: Sfx.hum("courier")
+			Battle.Kind.COPTER: Sfx.hum("copter", 0.9)
+			Battle.Kind.ROLLER:
+				if p.d < 45.0:
+					Sfx.hum("roller")
+	if battle.you.has("chopper") and battle.sn > 0:
+		Sfx.hum("copter", 1.1)
+	for i in battle.fn:
+		if battle.ftype[i] == F.THIEF:
+			Sfx.hum("courier", 1.25)
+		elif battle.ftype[i] == F.DRUMMER and battle.fd[i] < 34.0:
+			_often("drum", 0.5, 0.9 + 0.2 * randf())
+			break
 
 
 func _finish(dt: float) -> void:
@@ -166,11 +182,13 @@ func _finish(dt: float) -> void:
 		_over_t = 0.0
 		if battle.won:
 			App.play("win_wave")
+			Sfx.hush(1.6)
 			App.buzz("success")
 			hud.shout("CLEAR!", "", Paint.YELLOW, 1.6)
 			view.bits.burst(Bits.PAPER, Vector3(battle.squad_x, 1.0, 0.0), 40, 8.0, BattleView.PAPERS, 0.24, 1.6, 4.0)
 		else:
 			App.play("lose")
+			Sfx.hush(6.0)
 			App.buzz("warning")
 			hud.shout("RETURNED\nTO SENDER".split("\n")[0], "to sender", Paint.RED, 2.4)
 			slow_motion(0.25, 1.6)
@@ -210,9 +228,11 @@ func _react(e: Array) -> void:
 			_chain += 1
 			_chain_t = 0.4
 			if e[4] != "roller" or randf() < 0.4:
-				_often("pop", 0.045, 1.0 + minf(_chain, 16.0) * 0.022)
+				_often("pop", 0.045, SCALE[clampi(_chain / 5, 0, 5)])
 			if e[3] == F.BRUTE:
 				App.play("boom_small", 0.8)
+			elif e[4] == "fire":
+				_often("burn", 0.12)
 			if _chain == 25:
 				hud.say("x25", _at(battle.squad_x, 6.0), Paint.YELLOW, 24.0)
 		Ev.LOST:
@@ -240,7 +260,7 @@ func _react(e: Array) -> void:
 			App.play("gate_them")
 			hud.say(("+%d" % e[3]) if e[3] > 0 else str(e[3]), _at(e[1], e[2]), Paint.RED_LIGHT if e[3] > 0 else Paint.YELLOW, 26.0)
 		Ev.GATE_UP:
-			_often("gate_up", 0.05, 0.9 + minf(e[3], 24.0) * 0.035)
+			_often("gate_up", 0.05, SCALE[posmod(int(e[3]) - 1, 6)] * (1.0 if e[3] < 7 else 1.5) * 0.75)
 			App.buzz("select")
 		Ev.OPENED:
 			App.play("open")
@@ -275,7 +295,7 @@ func _react(e: Array) -> void:
 			_often("coin_got", 0.045, 1.0 + randf() * 0.12)
 			App.buzz("select")
 		Ev.THROW:
-			_often("throw", 0.10)
+			_often("rocket" if not battle.lobs.is_empty() and battle.lobs[-1].rocket else "throw", 0.10)
 		Ev.LAND:
 			_often("land", 0.08)
 		Ev.SNIPE:
@@ -324,6 +344,25 @@ func _react(e: Array) -> void:
 			App.play("chaos_end")
 		Ev.BOSS:
 			_boss(e)
+
+
+func _boss_noise() -> void:
+	var b := battle.boss
+	if b == null or b.beaten:
+		return
+	if b.act != _act:
+		_act = b.act
+		match b.act:
+			"charge": App.play("forklift_charge")
+			"roar": App.play("boss_roar")
+			"enter": App.play("truck_horn" if b.id == "convoy" else "boss_roar")
+			"stunned": App.play("star")
+	if b.id == "sender" and b.act in ["enter", "walk"]:
+		_often("boss_step", 0.62 if b.act == "walk" else 0.4)
+	var share := b.hp / b.max_hp
+	if share < _share - 0.045:
+		_share = share
+		_often("boss_hurt", 0.25)
 
 
 func _boss(e: Array) -> void:

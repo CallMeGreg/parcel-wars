@@ -55,6 +55,9 @@ func change(build: Callable) -> void:
 func open_sheet(s: Control) -> void:
 	close_sheet()
 	sheet = s
+	s.tree_exited.connect(func() -> void:
+		if sheet == s:
+			sheet = null)
 	over_all.add_child(s)
 
 
@@ -67,7 +70,10 @@ func close_sheet() -> void:
 # --- the way through a run ------------------------------------------------------------------------------------------------------------
 
 func title() -> void:
-	change(func() -> Control: return TitleScreen.new(self))
+	change(func() -> Control:
+		if App.run and App.run.phase in ["over", "won"]:
+			App.run = null  # booked and done; the title must not offer to continue it
+		return TitleScreen.new(self))
 
 
 func start_run(run: Run) -> void:

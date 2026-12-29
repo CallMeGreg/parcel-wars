@@ -1,7 +1,7 @@
 extends Boss
 ## Wave 20. A walking heap of everything you refused. It has a few moves of its own; the rest it takes from their belt.
 
-const STAY := 23.0
+const STAY := 18.5
 
 var body: Battle.Prop
 var turn := 0
@@ -16,7 +16,7 @@ func begin() -> void:
 	max_hp = health(38.0)
 	hp = max_hp
 	d = 60.0
-	body = part("body", 0.0, d, 1.9 if not battle.them.has("jumbo") else 2.5, 1.4, max_hp)
+	body = part("body", 0.0, d, 2.2 if not battle.them.has("jumbo") else 2.7, 1.4, max_hp)
 	for id_: String in battle.them:
 		match id_:
 			"fireworks": moves.append("rockets")

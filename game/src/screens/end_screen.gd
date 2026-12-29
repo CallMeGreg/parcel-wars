@@ -28,11 +28,10 @@ func _ready() -> void:
 		return
 	_won = App.run.phase == "won"
 	_news = App.profile.close(App.run)
+	App.run.booked = true
 	App.save_profile()
 	Store.erase("run")
-	var s := get_node_or_null("/root/Sfx")
-	if s:
-		s.music("victory" if _won else "title")
+	Sfx.music("victory" if _won else "title")
 	_result()
 
 

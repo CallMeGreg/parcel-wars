@@ -60,9 +60,13 @@ func fall() -> void:
 	battle.say([Battle.Ev.BOSS, "fall", x, d])
 
 
-## Seconds of a good squad's fire, turned into health.
+## Seconds of a good squad's fire, turned into health. A boss is fed by their belt: every level on it makes it tougher.
 func health(seconds: float) -> float:
-	return Tune.pace(battle.wave) * seconds * battle.h_hp * (1.08 if battle.against == "big_game" else 1.0)
+	var fed := 0
+	for id_: String in battle.them:
+		if Bot.VALUE[id_][1] > 0:
+			fed += int(battle.them[id_])
+	return Tune.pace(battle.wave) * seconds * battle.h_hp * (1.0 + 0.035 * fed) * (1.08 if battle.against == "big_game" else 1.0)
 
 
 func part(name: String, px: float, pd: float, hw: float, hd: float, health_: float) -> Battle.Prop:

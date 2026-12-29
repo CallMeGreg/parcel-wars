@@ -8,6 +8,7 @@ const START_PLACES := 4
 const START_ROOM := 25
 const START_PEOPLE := 3
 const START_COINS := 5
+const BOSS_RECRUITS := 8  ## who joins after a boss has fallen; more if the squad is less than two thirds full
 
 var seed_ := 1
 var wave := 1  ## the wave that comes next
@@ -34,7 +35,9 @@ var counter := {}  ## {what, price, sold} or empty
 var shuffles := 0
 var hired := 0
 var strap_sold := false
+var served := 0  ## services used at this Depot's counter
 var receipt := {}
+var booked := false  ## its waves are on the loyalty card already
 var tally := {kills = 0, lost = 0, coins = 0, signed = 0, delivered = 0, denied = 0, chaos = 0, sold = 0, empties = 0}
 
 
@@ -188,7 +191,7 @@ func wave_name(at := -1) -> String:
 # --- the Depot ----------------------------------------------------------------------------------------------------------------------
 
 func price(id: String, lv := 1, red := false) -> int:
-	var p: float = float(Content.PARCELS[id].price) * (1.0 + 0.75 * (lv - 1)) * (1.0 + 0.025 * wave)
+	var p: float = float(Content.PARCELS[id].price) * (1.0 + 0.75 * (lv - 1)) * (1.0 + 0.035 * wave)
 	p *= 1.0 - stamp("haggler") / 100.0
 	if captain == "penny":
 		p *= 0.85
@@ -208,16 +211,25 @@ func _open_depot() -> void:
 	shuffles = 0
 	hired = 0
 	_stock_shelf()
+	served = 0
+	_open_counter()
+
+
+## The counter offers one service at a time. From Overnight on it is always open, and serves again after serving, for more.
+func _open_counter() -> void:
 	counter = {}
-	var g := stream("counter")
-	var chance := 0.34 * (1.0 + stamp("inside_man") / 100.0) * (0.7 if against == "inside_man" else 1.0)
-	if wave >= 4 and g.randf() < chance:
-		var kinds := ["raise", "recall"]
-		if wave >= 8 and not strap_sold:
-			kinds.append("strap")
-		var what: String = kinds[g.randi() % kinds.size()]
-		var cost: int = {raise = 13 + wave / 2, recall = 9 + wave / 2, strap = 24}[what]
-		counter = {what = what, price = maxi(1, roundi(cost * (1.0 - stamp("haggler") / 100.0))), sold = false}
+	var g := stream("counter%d" % served)
+	var chance: float = [0.30, 0.45, 1.0, 1.0][Content.zone(wave)] * (1.0 + stamp("inside_man") / 100.0) * (0.7 if against == "inside_man" else 1.0)
+	if served > 0:
+		chance = 0.0 if wave < 11 else (1.0 if served < 3 else 0.0)
+	if wave < 4 or g.randf() >= chance:
+		return
+	var kinds := ["raise", "recall"]
+	if wave >= 8 and not strap_sold:
+		kinds.append("strap")
+	var what: String = kinds[g.randi() % kinds.size()]
+	var cost: float = {raise = 14 + wave * 0.6, recall = 10 + wave * 0.5, strap = 26}[what] * (1.0 + 0.5 * served)
+	counter = {what = what, price = maxi(1, roundi(cost * (1.0 - stamp("haggler") / 100.0))), sold = false}
 
 
 func _stock_shelf() -> void:
@@ -357,7 +369,7 @@ func hire() -> bool:
 
 ## raise: target is an index on your belt. recall: on theirs. strap: ignored.
 func use_counter(target := 0) -> bool:
-	if counter.is_empty() or counter.sold or coins < counter.price:
+	if counter.is_empty() or coins < counter.price:
 		return false
 	match counter.what:
 		"raise":
@@ -372,7 +384,8 @@ func use_counter(target := 0) -> bool:
 			places += 1
 			strap_sold = true
 	coins -= counter.price
-	counter.sold = true
+	served += 1
+	_open_counter()
 	return true
 
 
@@ -408,12 +421,17 @@ func leave() -> Dictionary:
 	return setup()
 
 
+## How many levels higher everything counts here, on both belts.
+func lift() -> int:
+	return Content.ZONES[Content.zone(wave)].lift
+
+
 func levels() -> Dictionary:
-	return Belts.effective(belt, theirs, int(stamp("bubble_wrap")))
+	return Belts.effective(belt, theirs, int(stamp("bubble_wrap")), lift())
 
 
 func their_levels() -> Dictionary:
-	return Belts.effective(theirs, belt, 1 if against == "bubble_wrap" else 0)
+	return Belts.effective(theirs, belt, 1 if against == "bubble_wrap" else 0, lift())
 
 
 ## Everything a Battle needs. Building it again gives the same wave, so a wave can be restarted.
@@ -423,7 +441,7 @@ func setup() -> Dictionary:
 	var n := people
 	if you.has("chain"):
 		n = maxi(1, n - ceili(n * Content.value("chain", "you", you.chain) / 100.0))
-	var plan := WavePlan.make({wave = wave, recipe = recipes[wave], parcels = manifest(), them = them, seed = stream("plan").seed})
+	var plan := WavePlan.make({wave = wave, recipe = recipes[wave], parcels = manifest(), them = them, seed = stream("plan").seed, gentle = guided})
 	var stamps_now := stamps.duplicate()
 	if last_stand_used:
 		stamps_now.erase("last_stand")
@@ -478,7 +496,10 @@ func finish(b: Battle) -> void:
 	if Content.BOSS_WAVES.has(wave):
 		places += 1
 		room += 10
+		var fresh := clampi(maxi(BOSS_RECRUITS, ceili(room * 0.67) - people), 0, room - people)
+		people += fresh
 		receipt.place = true
+		receipt.fresh = fresh
 	wave += 1
 	for id: String in b.signed:
 		_mine(id)
@@ -504,7 +525,7 @@ func _chain(news: Array) -> void:
 # --- saving -------------------------------------------------------------------------------------------------------------------------
 
 const KEEP := ["seed_", "wave", "captain", "stamps", "against", "chaos", "people", "coins", "belt", "places", "room", "theirs", "hand", "late", "meter",
-	"last_stand_used", "catalogue", "recipes", "guided", "phase", "shelf", "counter", "shuffles", "hired", "strap_sold", "receipt", "tally"]
+	"last_stand_used", "catalogue", "recipes", "guided", "phase", "shelf", "counter", "shuffles", "hired", "strap_sold", "served", "receipt", "tally"]
 
 
 func to_dict() -> Dictionary:

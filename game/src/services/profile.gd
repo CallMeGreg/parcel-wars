@@ -61,6 +61,7 @@ func on_envelope() -> Dictionary:
 
 ## Books a finished run. Returns what is new: {punched, picks, best, tier, captains, places, chaos}.
 func close(run: Run) -> Dictionary:
+	assert(not run.booked, "a run counts once")
 	var before_tier := tier()
 	var before_captains := captains()
 	var before_places := stamp_places()
