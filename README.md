@@ -1,10 +1,6 @@
-![A squad of couriers in hard hats on a desert highway at sunset. A crate of dumbbells and one of ice pops stand side by side, and the horde behind them wears party hats and clover](docs/screenshots/wide.jpg)
-
 # Total Chaos
 
-You know the ad: a little squad on a bridge, a horde in one lane, crates and "+1" gates in the others. This is a game made out of it.
-
-**Pick your lane. They get the other one.**
+**Pick your lane wisely.**
 
 | | | | |
 |---|---|---|---|
