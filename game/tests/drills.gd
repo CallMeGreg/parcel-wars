@@ -86,6 +86,15 @@ func _pausing() -> void:
 	await _wait(0.4)
 	_expect(is_equal_approx(w.battle.time, t), "nothing moves while it is paused")
 	_touch(0, Vector2(330, 600), false)
+	for name_: String in ["Settings", "Catalogue"]:
+		if main.sheet is PauseSheet:
+			await _tap(_button(name_))
+		_expect(main.sheet != null and not main.sheet is PauseSheet, "%s opens from the pause menu" % name_)
+		for b: Btn in main.sheet.find_children("*", "Btn", true, false) if main.sheet else []:
+			if b.glyph == "close":
+				await _tap(b)
+				break
+		_expect(main.sheet is PauseSheet and is_equal_approx(w.battle.time, t), "and its cross leads back there, still paused")
 	var go: Btn
 	for n in main.sheet.find_children("*", "Btn", true, false) if main.sheet else []:
 		if (n as Btn).kind == "blue":

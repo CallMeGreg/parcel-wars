@@ -130,6 +130,12 @@ func pause() -> void:
 		open_sheet(PauseSheet.new(self))
 
 
+## Opens a sheet in place of the pause menu, and the menu again when that is closed. The menu can't do it itself: it is gone by then.
+func open_from_pause(s: Sheet) -> void:
+	s.closed.connect(func() -> void: open_sheet(PauseSheet.new(self)))
+	open_sheet(s)
+
+
 func resume() -> void:
 	close_sheet()
 	if screen is WaveScreen:
