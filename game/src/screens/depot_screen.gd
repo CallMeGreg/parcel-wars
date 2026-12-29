@@ -497,7 +497,7 @@ func _sale(pile: Array, i: int) -> Btn:
 func _move(from: int, to: int) -> void:
 	main.close_sheet()
 	run.move_parcel(from, to)
-	App.play("belt")
+	App.play("slot")
 	_changed()
 
 
@@ -508,7 +508,7 @@ func _has_slot() -> bool:
 ## From your hands onto your belt: into an empty slot, or in exchange for what lies there.
 func _place(from: int, to: int) -> void:
 	run.place(from, to)
-	App.play("belt")
+	App.play("slot")
 	_placing = -1
 	_changed()
 

@@ -30,7 +30,7 @@ STINGS = ("win_wave", "lose", "boss_intro")  # short pieces that are also listed
 EFFECTS = """shot*4 hit*4 pop*5 clink*3 miss*2 lost*3 hat_lost*2 join*3 gate_up gate gate_them box_hit*4 open*2 unclaimed courier delivered denied stolen
     dropped boom_small*3 boom_big*2 coin*3 coin_got*3 throw*2 land*2 snipe*2 beam rocket*2 burn freeze gold door honk*3 roller warn last_stand shove
     revive*2 doll*2 drum*2 copter boss_step*2 boss_roar*2 boss_hurt*3 boss_phase boss_fall forklift_charge truck_horn carrier_beam thief slam
-    chaos_ready chaos_start chaos_end chaos_slow tap*2 back stamp*2 tape*2 paper*2 cash*2 no buy sell shuffle belt punch card_full reward count
+    chaos_ready chaos_start chaos_end chaos_slow tap*2 back stamp*2 tape*2 paper*2 cash*2 no buy sell shuffle slot*2 punch card_full reward count
     unlock star go""".split()
 TOTAL_MB = 12.0  # of 1024 * 1024 bytes
 

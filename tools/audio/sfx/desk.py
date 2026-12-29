@@ -97,14 +97,16 @@ def shuffle(r, i):
     return fade(mix(*parts, (.30, .30 * d.flap(.6, r)), (.375, .5 * d.flap(.9, r)), (.375, .5 * d.carton(.8, r, 170))), .0008, .03)
 
 
-@effect("belt", 1, role="small", level=-19.5, most=1, pitch=.02)
-def belt(r, i):
-    """The conveyor moves on by one parcel."""
-    n = secs(.36)
-    f = curve(n, (0, 60), (.05, 118), (.28, 118), (.36, 50), log=True)
-    hum = sum(np.sin(k * phase(f)) / k ** .7 for k in range(1, 14)) * curve(n, (0, 0), (.03, 1), (.29, .9), (.36, 0))
-    rollers = mix(*[(.012 + .048 * k, mix((0, .5 * d.sticks(.5, r)), (0, .16 * d.carton(.4, r, 210)))) for k in range(7)])
-    return fade(mix((0, .10 * lp(hum, 1500)), (0, .9 * rollers), (.355, .75 * d.carton(.8, r, 140)), (.355, .30 * d.tick(.9, r, .6))), .002, .03)
+@effect("slot", 2, role="small", level=-18.5, most=1, pitch=.02)
+def slot(r, i):
+    """A parcel slides over and clicks into its slot, just when it arrives in the picture. The two bells of `buy`, only much smaller:
+    whatever you did, it worked."""
+    land = .33
+    slide = d.paper(land + .02, r, 1, 1000, 5200, .7, lambda n: curve(n, (0, 0), (.08, .45), (.25, 1), (land, .25), (n / SR, 0)))
+    f = (640, 675)[i]
+    click = mix((0, modes(secs(.05), [f, f * 1.62, f * 2.7], [.030, .022, .012], [1, .6, .25], r)), (0, .4 * puff(.018, 900, 4200, r, .010, .0005)))
+    ding = mix((0, glass(hz("C6"), r, .17, .7)), (.065, glass(hz("F6"), r, .26, .9)))
+    return fade(glue(mix((0, .022 * slide / slide.std()), (land, .42 * click), (land + .006, .40 * ding)), .06, .2), .004, .05)
 
 
 @effect("punch", 1, role="big", level=-13, most=1, pitch=.02)

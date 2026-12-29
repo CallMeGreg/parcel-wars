@@ -101,7 +101,6 @@ func become(parcels: Array, places_: int, junk_ := 1) -> void:
 	for t in _tiles:
 		old[t.id] = t
 	var next: Array[Tile] = []
-	var changed := false
 	for p: Dictionary in parcels:
 		var t: Tile = old.get(p.id)
 		if t:
@@ -109,20 +108,15 @@ func become(parcels: Array, places_: int, junk_ := 1) -> void:
 			if t.lv != p.lv:
 				t.lv = p.lv
 				t.hop()
-				changed = true
 		else:
 			t = _tile(p)
 			t.position = Vector2(size.x + 20.0, _where(0).y)
 			t.size = Vector2.ONE * minf(tile_size, _step() - 3.0)
-			changed = true
 		next.append(t)
 	for id: String in old:
 		_drop(old[id])
-		changed = true
 	_tiles = next
 	_arrange(true)
-	if changed:
-		App.play("belt")
 
 
 func _drop(t: Tile) -> void:
