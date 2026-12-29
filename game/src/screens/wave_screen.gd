@@ -151,13 +151,14 @@ func _process(dt: float) -> void:
 		_finish(dt)
 
 
-## The music follows the fight: `heat` rises with the number of them who are close.
+## The music follows the fight: `heat` rises with the number of them who are close. It never goes away altogether, or half of a wave would
+## sound like a stroll.
 func _mix(dt: float) -> void:
 	var near := 0.0
 	for i in battle.fn:
 		if battle.fd[i] < 16.0:
 			near += 1.0
-	var want := clampf(near / (9.0 + battle.wave * 0.9), 0.0, 1.0)
+	var want := lerpf(0.4, 1.0, clampf(near / (6.0 + battle.wave * 0.5), 0.0, 1.0))
 	if battle.boss and not battle.boss.beaten:
 		want = maxf(want, 0.6)
 	_heat = lerpf(_heat, want, 1.0 - exp(-(3.0 if want > _heat else 0.8) * dt))
@@ -176,7 +177,7 @@ func _mix(dt: float) -> void:
 		if battle.ftype[i] == F.THIEF:
 			Sfx.hum("courier", 1.25)
 		elif battle.ftype[i] == F.DRUMMER and battle.fd[i] < 34.0:
-			_often("drum", 0.5, 0.9 + 0.2 * randf())
+			_often("drum", Sfx.beat(), 0.9 + 0.2 * randf())
 			break
 
 

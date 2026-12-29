@@ -17,14 +17,15 @@ Needs Python 3.12 with numpy, scipy, soundfile, pyloudnorm and matplotlib (only 
 | `synth/dsp.py` | envelopes, noise, additive and modal engines, filters, compressor, limiter, rooms, loudness, files |
 | `synth/drums.py` | drum line, cymbals, hands, and the post room: cartons, stamps, tape, paper, typewriter |
 | `synth/tones.py` | bass, guitars, mallets, electric and prepared piano, brass, choir, whistle |
-| `synth/score.py` | the notation (melodies as text, drums as grids), groove, mixing desk, mastering into stems |
+| `synth/score.py` | the notation (melodies as text, drums as grids), groove, mixing desk, guitar amplifiers, mastering into stems |
 | `music/theme.py` | the main theme and what the pieces share |
 | `music/*.py` | one score per piece |
 | `sfx/*.py` | the effects: `fight`, `bosses` (with the super move), `desk` (the interface); `toolbox` holds what they share |
 
 ## The music
 
-A drum line with a funk bass. The theme sets the slogan: the call is funk and visits three lanes, the answer is a square little march.
+On the road it is a drum line with a funk bass, distorted guitars and no time to breathe; in the shop somebody has put on a slow record. The
+theme sets the slogan: the call is funk and visits three lanes, the answer is a square little march.
 
     Pick  your  LANE.                    F C A
     They get the other one.              C A G F Ab G
@@ -35,17 +36,21 @@ with another home, so everything fits together: First Class in F, Express in D m
 | Piece | Key | BPM | Bars | Form |
 |---|---|---|---|---|
 | `title` | F major | 108 | 28 | groove, theme whistled, middle part on trombone, theme with the whole band |
-| `depot` | F major | 96 | 24 | vibes, marimba, a chat over the staff's cardboard kit |
-| `wave_first` | F major | 120 | 16 | theme (8), middle part (8) |
-| `wave_express` | D minor | 120 | 16 | theme on guitar (8), the wide tune, whistled (8) |
-| `wave_night` | G dorian | 120 | 16 | theme (8), street melody (8) |
-| `wave_dead` | A phrygian | 120 | 16 | theme at half speed (8), descending bass (8) |
-| `boss` | D minor | 120 | 24 | stomp (8), theme in the basement (8), climb and beeper (8) |
-| `boss_final` | D minor | 120 | 28 | omen (4), theme huge (8), middle part in tears (8), theme in canon with itself (8) |
+| `depot` | F major | 80 | 24 | the call on the vibes with a bar of nothing after it (8), middle part (8), the call and its echo (8) |
+| `wave_first` | F major | 144 | 16 | theme (8), middle part (8) |
+| `wave_express` | D minor | 150 | 16 | theme on guitar (8), the wide tune, whistled (8) |
+| `wave_night` | G dorian | 144 | 16 | theme (8), street melody (8) |
+| `wave_dead` | A phrygian | 150 | 16 | theme at half speed (8), descending bass (8) |
+| `boss` | D minor | 150 | 24 | stomp (8), theme in the basement (8), climb and beeper (8) |
+| `boss_final` | D minor | 150 | 28 | omen (4), theme huge (8), middle part in tears (8), theme in canon with itself (8) |
+
+**Loudness** is part of the drama: the shop is at -20 LUFS, a wave at -16.5 while the road is empty, -14.8 with the horde in front of you and -13
+in Total Chaos, a boss just under that. `check.py` holds the pieces to it.
 
 **Stems.** `base`, `heat` and `chaos` of a zone are the same length and start together. Each file is the difference between two finished
 mixes, so their sum is exactly the mastered mix: no clipping, and a stem at half volume is simply half way between two mixes. Fade them with
-linear amplitude, not in decibels. A wave may begin at either of the `starts` in the manifest, the theme or the middle part. Loops are exact to the sample: tails, reverb and compressor states are wrapped around into the start.
+linear amplitude, not in decibels. The game keeps `heat` at 40 % or more. A wave may begin at either of the `starts` in the manifest, the
+theme or the middle part. Loops are exact to the sample: tails, reverb and compressor states are wrapped around into the start.
 
 ## Effects
 
