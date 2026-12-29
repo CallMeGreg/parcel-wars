@@ -21,7 +21,8 @@ config/custom_user_dir_name.playtest="TotalChaosTest"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/quit_on_go_back=false
 run/max_fps=60
-boot_splash/bg_color=Color(0.788235, 0.603922, 0.388235, 1)
+config/icon="res://assets/icons/app.png"
+boot_splash/bg_color=Color(0.827451, 0.635294, 0.388235, 1)
 boot_splash/show_image=false
 
 [audio]

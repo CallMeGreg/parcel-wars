@@ -56,10 +56,13 @@ func _streams(name_: String) -> Array:
 	return s.streams
 
 
-## Loads everything that a fight can ask for, so that the first explosion does not wait for the disk.
-func warm() -> void:
-	for name_: String in _sounds:
-		_streams(name_)
+func names() -> Array:
+	return _sounds.keys()
+
+
+## Reads a sound's files, so that the first explosion does not wait for the disk.
+func ready_up(name_: String) -> void:
+	_streams(name_)
 
 
 func play(name_: String, pitch := 1.0) -> void:

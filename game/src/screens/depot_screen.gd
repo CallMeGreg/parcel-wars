@@ -106,7 +106,8 @@ func _ready() -> void:
 	_build()
 	resized.connect(func() -> void:
 		if (size.x > size.y) != _wide:
-			_build())
+			_build()
+			refresh(false))
 	refresh(false)
 	if run.receipt.has("signed") and not run.receipt.get("read", false):
 		_arrive()

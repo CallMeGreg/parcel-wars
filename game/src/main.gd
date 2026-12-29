@@ -28,6 +28,7 @@ func _ready() -> void:
 	_apply()
 	App.settings_changed.connect(_apply)
 	_show(TitleScreen.new(self))
+	add_child(Warm.new(stage))
 
 
 func _apply() -> void:

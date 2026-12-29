@@ -7,14 +7,18 @@ static var _kept := {}
 static var _where := {}
 
 
+static func names() -> Array:
+	if _where.is_empty():
+		for path: String in SHELVES:
+			var shelf: GDScript = load(path)
+			for n: String in shelf.HAS:
+				_where[n] = shelf
+	return _where.keys()
+
+
 static func get_mesh(name: String) -> ArrayMesh:
 	if not _kept.has(name):
-		if _where.is_empty():
-			for path: String in SHELVES:
-				if ResourceLoader.exists(path):
-					var shelf: GDScript = load(path)
-					for n: String in shelf.HAS:
-						_where[n] = shelf
+		names()
 		var t := Toy.new()
 		if _where.has(name):
 			_where[name].build(t, name)
