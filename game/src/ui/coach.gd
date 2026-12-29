@@ -15,15 +15,13 @@ const NOTES := {
 	courier = "You didn't sign for this one, so it goes to the enemy. You can still shoot it down.",
 	theirs = "The enemy has this upgrade now. It works for all enemies still to come.",
 	spare = "Your Upgrades are full. This one works for now, but in the Depot you have to make room for it.",
-	throw = "Something lands where the ring is. Don't be there.",
 	chaos = "Your Special is ready. Press it when things get tight.",
-	minus = "A red gate takes people away. Don't shoot it, and let the enemy walk into it.",
-	wall = "A divider. Once it is beside you, you stay on your side.",
+	minus = "A red gate removes people. Shoot it to reduce the effect.",
+	wall = "A divider. Pick your lane wisely.",
 	barrel = "Barrels blow up. They don't care who is standing there.",
 	roller = "Nothing stops a steamroller. It flattens you and the enemy alike.",
 	their_gate = "Gates work for anyone. The enemy got to that one first.",
 	full = "Your squad is full, so this gate pays coins instead.",
-	three = "Three parcels now: one for you, two for the enemy. Choose what they get, too.",
 	coins = "A strongbox. Shoot it open.",
 }
 
@@ -108,7 +106,6 @@ func react(e: Array) -> void:
 		Ev.OPENED: _due = {id = "signed" if e[5] else "spare", side = "you", parcel = e[3], t = 0.75}
 		Ev.DELIVERED: _due = {id = "theirs", side = "them", parcel = e[3], t = 0.75}
 		Ev.UNCLAIMED: _say("courier", NOTES.courier, _where(e[1], -0.5, 2.0))
-		Ev.THROW: _say("throw", NOTES.throw, _where(screen.battle.squad_x, 0.0))
 		Ev.CHAOS_READY: _say("chaos", NOTES.chaos, screen.hud.chaos_center() - Vector2(0, 30))
 		Ev.GATE_THEM:
 			if not _open.has("gate") and e[2] < 40.0:
@@ -152,8 +149,6 @@ func tick(dt: float) -> void:
 					_say("minus", NOTES.minus, at.call())
 			K.PARCEL:
 				if p.d < 30.0:
-					if b.props.filter(func(q: Battle.Prop) -> bool: return q.kind == K.PARCEL and absf(q.d - p.d) < 1.0).size() == 3:
-						_say("three", NOTES.three, at.call())
 					_say("parcel", NOTES.parcel, at.call())
 			K.WALL:
 				if p.d - p.hd < 13.0:
