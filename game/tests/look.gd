@@ -79,7 +79,7 @@ func _wear(view: SubViewport) -> void:
 
 ## Moments of a wave on one sheet, through the real wave screen: --wave=8 --from=14 --every=0.8 --count=24 --cols=8 --tall=420
 ## --you=... --them=... --recipe=... --captain=... --offer=hats,coffee --want=hats (what the bot opens) --chaos=6 --people=20
-## --fine=1 draws at an iPhone's full size, for single pictures. --go=20 starts Total Chaos after so many seconds.
+## --fine=1 draws at an iPhone's full size, for single pictures. --go=20 starts the Special after so many seconds.
 func _reel(view: SubViewport) -> void:
 	a.screen = "wave"
 	var points := Vector2(float(a.get("w", "390")), float(a.get("h", "844")))

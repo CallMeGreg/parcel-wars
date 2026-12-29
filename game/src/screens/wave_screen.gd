@@ -345,7 +345,7 @@ func _react(e: Array) -> void:
 			App.buzz("swell")
 			slow_motion(0.12, 0.22)
 			run.tally.chaos += 1
-			hud.shout("TOTAL CHAOS!", Content.CAPTAINS[battle.captain].move, Paint.YELLOW, 1.6)
+			hud.shout("%s!" % Content.CAPTAINS[battle.captain].move.to_upper(), "", Paint.YELLOW, 1.6)
 		Ev.CHAOS_END:
 			App.play("chaos_end")
 		Ev.BOSS:

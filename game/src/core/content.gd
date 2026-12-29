@@ -184,7 +184,7 @@ const CAPTAINS := {
 	penny = {name = "Penny", title = "Accounts", parcel = "party", trait_text = "Starts with 14 coins. The Depot is 15% cheaper.",
 		move = "Payday", move_text = "For a moment, everyone you hit turns to gold and pays out.", chaos = 5.0,
 		need = {wave = 16}, need_text = "Beat the Carrier"},
-	mix = {name = "Mix", title = "Double agent", parcel = "mirror", copies = 3, trait_text = "Sees two waves ahead. Total Chaos fills 60% faster.",
+	mix = {name = "Mix", title = "Double agent", parcel = "mirror", copies = 3, trait_text = "Sees two waves ahead. The Special fills 60% faster.",
 		move = "Mix-Up", move_text = "All Enemy Upgrades are yours, and they have none.", chaos = 10.0,
 		need = {wins = 1}, need_text = "Beat wave 20"},
 }
@@ -201,7 +201,7 @@ const STAMPS := {
 	skeet = {name = "Clay Pigeon", you = [1, 2, 3], text = "Couriers fall twice as fast and drop {n} {coin|coins}."},
 	regular = {name = "Regular Customer", you = [1, 2, 3], text = "The first {|{n} }{shuffle|shuffles} in every Depot {is|are} free."},
 	haggler = {name = "Haggler", you = [8, 14, 20], text = "The Depot is {n}% cheaper."},
-	overtime = {name = "Overtime", you = [18, 32, 46], text = "Total Chaos fills {n}% faster."},
+	overtime = {name = "Overtime", you = [18, 32, 46], text = "Your Special fills {n}% faster."},
 	tips = {name = "Tip Jar", you = [2, 4, 6], text = "After a wave, 1 coin for every 5 you hold, up to {n}."},
 	last_stand = {name = "Last Stand", you = [4, 6, 8], text = "Once a run, your captain alone can't be hurt for {n} seconds."},
 	deep_breath = {name = "Deep Breath", you = [1, 1.6, 2.2], text = "Once a wave, losing five people at once stops the enemy for {n} {second|seconds}."},

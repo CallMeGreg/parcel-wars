@@ -70,7 +70,7 @@ func _buttons() -> void:
 	_touch(0, w.hud.chaos_center(), true)
 	await _wait(0.1)
 	_touch(0, w.hud.chaos_center(), false)
-	_expect(w.battle.chaos_t > 0.0, "the button starts Total Chaos")
+	_expect(w.battle.chaos_t > 0.0, "the button starts the Special")
 	_expect(w.pad.held() == 0, "and is not a step to either side")
 
 

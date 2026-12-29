@@ -40,7 +40,8 @@ The number over the squad is health and firepower in one: one touch, one person.
 people and ten more after each boss. Every two who come through a gate and don't fit leave a coin instead, so a blue gate is worth
 something to a full squad as well.
 
-**Total Chaos** is the one button. Kills fill it. It is a big, loud, short burst that belongs to your captain.
+The **Special** is the one button. Kills fill it. It is a big, loud, short burst that belongs to your captain, and has a name of its own for
+each of them. In the code it is called chaos.
 
 ## The hour: a run
 
@@ -158,7 +159,7 @@ and faster.
 - **Stamps** go on your envelope before a run. Places are limited, duplicates raise a stamp's level, so a collection is not a power bar
   but a set of plans. Some are plain (start with more people), some are strategic (*Junk Mail*: an Empty Box fills two Enemy Upgrade
   slots).
-- **Captains.** Each has a starting parcel, a trait and a different Total Chaos. They unlock by reaching milestones.
+- **Captains.** Each has a starting parcel, a trait and a Special. They unlock by reaching milestones.
 - **Catalogue.** A dozen parcels at first, the rest arrive in small batches as you get further. Complexity is earned.
 - **Chaos levels.** Every win unlocks the next: one more rule against you, eight in all. On the sixth, each boss learns one more trick.
 
@@ -203,7 +204,7 @@ Everything the company touches is **cardboard, tape, stencil and labels**, and s
 ## Sound
 
 The road is chaos: a drum line, a funk bass and distorted guitars at 144 to 150 beats a minute, and they never let up. More layers join as
-the horde gets closer, and Total Chaos is all of it at once. The Depot is where you breathe: a slow record, half as fast and much quieter.
+the horde gets closer, and a Special is all of it at once. The Depot is where you breathe: a slow record, half as fast and much quieter.
 The interface sounds like a post room: tape, stamps, cardboard.
 
 ## Tech

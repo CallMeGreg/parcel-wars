@@ -52,7 +52,7 @@ static func gate_top(value: int, wave: int) -> int:
 	return value * 2
 
 
-## Kills to fill Total Chaos.
+## Kills to fill the Special.
 static func meter(wave: int) -> float:
 	return 42.0 + 7.0 * wave
 

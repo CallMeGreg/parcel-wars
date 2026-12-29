@@ -170,7 +170,7 @@ var booms: Array = []  ## {t, x, d, r, dmg, people, source}
 var goose := {}
 var boss: Boss = null
 
-# --- Total Chaos
+# --- the Special
 var meter := 0.0
 var meter_need := 60.0
 var chaos_t := 0.0
@@ -1787,7 +1787,7 @@ func _goose(dt: float, scroll: float) -> void:
 		say([Ev.HONK, goose.x, goose.d])
 
 
-# --- Total Chaos --------------------------------------------------------------------------------------------------------------------
+# --- the Special --------------------------------------------------------------------------------------------------------------------
 
 func can_chaos() -> bool:
 	return meter >= 1.0 and chaos_t <= 0.0 and sn > 0 and not done

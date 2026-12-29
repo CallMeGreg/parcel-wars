@@ -2,7 +2,7 @@ extends Node
 ## Plays the sounds and the music. What exists, how loud and how often comes from assets/audio/manifest.json (see tools/audio).
 ##
 ## A wave's music has three stems in one synchronised stream: the base always plays, `heat` comes in as the horde gets closer, `chaos`
-## while Total Chaos lasts. They are fades in amplitude, because the stems are made to add up to a finished mix.
+## while a Special lasts. They are fades in amplitude, because the stems are made to add up to a finished mix.
 
 const FADE := 0.8
 

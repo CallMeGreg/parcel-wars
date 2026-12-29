@@ -372,10 +372,10 @@ func _draw_chaos() -> void:
 			pts.append(Vector2(cos(a), sin(a)) * 37.0)
 		if pts.size() > 2 and u > 0.02:
 			draw_colored_polygon(pts, Paint.ORANGE if not on else Paint.YELLOW)
-	draw_arc(Vector2.ZERO, 30, 0, TAU, 40, Color(1, 1, 1, 0.22), 2.0, true)
+	for half: float in [0.0, PI]:  # a ring that makes room for the word
+		draw_arc(Vector2.ZERO, 30, half + 0.42, half + PI - 0.42, 20, Color(1, 1, 1, 0.22), 2.0, true)
 	var ink := Color.WHITE if full or u > 0.35 else Color(1, 1, 1, 0.55)
-	Kit.write(self, "TOTAL", Kit.STENCIL, 13.0, Vector2(0, -9), ink)
-	Kit.write(self, "CHAOS", Kit.STENCIL, 19.0, Vector2(0, 7), ink)
+	Kit.write(self, "SPECIAL", Kit.STENCIL, 16.0, Vector2.ZERO, ink)
 	if full and App.keys_used:
 		Kit.write(self, "SPACE", Kit.HEAD, 15.0, Vector2(0, -52), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 4.0)
 	draw_set_transform(Vector2.ZERO)

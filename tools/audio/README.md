@@ -45,7 +45,7 @@ with another home, so everything fits together: First Class in F, Express in D m
 | `boss_final` | D minor | 150 | 28 | omen (4), theme huge (8), middle part in tears (8), theme in canon with itself (8) |
 
 **Loudness** is part of the drama: the shop is at -20 LUFS, a wave at -16.5 while the road is empty, -14.8 with the horde in front of you
-and -13 in Total Chaos, a boss just under that. `check.py` holds the pieces to it.
+and -13 during a Special, a boss just under that. `check.py` holds the pieces to it.
 
 **Stems.** `base`, `heat` and `chaos` of a zone are the same length and start together. Each file is the difference between two finished
 mixes, so their sum is exactly the mastered mix: no clipping, and a stem at half volume is simply half way between two mixes. Fade them with

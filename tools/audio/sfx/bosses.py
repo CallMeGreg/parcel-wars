@@ -141,7 +141,7 @@ def slam(r, i):
     return fade(glue(x, .24, .6, "field", drive=1.3), .0006, .10)
 
 
-# --- Total Chaos -------------------------------------------------------------------------------------------------------
+# --- the Special -------------------------------------------------------------------------------------------------------
 # 'Ready' stands on C7 and wants to go home, 'start' is home: F major.
 
 @effect("chaos_ready", 1, role="big", level=-11.5, most=1, pitch=0.0)

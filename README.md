@@ -4,7 +4,7 @@
 
 | | | | |
 |---|---|---|---|
-| ![Two parcels come up the bridge, and there is time for one](docs/screenshots/lane.jpg) | ![The Depot: Enemy Upgrades, the next delivery, the shelf and Your Upgrades](docs/screenshots/depot.jpg) | ![Total Chaos: the squad stampedes through a crowd](docs/screenshots/total-chaos.jpg) | ![The last boss, built from the parcels you refused](docs/screenshots/last-boss.jpg) |
+| ![Two parcels come up the bridge, and there is time for one](docs/screenshots/lane.jpg) | ![The Depot: Enemy Upgrades, the next delivery, the shelf and Your Upgrades](docs/screenshots/depot.jpg) | ![The Special at work: the squad stampedes through a crowd](docs/screenshots/special.jpg) | ![The last boss, built from the parcels you refused](docs/screenshots/last-boss.jpg) |
 
 ## How it plays
 
