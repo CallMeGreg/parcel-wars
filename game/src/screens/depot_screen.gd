@@ -252,11 +252,8 @@ func _show_next() -> void:
 	c.add_child(Kit.space(false, 2))
 	var ids := run.manifest()
 	if ids.is_empty():
-		var line: String = Content.BOSSES[Content.BOSS_WAVES[run.wave]].line if Content.BOSS_WAVES.has(run.wave) else "Nothing to deliver. Just enemies."
-		c.add_child(Kit.words(line, Kit.BOLD, 17, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
+		c.add_child(Kit.words("No deliveries this time.", Kit.BOLD, 17, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
 	else:
-		if Content.BOSS_WAVES.has(run.wave):
-			c.add_child(Kit.words(Content.BOSSES[Content.BOSS_WAVES[run.wave]].line, Kit.BOLD, 15, Paint.RED_DARK, HORIZONTAL_ALIGNMENT_CENTER))
 		var stack: int = Content.ZONES[Content.zone(run.wave)].stack
 		if _wide:
 			# Room enough to say right away what each of them would do.

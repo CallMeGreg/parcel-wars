@@ -162,10 +162,10 @@ const RECIPES := {
 }
 
 const BOSSES := {
-	forklift = {name = "The Forklift", line = "It hides behind its load. Shoot the stack, then the driver."},
-	convoy = {name = "The Convoy", line = "Three trucks, three kinds of trouble. You choose the order."},
-	carrier = {name = "The Carrier", line = "It steals from Your Upgrades. Shoot the thief."},
-	sender = {name = "Return to Sender", line = "Everything you refused."},
+	forklift = {name = "The Forklift"},
+	convoy = {name = "The Convoy"},
+	carrier = {name = "The Carrier"},
+	sender = {name = "Return to Sender"},
 }
 
 ## need: how the captain is unlocked. chaos: seconds the button's effect lasts.

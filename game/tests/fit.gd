@@ -15,7 +15,7 @@ const DEVICES := {
 	mac = [Vector2(1280, 800), Vector4.ZERO],
 	mac_small = [Vector2(960, 600), Vector4.ZERO],
 }
-const STATES := ["title", "title_run", "envelope", "depot_2", "depot_boss", "depot_double", "depot_counter", "depot_hand", "depot_pick", "depot_mix", "receipt", "receipt_boss",
+const STATES := ["title", "title_run", "envelope", "depot_2", "depot_boss", "depot_last", "depot_double", "depot_counter", "depot_hand", "depot_pick", "depot_mix", "receipt", "receipt_boss",
 	"parcel", "yours", "settings", "settings_tilt", "pause", "catalogue", "album", "end", "picks", "news", "news_2", "news_3", "wave", "tour", "tour_2",
 	"tour_3", "tour_4"]
 
@@ -123,7 +123,7 @@ func _make(view: SubViewport, state: String) -> Main:
 	p.envelope = ["headcount", "sure_shot", "junk_mail"]
 	p.captain = "mix" if state == "depot_mix" else "moose"
 	p.picks = 1
-	var wave: int = {depot_2 = 2, depot_boss = 15, depot_double = 17, receipt_boss = 16}.get(state, 18)
+	var wave: int = {depot_2 = 2, depot_boss = 15, depot_last = 20, depot_double = 17, receipt_boss = 16}.get(state, 18)
 	var run := Run.start({seed = 4, captain = p.captain, unlocked = Content.PARCELS.keys(), stamps = p.on_envelope()})
 	run.wave = wave
 	run.places = 8
