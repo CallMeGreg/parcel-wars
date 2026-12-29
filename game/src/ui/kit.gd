@@ -16,18 +16,12 @@ const WEAR := preload("res://assets/art/wear.png")
 
 const LINE := 3.0  ## the ink outline of everything
 
-static var text_scale := 1.0  ## the text size setting
-
-
-static func size(n: float) -> int:
-	return roundi(n * text_scale)
-
 
 static func label(text: String, font: Font, n: float, color := Paint.INK, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_override("font", font)
-	l.add_theme_font_size_override("font_size", size(n))
+	l.add_theme_font_size_override("font_size", roundi(n))
 	l.add_theme_color_override("font_color", color)
 	l.horizontal_alignment = align
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -131,7 +125,7 @@ static func barcode(on: CanvasItem, r: Rect2, seed_: int, color := Paint.INK) ->
 
 
 static func write(on: CanvasItem, text: String, font: Font, n: float, at: Vector2, color: Color, align := HORIZONTAL_ALIGNMENT_CENTER, outline := 0.0, outline_color := Paint.INK) -> void:
-	var s := size(n)
+	var s := roundi(n)
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x
 	var x := at.x - (w * 0.5 if align == HORIZONTAL_ALIGNMENT_CENTER else (w if align == HORIZONTAL_ALIGNMENT_RIGHT else 0.0))
 	var y := at.y + (font.get_ascent(s) - font.get_descent(s)) * 0.5
@@ -177,4 +171,4 @@ static func copies(c: CanvasItem, corner: Vector2, s: float, n: int) -> void:
 	var r := Rect2(corner.x - h * 1.45 + s * 0.06, corner.y - s * 0.06, h * 1.45, h)
 	plate(c, r, Paint.INK, h * 0.36)
 	plate(c, r.grow(-maxf(h * 0.09, 1.0)), Paint.YELLOW, h * 0.28)
-	write(c, "×%d" % n, HEAD, h * 0.86 / text_scale, r.get_center(), Paint.INK)
+	write(c, "×%d" % n, HEAD, h * 0.86, r.get_center(), Paint.INK)

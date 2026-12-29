@@ -56,9 +56,6 @@ func _build() -> void:
 	body.add_child(_choice("Effects", [["Full", false], ["Calm", true]], s.calm, func(v: bool) -> void:
 		App.set_setting("calm", v)
 		_build()))
-	body.add_child(_choice("Text", [["A", 0], ["A", 1], ["A", 2]], s.text, func(v: int) -> void:
-		App.set_setting("text", v)
-		_build()))
 
 
 func _name(text: String) -> Label:
@@ -70,9 +67,8 @@ func _name(text: String) -> Label:
 func _choice(title: String, options: Array, now: Variant, pick: Callable) -> Control:
 	var row := Kit.row(6)
 	row.add_child(_name(title))
-	for i in options.size():
-		var o: Array = options[i]
-		var b := Btn.make(o[0], "blue" if o[1] == now else "paper", 18.0 if title != "Text" else [15.0, 20.0, 26.0][i] / Kit.text_scale, func() -> void: pick.call(o[1]))
+	for o: Array in options:
+		var b := Btn.make(o[0], "blue" if o[1] == now else "paper", 18.0, func() -> void: pick.call(o[1]))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = 40
 		row.add_child(b)

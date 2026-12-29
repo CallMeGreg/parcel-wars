@@ -52,7 +52,7 @@ class CoinCount:
 	func _draw() -> void:
 		Kit.plate(self, Rect2(0, 0, size.x, 36), Paint.INK, 18)
 		Kit.coin(self, Vector2(19, 18), 13.0)
-		Kit.write(self, str(roundi(shown)), Kit.HEAD, 25.0 / Kit.text_scale, Vector2(size.x * 0.5 + 14, 18), Color.WHITE)
+		Kit.write(self, str(roundi(shown)), Kit.HEAD, 25.0, Vector2(size.x * 0.5 + 14, 18), Color.WHITE)
 
 
 class PeopleCount:
@@ -68,7 +68,7 @@ class PeopleCount:
 		var text := "%d/%d" % [people, room]
 		var w := Kit.HEAD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
 		Kit.person(self, Vector2(size.x - w - 16, 13), 23.0, Paint.BLUE_LIGHT)
-		Kit.write(self, text, Kit.HEAD, 21.0 / Kit.text_scale, Vector2(size.x, 13), Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
+		Kit.write(self, text, Kit.HEAD, 21.0, Vector2(size.x, 13), Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 ## A panel that draws itself: paper, or a coloured frame with a header strip.
@@ -127,7 +127,7 @@ func _build() -> void:
 	var side := maxi(12, roundi(i.x) + 8)
 
 	var head := Kit.row(8)
-	head.add_child(Kit.label("DEPOT", Kit.STENCIL, 33.0 / Kit.text_scale))
+	head.add_child(Kit.label("DEPOT", Kit.STENCIL, 33.0))
 	head.add_child(Kit.space())
 	head.add_child(_coins)
 	head.add_child(Btn.sign_("book", func() -> void: main.open_sheet(CatalogueSheet.new(run.catalogue)), 42.0))
@@ -154,7 +154,6 @@ func _build() -> void:
 	yours.add_child(Kit.pad(yc, 10, 5, 10, 4))
 
 	for b: Btn in [_hire, _shuffle, _service]:
-		b.font_size = lerpf(18.0, 18.0 / Kit.text_scale, 0.75)  # three in a row, whatever the text size
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_tools.add_child(b)
 	_shelf.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -202,7 +201,7 @@ func _draw() -> void:
 	# Two strips of tape and a print, like the lid of a parcel.
 	Kit.tape(self, Rect2(size.x * 0.5 - 30, -30, 60, size.y + 60), Color(1, 1, 1, 0.35))
 	draw_set_transform(Vector2(size.x * 0.5, size.y * 0.5), -0.35)
-	Kit.write(self, "PARCEL WARS", Kit.STENCIL, 82.0 / Kit.text_scale, Vector2.ZERO, Color(Paint.KRAFT_DARK, 0.20))
+	Kit.write(self, "PARCEL WARS", Kit.STENCIL, 82.0, Vector2.ZERO, Color(Paint.KRAFT_DARK, 0.20))
 	draw_set_transform(Vector2.ZERO)
 
 

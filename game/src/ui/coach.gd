@@ -83,7 +83,6 @@ func _say(id: String, text: String, target: Vector2) -> void:
 		_label = Kit.words("", Kit.BOLD, 19, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER)
 		add_child(_label)
 	_label.text = text
-	_label.add_theme_font_size_override("font_size", Kit.size(19))
 	_label.visible = true
 	_layout()
 
@@ -208,7 +207,7 @@ func _draw() -> void:
 			text = "Hold a side, or the arrow keys"
 		if size.x > size.y:
 			y += 58.0
-		var w := Kit.HEAD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.size(24)).x + 34.0
+		var w := Kit.HEAD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 34.0
 		Kit.slab(self, Rect2(size.x * 0.5 - w * 0.5, y - 21, w, 42), Paint.PAPER, null, 9.0)
 		Kit.write(self, text, Kit.HEAD, 24, Vector2(size.x * 0.5, y), Paint.INK)
 	if not blocking():

@@ -88,5 +88,5 @@ func _draw() -> void:
 		draw_set_transform(at + c, -0.22)
 		Kit.plate(self, Rect2(-s * 0.06, -s * 0.13, s * 0.62, s * 0.27), Paint.INK, 4)
 		Kit.plate(self, Rect2(-s * 0.06 + 2, -s * 0.13 + 2, s * 0.62 - 4, s * 0.27 - 4), Paint.RED, 3)
-		Kit.write(self, "THEIRS?", Kit.HEAD, s * 0.17 / Kit.text_scale, Vector2(s * 0.25, 0.0), Color.WHITE)
+		Kit.write(self, "THEIRS?", Kit.HEAD, s * 0.17, Vector2(s * 0.25, 0.0), Color.WHITE)
 	draw_set_transform(Vector2.ZERO)

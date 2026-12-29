@@ -24,7 +24,7 @@ func rebuild() -> void:
 
 	var head := Kit.row(8)
 	head.add_child(Btn.sign_("back", main.title, 42.0))
-	head.add_child(Kit.label("NEW RUN", Kit.STENCIL, 31.0 / Kit.text_scale))
+	head.add_child(Kit.label("NEW RUN", Kit.STENCIL, 31.0))
 	head.add_child(Kit.space())
 
 	var envelope := Letter.new()
@@ -133,7 +133,7 @@ func _send() -> void:
 func _draw() -> void:
 	draw_texture_rect(Kit.KRAFT, Rect2(Vector2.ZERO, size), true)
 	draw_set_transform(Vector2(size.x * 0.5, size.y * 0.72), -0.35)
-	Kit.write(self, "FRAGILE", Kit.STENCIL, 104.0 / Kit.text_scale, Vector2.ZERO, Color(Paint.KRAFT_DARK, 0.20))
+	Kit.write(self, "FRAGILE", Kit.STENCIL, 104.0, Vector2.ZERO, Color(Paint.KRAFT_DARK, 0.20))
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -185,15 +185,15 @@ class Letter:
 			draw_colored_polygon(PackedVector2Array([Vector2(x + 6, r.end.y - 11), Vector2(x + 20, r.end.y - 11), Vector2(x + 14, r.end.y - 4), Vector2(x, r.end.y - 4)]), c)
 			x += 25.0
 			k += 1
-		Kit.write(self, "FROM", Kit.MONO, 12.0 / Kit.text_scale, Vector2(20, 26), Color(Paint.INK, 0.6), HORIZONTAL_ALIGNMENT_LEFT)
+		Kit.write(self, "FROM", Kit.MONO, 12.0, Vector2(20, 26), Color(Paint.INK, 0.6), HORIZONTAL_ALIGNMENT_LEFT)
 		var face := Rect2(36, 40, 112, 112)
 		draw_texture_rect(Kit.icon("captain_" + p.captain), face, false, Color.WHITE if open else Color(0.1, 0.12, 0.25, 0.75))
-		Kit.write(self, info.name if open else "???", Kit.HEAD, 31.0 / Kit.text_scale, Vector2(92, 176), Paint.INK)
-		Kit.write(self, info.title if open else "", Kit.SUB, 16.0 / Kit.text_scale, Vector2(92, 202), Color(Paint.INK, 0.6))
+		Kit.write(self, info.name if open else "???", Kit.HEAD, 31.0, Vector2(92, 176), Paint.INK)
+		Kit.write(self, info.title if open else "", Kit.SUB, 16.0, Vector2(92, 202), Color(Paint.INK, 0.6))
 		var ax := 186.0
-		Kit.write(self, "TO", Kit.MONO, 12.0 / Kit.text_scale, Vector2(ax, 134), Color(Paint.INK, 0.6), HORIZONTAL_ALIGNMENT_LEFT)
-		Kit.write(self, "Wave 20", Kit.HEAD, 31.0 / Kit.text_scale, Vector2(ax, 158), Paint.INK, HORIZONTAL_ALIGNMENT_LEFT)
-		Kit.write(self, "The far end of the road", Kit.SUB, 16.0 / Kit.text_scale, Vector2(ax, 183), Color(Paint.INK, 0.75), HORIZONTAL_ALIGNMENT_LEFT)
+		Kit.write(self, "TO", Kit.MONO, 12.0, Vector2(ax, 134), Color(Paint.INK, 0.6), HORIZONTAL_ALIGNMENT_LEFT)
+		Kit.write(self, "Wave 20", Kit.HEAD, 31.0, Vector2(ax, 158), Paint.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		Kit.write(self, "The far end of the road", Kit.SUB, 16.0, Vector2(ax, 183), Color(Paint.INK, 0.75), HORIZONTAL_ALIGNMENT_LEFT)
 		for y: float in [195.0]:
 			draw_line(Vector2(ax, y), Vector2(size.x - 24, y), Color(Paint.INK, 0.18), 1.5)
 		Kit.barcode(self, Rect2(ax, 206, size.x - ax - 24, 22), hash(p.captain), Color(Paint.INK, 0.8))

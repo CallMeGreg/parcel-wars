@@ -223,8 +223,8 @@ class IconOne:
 
 	func _draw() -> void:
 		draw_set_transform(size * Vector2(0.50, 0.80), 0.085)
-		Kit.write(self, "1", Kit.BIG, size.x * 0.34 / Kit.text_scale, Vector2(0, size.x * 0.012), Paint.INK, HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.030)
-		Kit.write(self, "1", Kit.BIG, size.x * 0.34 / Kit.text_scale, Vector2.ZERO, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.024)
+		Kit.write(self, "1", Kit.BIG, size.x * 0.34, Vector2(0, size.x * 0.012), Paint.INK, HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.030)
+		Kit.write(self, "1", Kit.BIG, size.x * 0.34, Vector2.ZERO, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.024)
 
 
 class IconBack:
@@ -304,7 +304,6 @@ func _screen(view: SubViewport) -> void:
 	view.size_2d_override = Vector2i(logical.round())
 	view.size_2d_override_stretch = true
 	App.insets = Vector4(0, 47, 0, 34) / k if points.y > points.x and points.y > 700 else Vector4(0, 20, 0, 10) / k
-	Kit.text_scale = App.TEXT_SIZES[int(a.get("text", "0"))]
 	var wave := int(a.get("wave", "7"))
 	var p := App.profile
 	p.best = int(a.get("best", "12"))

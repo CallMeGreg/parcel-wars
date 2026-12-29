@@ -84,7 +84,7 @@ func _process(dt: float) -> void:
 
 
 func _fit() -> void:
-	var s := Kit.size(font_size)
+	var s := roundi(font_size)
 	var w := 0.0
 	if text != "":
 		w += Kit.HEAD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x
@@ -157,7 +157,7 @@ func _draw() -> void:
 		box.border_color = Paint.YELLOW
 		box.set_corner_radius_all(int(radius) + 4)
 		draw_style_box(box, Rect2(Vector2.ZERO, size).grow(4.0))
-	var s := float(Kit.size(font_size))
+	var s := roundf(font_size)
 	var mid := r.get_center()
 	if text == "" and price < 0:
 		Glyph.draw(self, glyph, mid, minf(r.size.x, r.size.y) * 0.52, ink)

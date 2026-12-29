@@ -181,4 +181,4 @@ func _draw() -> void:
 		# The next one to go.
 		var at := _where(0) + Vector2(s * 0.5, -2)
 		Kit.plate(self, Rect2(at.x - 25, at.y - 9, 50, 15), Paint.INK, 4)
-		Kit.write(self, "NEXT OUT", Kit.HEAD, 11.0 / Kit.text_scale, at + Vector2(0, -1.5), Paint.YELLOW)
+		Kit.write(self, "NEXT OUT", Kit.HEAD, 11.0, at + Vector2(0, -1.5), Paint.YELLOW)

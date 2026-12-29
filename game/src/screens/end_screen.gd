@@ -262,7 +262,7 @@ class Verdict:
 			box.set_corner_radius_all(int(12 - g[0] * 0.5))
 			draw_style_box(box, Rect2(-w * 0.5, -h * 0.5, w, h).grow(-g[0]))
 		for i in lines.size():
-			Kit.write(self, lines[i], Kit.STENCIL, fs / Kit.text_scale, Vector2(0, (i - (lines.size() - 1) * 0.5) * fs * 0.96), c)
+			Kit.write(self, lines[i], Kit.STENCIL, fs, Vector2(0, (i - (lines.size() - 1) * 0.5) * fs * 0.96), c)
 
 
 ## The card with the holes.
@@ -303,8 +303,8 @@ class Loyalty:
 		var w := minf(size.x, 340.0)
 		var r := Rect2((size.x - w) * 0.5, 0, w, 112)
 		Kit.slab(self, r, Color("bfe0ff"), null, 12.0, 3.0, 5.0)
-		Kit.write(self, "LOYALTY CARD", Kit.STENCIL, 19.0 / Kit.text_scale, Vector2(r.position.x + 16, 20), Paint.INK, HORIZONTAL_ALIGNMENT_LEFT)
-		Kit.write(self, "5 waves = 1 stamp", Kit.SUB, 15.0 / Kit.text_scale, Vector2(r.end.x - 16, 20), Color(Paint.INK, 0.7), HORIZONTAL_ALIGNMENT_RIGHT)
+		Kit.write(self, "LOYALTY CARD", Kit.STENCIL, 19.0, Vector2(r.position.x + 16, 20), Paint.INK, HORIZONTAL_ALIGNMENT_LEFT)
+		Kit.write(self, "5 waves = 1 stamp", Kit.SUB, 15.0, Vector2(r.end.x - 16, 20), Color(Paint.INK, 0.7), HORIZONTAL_ALIGNMENT_RIGHT)
 		var full := shown / Profile.HOLES
 		var here := shown % Profile.HOLES
 		if here == 0 and shown > 0:
@@ -320,8 +320,8 @@ class Loyalty:
 					Glyph.draw(self, "star", at, 26 * k, Paint.YELLOW)
 			else:
 				draw_arc(at, 19, 0, TAU, 36, Color(Paint.INK, 0.5), 2.0, true)
-				Kit.write(self, str(i + 1) if i < Profile.HOLES - 1 else "", Kit.HEAD, 18.0 / Kit.text_scale, at, Color(Paint.INK, 0.45))
+				Kit.write(self, str(i + 1) if i < Profile.HOLES - 1 else "", Kit.HEAD, 18.0, at, Color(Paint.INK, 0.45))
 				if i == Profile.HOLES - 1:
 					Glyph.draw(self, "stamp", at, 20, Color(Paint.INK, 0.5))
 		if full > 0:
-			Kit.write(self, "+%d full" % full, Kit.HEAD, 17.0 / Kit.text_scale, Vector2(r.get_center().x, 98), Paint.RED_DARK)
+			Kit.write(self, "+%d full" % full, Kit.HEAD, 17.0, Vector2(r.get_center().x, 98), Paint.RED_DARK)
