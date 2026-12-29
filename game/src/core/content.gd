@@ -192,7 +192,7 @@ const CAPTAINS := {
 ## Stamps: what they say, and their number `you` per level.
 const STAMPS := {
 	headcount = {name = "Headcount", you = [3, 5, 8], text = "Start with {n} more people."},
-	allowance = {name = "Pocket Money", you = [8, 14, 22], text = "Start with {n} coins."},
+	allowance = {name = "Pocket Money", you = [8, 14, 22], text = "Start with {n} extra coins."},
 	sure_shot = {name = "Sure Shot", you = [8, 14, 20], text = "Your shots hit {n}% harder."},
 	light_feet = {name = "Light Feet", you = [10, 17, 24], text = "Run {n}% faster."},
 	quick_hands = {name = "Quick Hands", you = [7, 12, 17], text = "Shoot {n}% faster."},
