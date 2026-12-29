@@ -54,7 +54,7 @@ static func gate_top(value: int, wave: int) -> int:
 
 ## Kills to fill the Special.
 static func meter(wave: int) -> float:
-	return 42.0 + 7.0 * wave
+	return 84.0 + 14.0 * wave
 
 
 ## Seconds from the first step to the last of them arriving.
