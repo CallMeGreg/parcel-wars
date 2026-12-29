@@ -12,6 +12,8 @@ static func draw(on: CanvasItem, name: String, at: Vector2, s: float, color: Col
 			on.draw_colored_polygon(_shift([Vector2(-0.30, -0.42), Vector2(0.45, 0.0), Vector2(-0.30, 0.42)], at, s), color)
 		"back":
 			_line(on, [Vector2(0.18, -0.38), Vector2(-0.22, 0.0), Vector2(0.18, 0.38)], at, s, color, w)
+		"next":
+			_line(on, [Vector2(-0.18, -0.38), Vector2(0.22, 0.0), Vector2(-0.18, 0.38)], at, s, color, w)
 		"left":
 			_line(on, [Vector2(0.10, -0.34), Vector2(-0.30, 0.0), Vector2(0.10, 0.34)], at, s, color, w)
 			_line(on, [Vector2(-0.26, 0.0), Vector2(0.40, 0.0)], at, s, color, w)
@@ -42,10 +44,6 @@ static func draw(on: CanvasItem, name: String, at: Vector2, s: float, color: Col
 			_line(on, [Vector2(-0.42, 0.22), Vector2(-0.12, 0.22), Vector2(0.14, -0.22), Vector2(0.40, -0.22)], at, s, color, w * 0.85)
 			for y: float in [-0.22, 0.22]:
 				_line(on, [Vector2(0.28, y - 0.14), Vector2(0.44, y), Vector2(0.28, y + 0.14)], at, s, color, w * 0.85)
-		"bin":
-			_line(on, [Vector2(-0.38, -0.26), Vector2(0.38, -0.26)], at, s, color, w * 0.9)
-			_line(on, [Vector2(-0.12, -0.40), Vector2(0.12, -0.40)], at, s, color, w * 0.9)
-			_line(on, [Vector2(-0.28, -0.20), Vector2(-0.22, 0.40), Vector2(0.22, 0.40), Vector2(0.28, -0.20)], at, s, color, w * 0.9)
 		"up":
 			_line(on, [Vector2(-0.30, -0.02), Vector2(0.0, -0.36), Vector2(0.30, -0.02)], at, s, color, w)
 			_line(on, [Vector2(0, -0.30), Vector2(0, 0.40)], at, s, color, w)

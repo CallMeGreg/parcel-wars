@@ -3,8 +3,7 @@ extends Node
 
 signal settings_changed
 
-const DEFAULTS := {controls = "hold", tilt = 1.0, level = 0.0, music = 0.8, sounds = 0.9, haptics = true, text = 0, calm = false}
-const TEXT_SIZES := [1.0, 1.12, 1.25]
+const DEFAULTS := {controls = "hold", tilt = 1.0, level = 0.0, music = 0.8, sounds = 0.9, haptics = true, calm = false}
 const NOWHERE := Vector2(-9999, -9999)
 
 var settings := DEFAULTS.duplicate()
@@ -29,14 +28,13 @@ func load_all() -> void:
 	if s is Dictionary:
 		for key: String in DEFAULTS:
 			if s.has(key) and typeof(s[key]) in [typeof(DEFAULTS[key]), TYPE_FLOAT, TYPE_INT]:
-				settings[key] = int(s[key]) if DEFAULTS[key] is int else s[key]
+				settings[key] = s[key]
 	var p: Variant = Store.read("profile")
 	if p is Dictionary:
 		profile = Profile.from_dict(p)
 	var r: Variant = Store.read("run")
 	if r is Dictionary and r.get("phase", "") in ["depot", "wave"]:
 		run = Run.from_dict(r)
-	Kit.text_scale = TEXT_SIZES[clampi(settings.text, 0, 2)]
 
 
 func _ready() -> void:
@@ -119,8 +117,6 @@ func fit() -> void:
 
 func set_setting(key: String, value: Variant) -> void:
 	settings[key] = value
-	if key == "text":
-		Kit.text_scale = TEXT_SIZES[value]
 	Store.write("settings", settings)
 	settings_changed.emit()
 

@@ -10,6 +10,7 @@ minor ones. They get the other one.
 
 All zones use the seven notes of F major, each with another home: First Class F, Express D, Overnight G, Dead Letter A.
 """
+from synth.dsp import midi
 
 CALL = "F5:3 C5:3 >A5:8.n r:2"
 ANSWER = "C6:4 A5:2 G5:2 F5:2 >Ab5:2 G5:4"
@@ -37,6 +38,29 @@ BASS = """>F1:3 F2:1.p r:2 C2:2 F1:1.g r:1 Eb2:1 E2:1 F2:2 r:1 F1:1.g | >D2:3 D2
     >C2:3 C3:1.p r:2 G1:2 C2:1.g r:1 Bb1:1 B1:1 C2:2 r:1 C2:1.g | >C2:3 C2:1.g E2:2 G2:2 >C2:3 C2:1.g >F1:2 F2:1.p Eb2:1 |
     >F1:3 F2:1.p r:2 C2:2 F1:1.g r:1 C2:1 D2:1 F2:2 r:1 F1:1.g | >F1:3 F2:1.p r:1 F1:1.g Eb2:2 >C2:2 r:1 C2:1.g Eb2:2 F2:1.p A1:1 |
     >Bb1:3 Bb2:1.p r:2 F2:2 >B1:3 B1:1.g B2:1.p r:1 F2:1 B1:1 | >C2:3 C2:1.g F1:2 C2:2 >C2:2 E2:2 F1:2 C2:1 A1:1"""
+
+
+def chug(roots, grid):
+    """Power chords for a distorted guitar, the engine under everything that has to run.
+
+    roots   one word per bar, 'D2' or, for as many equal parts as you like, 'D2/G2'. A root brings its fifth; 'B2o' a tritone, 'F#2-' only
+            its octave, for chords in which a fifth would be wrong
+    grid    one word per bar, used in turn: 'X' rings until the next stroke, 'x' is damped with the palm, '.' waits
+    """
+    names, grids, out = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"], grid.split(), []
+    for i, bar in enumerate(roots.split()):
+        parts, g, tokens = bar.split("/"), grids[i % len(grids)], []
+        strokes = [k for k in range(16) if g[k] != "."]
+        if strokes[0]:
+            tokens.append(f"r:{strokes[0]}")
+        for k, after in zip(strokes, strokes[1:] + [16]):
+            root = parts[k * len(parts) // 16]
+            low, up = midi(root.rstrip("o-")), {"o": 6, "-": 12}.get(root[-1], 7)
+            chord, ring = "+".join(f"{names[m % 12]}{m // 12 - 1}" for m in (low, low + up)), after - k if g[k] == "X" else 1
+            tokens += [f">{chord}:{ring}" if g[k] == "X" else f"{chord}:1.m"] + [f"r:{after - k - ring}"] * (after - k > ring)
+        out.append(" ".join(tokens))
+    return " | ".join(out)
+
 
 SECTION = ((-.34, -5), (.30, 6))  # two players: place, cents
 WIDE = ((-.55, -7), (.05, 2), (.58, 6))

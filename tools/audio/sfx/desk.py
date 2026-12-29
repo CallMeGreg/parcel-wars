@@ -80,18 +80,10 @@ def buy(r, i):
 
 @effect("sell", 1, role="medium", level=-13.5, most=1, pitch=.02)
 def sell(r, i):
-    """Off it goes, to the others. The coins are real, the feeling is mixed."""
+    """Off it goes, for a few coins."""
     down = mix((0, glass(hz("A5"), r, .22, .8)), (.085, glass(hz("F5"), r, .28, .9)))
     return fade(glue(mix((0, .8 * d.paper(.18, r, 1, 900, 6000)), (.12, .38 * coin_ring(2300, 1, r, .13)),
         (.175, .42 * coin_ring(2620, 1, r, .15)), (.12, .38 * down), (.12, .35 * d.carton(.6, r, 150))), .06, .25), .003, .05)
-
-
-@effect("bin", 1, role="medium", level=-14.5, most=1, pitch=.03)
-def bin_(r, i):
-    """Crumpled, dropped, gone."""
-    crush = d.paper(.17, r, 1.3, 800, 5200, 4.0, lambda n: curve(n, (0, 0), (.02, 1), (.06, .5), (.10, 1), (.17, 0)))
-    tin = mix((0, .7 * d.clank(.8, r, 372, .18)), (0, .8 * d.carton(.8, r, 128)), (.045, .22 * d.clank(.5, r, 540, .12)))
-    return fade(glue(mix((0, .55 * saturate(crush / crush.std() * .4, 1.2)), (.19, 1.1 * tin)), .07, .25), .003, .05)
 
 
 @effect("shuffle", 1, role="medium", level=-17, most=1, pitch=.02)
@@ -105,14 +97,16 @@ def shuffle(r, i):
     return fade(mix(*parts, (.30, .30 * d.flap(.6, r)), (.375, .5 * d.flap(.9, r)), (.375, .5 * d.carton(.8, r, 170))), .0008, .03)
 
 
-@effect("belt", 1, role="small", level=-19.5, most=1, pitch=.02)
-def belt(r, i):
-    """The conveyor moves on by one parcel."""
-    n = secs(.36)
-    f = curve(n, (0, 60), (.05, 118), (.28, 118), (.36, 50), log=True)
-    hum = sum(np.sin(k * phase(f)) / k ** .7 for k in range(1, 14)) * curve(n, (0, 0), (.03, 1), (.29, .9), (.36, 0))
-    rollers = mix(*[(.012 + .048 * k, mix((0, .5 * d.sticks(.5, r)), (0, .16 * d.carton(.4, r, 210)))) for k in range(7)])
-    return fade(mix((0, .10 * lp(hum, 1500)), (0, .9 * rollers), (.355, .75 * d.carton(.8, r, 140)), (.355, .30 * d.tick(.9, r, .6))), .002, .03)
+@effect("slot", 2, role="small", level=-18.5, most=1, pitch=.02)
+def slot(r, i):
+    """A parcel slides over and clicks into its slot, just when it arrives in the picture. The two bells of `buy`, only much smaller:
+    whatever you did, it worked."""
+    land = .33
+    slide = d.paper(land + .02, r, 1, 1000, 5200, .7, lambda n: curve(n, (0, 0), (.08, .45), (.25, 1), (land, .25), (n / SR, 0)))
+    f = (640, 675)[i]
+    click = mix((0, modes(secs(.05), [f, f * 1.62, f * 2.7], [.030, .022, .012], [1, .6, .25], r)), (0, .4 * puff(.018, 900, 4200, r, .010, .0005)))
+    ding = mix((0, glass(hz("C6"), r, .17, .7)), (.065, glass(hz("F6"), r, .26, .9)))
+    return fade(glue(mix((0, .022 * slide / slide.std()), (land, .42 * click), (land + .006, .40 * ding)), .06, .2), .004, .05)
 
 
 @effect("punch", 1, role="big", level=-13, most=1, pitch=.02)
@@ -127,7 +121,7 @@ def punch_hole(r, i):
 
 @effect("card_full", 1, role="big", level=-11.5, most=1, pitch=0.0)
 def card_full(r, i):
-    """Five holes in a row, and the bell."""
+    """The last row of holes, and the bell."""
     parts = []
     for k, m in enumerate(("F5", "G5", "A5", "C6", "D6")):
         parts += [(.072 * k, .30 * d.rim(.7, r, 1 + .05 * k)), (.072 * k, .50 * t.mallet(hz(m), .1, .8, r, kind="xylo"))]

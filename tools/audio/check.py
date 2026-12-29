@@ -21,14 +21,16 @@ from synth.dsp import SR, hp, punch, to_db, true_peak_db
 OUT = Path(__file__).resolve().parents[2] / "game/assets/audio"
 ZONES = ("first", "express", "night", "dead")
 LAYERS = ("base", "heat", "chaos")
-# name: shortest and longest length in seconds, loudness in LUFS
-LOOPS = {"title": (45, 70, -18), "depot": (45, 70, -18), "boss": (40, 60, -18), "boss_final": (50, 70, -18)}
+# name: shortest and longest length in seconds, loudness in LUFS. The fight is louder than the shop, and a boss louder than the fight.
+LOOPS = {"title": (45, 70, -18), "depot": (60, 80, -20), "boss": (35, 50, -14.8), "boss_final": (40, 55, -14.5)}
+WAVE = (24, 30)
+MIXES = {"base": -16.5, "base+heat": -14.8, "all": -13}  # what can be heard of a wave's stems at once
 SHORT = {"win_wave": (1.5, 3), "lose": (3, 5), "victory": (12, 20), "boss_intro": (2, 3.2)}
 STINGS = ("win_wave", "lose", "boss_intro")  # short pieces that are also listed among the effects
 EFFECTS = """shot*4 hit*4 pop*5 clink*3 miss*2 lost*3 hat_lost*2 join*3 gate_up gate gate_them box_hit*4 open*2 unclaimed courier delivered denied stolen
     dropped boom_small*3 boom_big*2 coin*3 coin_got*3 throw*2 land*2 snipe*2 beam rocket*2 burn freeze gold door honk*3 roller warn last_stand shove
     revive*2 doll*2 drum*2 copter boss_step*2 boss_roar*2 boss_hurt*3 boss_phase boss_fall forklift_charge truck_horn carrier_beam thief slam
-    chaos_ready chaos_start chaos_end chaos_slow tap*2 back stamp*2 tape*2 paper*2 cash*2 no buy sell bin shuffle belt punch card_full reward count
+    chaos_ready chaos_start chaos_end chaos_slow tap*2 back stamp*2 tape*2 paper*2 cash*2 no buy sell shuffle slot*2 punch card_full reward count
     unlock star go""".split()
 TOTAL_MB = 12.0  # of 1024 * 1024 bytes
 
@@ -60,7 +62,7 @@ def seam(x):
     n, near = len(m), SR // 200
     step = np.abs(np.diff(hp(np.concatenate([m[-SR:], m[:SR]]), 3000)))[SR - near:SR + near]
     here = step[near - 2:near + 1].max()
-    around = max(np.delete(step, slice(near - 2, near + 1)).max(), 1e-3)
+    around = max(np.delete(step, slice(near - 2, near + 1)).max(), 2e-3)  # what is smaller, -54 dB, is no click in quiet music either
     size = 1024
 
     def shape(at):
@@ -104,7 +106,7 @@ def check_music(entries):
             expect(abs(bars - round(bars)) * SR * 240 / e["bpm"] < .5, f"{name}: {bars:.5f} bars")
     for name in [*LOOPS, *(f"wave_{z}_base" for z in ZONES)]:
         if name in audio:
-            low, high, target = LOOPS.get(name, (32, 48, -18))
+            low, high, target = LOOPS.get(name, (*WAVE, MIXES["base"]))
             together(name, audio[name], target, low, high, entries[name]["bpm"], seam(audio[name]))
     for z in ZONES:
         x = [audio.get(f"wave_{z}_{s}") for s in LAYERS]
@@ -113,8 +115,9 @@ def check_music(entries):
         for s, y in zip(LAYERS[1:], x[1:]):
             a, b = seam(y)
             expect(a < 1.5 and b < 99.6, f"wave_{z}_{s}: seam {a:.2f} {b:.1f}")
-        together(f"wave_{z} base+heat", x[0] + x[1], -16, 32, 48, 120, seam(x[0] + x[1]))
-        together(f"wave_{z} all", x[0] + x[1] + x[2], -14, 32, 48, 120, seam(sum(x)))
+        bpm = entries[f"wave_{z}_base"]["bpm"]
+        together(f"wave_{z} base+heat", x[0] + x[1], MIXES["base+heat"], *WAVE, bpm, seam(x[0] + x[1]))
+        together(f"wave_{z} all", x[0] + x[1] + x[2], MIXES["all"], *WAVE, bpm, seam(sum(x)))
         expect(true_peak_db(x[0] + x[2]) < -1, f"wave_{z}: base+chaos peaks at {true_peak_db(x[0] + x[2]):.1f}")
     for name, (low, high) in SHORT.items():
         if name in audio:
@@ -137,7 +140,7 @@ def together(name, x, target, low, high, bpm, join):
     if join:
         line += f"   seam {join[0]:4.2f} {join[1]:5.1f} %"
         expect(join[0] < 1.5 and join[1] < 99.6, f"{name}: seam {join[0]:.2f} {join[1]:.1f}")
-    if bpm == 120:
+    if bpm and bpm >= 120:  # the slower ones lean back on purpose
         off = beat_error(x, bpm)
         line += f"   beat {off:+5.1f} ms"
         expect(abs(off) < 14, f"{name}: {off:.1f} ms off the beat")
@@ -149,7 +152,7 @@ def check_effects(entries, audio):
     expect(set(wanted) | set(STINGS) == set(entries), f"effect names differ: {(set(wanted) | set(STINGS)) ^ set(entries)}")
     for name in STINGS:
         expect(entries.get(name, {}).get("files") == [f"music/{name}.ogg"], f"{name}: not listed among the effects")
-    music = lufs(audio["wave_first_base"]) if "wave_first_base" in audio else -18
+    music = lufs(audio["wave_first_base"]) if "wave_first_base" in audio else MIXES["base"]
     for name, takes in wanted.items():
         e = entries.get(name)
         if not e:

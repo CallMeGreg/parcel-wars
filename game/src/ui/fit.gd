@@ -1,7 +1,7 @@
 class_name Fit
 extends Container
-## Holds one thing and makes sure there is room for it: when there isn't, the whole thing gets a little smaller. That way large text,
-## a small phone and a full belt can come together without anything leaving the screen.
+## Holds one thing and makes sure there is room for it: when there isn't, the whole thing gets a little smaller. That way a small phone
+## and a full belt can come together without anything leaving the screen.
 
 const LEAST := 0.55
 

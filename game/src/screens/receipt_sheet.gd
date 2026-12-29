@@ -1,6 +1,6 @@
 class_name ReceiptSheet
 extends Control
-## The delivery receipt after a wave: who signed for what. It prints line by line; a tap finishes it, another puts it away.
+## The delivery receipt after a wave: who signed for what. It prints line by line; a tap finishes it, another puts it away, and it says so.
 
 signal closed
 
@@ -32,7 +32,7 @@ func _ready() -> void:
 	var room := get_viewport_rect().size
 	var wide := room.x > room.y
 	_paper.custom_minimum_size.x = 620 if wide else 316
-	_paper.add_child(Kit.pad(c, 20, 22, 20, 34))
+	_paper.add_child(Kit.pad(c, 20, 22, 20, 58))
 	_paper.draw.connect(_draw_paper)
 	var center := CenterContainer.new()
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -42,7 +42,7 @@ func _ready() -> void:
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(frame)
 
-	_add(c, Kit.label("TOTAL CHAOS", Kit.STENCIL, 26, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
+	_add(c, Kit.label("PARCEL WARS", Kit.STENCIL, 26, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
 	_add(c, Kit.label("WAVE %d  %s" % [r.wave, String(r.get("name", "")).to_upper()], Kit.MONO, 13, Color(Paint.INK, 0.75), HORIZONTAL_ALIGNMENT_CENTER))
 	_add(c, _rule())
 	var goods := c
@@ -56,18 +56,18 @@ func _ready() -> void:
 			both.add_child(side)
 		c.add_child(both)
 	_goods(goods, "YOU SIGNED FOR", r.signed, "you")
-	_goods(goods, "FORWARDED TO THEM", r.delivered, "them")
-	_goods(goods, "NOBODY'S", r.denied, "")
+	_goods(goods, "FORWARDED TO THE ENEMY", r.delivered, "them")
+	_goods(goods, "DENIED", r.denied, "")
 	var fell: Array = r.fell.map(func(p: Dictionary) -> String: return p.id)
-	_goods(goods, "FELL OFF THEIR BELT", fell, "")
+	_goods(goods, "THE ENEMY LOST", fell, "")
 	for n: Dictionary in r.news:
 		match n.what:
 			"stolen":
-				_add(goods, _line("They kept your %s" % Content.PARCELS[n.id].name, "", Paint.RED_DARK))
+				_add(goods, _line("Stolen: %s" % Content.PARCELS[n.id].name, "", Paint.RED_DARK))
 			"burst":
-				_add(goods, _line("%s went off" % ("Your Ticking Parcel" if n.side == "you" else "Their Ticking Parcel"), "-%d" % n.ids.size(), Paint.RED_DARK if n.side == "you" else Paint.BLUE_DARK))
+				_add(goods, _line("%s went off" % ("Your Ticking Parcel" if n.side == "you" else "Enemy Ticking Parcel"), "-%d" % n.ids.size(), Paint.RED_DARK if n.side == "you" else Paint.BLUE_DARK))
 			"chain":
-				_add(goods, _line("The Chain Letter is %s now" % ("theirs" if n.side == "them" else "yours"), "", Paint.INK))
+				_add(goods, _line("The enemy has the Chain Letter" if n.side == "them" else "The Chain Letter is yours now", "", Paint.INK))
 	if r.signed.is_empty() and r.delivered.is_empty() and r.denied.is_empty():
 		_add(goods, _line("No deliveries", "", Color(Paint.INK, 0.6)))
 	if not wide:
@@ -80,7 +80,7 @@ func _ready() -> void:
 	_add(money, _line("People", "%d/%d" % [run.people, run.room]))
 	if r.get("place", false):
 		_add(money, _rule())
-		_add(money, _line("A new place on your belt", "+1", Paint.BLUE_DARK))
+		_add(money, _line("New upgrade slot", "+1", Paint.BLUE_DARK))
 		_add(money, _line("Room for more people", "+10", Paint.BLUE_DARK))
 		_add(money, _line("New recruits", "+%d" % r.get("fresh", 0), Paint.BLUE_DARK))
 	for l in _lines:
@@ -139,7 +139,9 @@ func _draw_paper() -> void:
 	_paper.draw_colored_polygon(under, Color(Paint.INK, 0.45))
 	_paper.draw_colored_polygon(teeth, Paint.PAPER)
 	_paper.draw_texture_rect(Kit.PAPER, Rect2(0, 0, s.x, s.y - 9), true)
-	Kit.barcode(_paper, Rect2(s.x * 0.5 - 70, s.y - 32, 140, 14), hash(run.seed_ + run.wave), Color(Paint.INK, 0.8))
+	Kit.barcode(_paper, Rect2(s.x * 0.5 - 70, s.y - 54, 140, 14), hash(run.seed_ + run.wave), Color(Paint.INK, 0.8))
+	if _done:
+		Kit.tap_hint(_paper, Vector2(s.x * 0.5, s.y - 25), _t)
 
 
 func _process(dt: float) -> void:
@@ -152,6 +154,8 @@ func _process(dt: float) -> void:
 		App.play("stamp" if l is HBoxContainer and l.get_child_count() > 2 else "count", 1.0 + _printed * 0.02)
 		if _printed >= _lines.size():
 			_done = true
+	if _done:
+		_paper.queue_redraw()
 
 
 func _gui_input(e: InputEvent) -> void:

@@ -9,15 +9,9 @@ func _init(main_: Main) -> void:
 	super(300.0, true, 11)
 	main = main_
 	body.add_child(Kit.label("On hold", Kit.STENCIL, 32, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
-	body.add_child(Btn.make("Carry on", "blue", 24.0, close))
-	body.add_child(Btn.make("Settings", "paper", 21.0, func() -> void:
-		var s := SettingsSheet.new(main)
-		s.closed.connect(func() -> void: main.open_sheet(PauseSheet.new(main)))
-		main.open_sheet(s)))
-	body.add_child(Btn.make("Catalogue", "paper", 21.0, func() -> void:
-		var s := CatalogueSheet.new(App.run.catalogue)
-		s.closed.connect(func() -> void: main.open_sheet(PauseSheet.new(main)))
-		main.open_sheet(s)))
+	body.add_child(Btn.make("Continue", "blue", 24.0, close))
+	body.add_child(Btn.make("Settings", "paper", 21.0, func() -> void: main.open_from_pause(SettingsSheet.new(main))))
+	body.add_child(Btn.make("Catalogue", "paper", 21.0, func() -> void: main.open_from_pause(CatalogueSheet.new(App.run.catalogue))))
 	body.add_child(Btn.make("Save and leave", "paper", 21.0, func() -> void:
 		# A wave starts again from its beginning; the Depot is as it was.
 		App.save_run()

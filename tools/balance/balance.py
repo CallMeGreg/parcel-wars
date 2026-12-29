@@ -11,7 +11,7 @@ import argparse, json, os, pathlib, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-GODOT = os.environ.get("GODOT") or str(pathlib.Path.home() / "Library/Caches/total-chaos/Godot.app/Contents/MacOS/Godot")
+GODOT = os.environ.get("GODOT") or str(pathlib.Path.home() / "Library/Caches/parcel-wars/Godot.app/Contents/MacOS/Godot")
 GROUPS = [
     ("first run, picks at random", "mind=random hands=0.35 stamps=0 tier=0 guided=1"),
     ("good hands, no stamps, own belt only", "mind=self hands=0.8 stamps=0 tier=2"),

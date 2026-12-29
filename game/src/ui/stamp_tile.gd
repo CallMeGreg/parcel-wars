@@ -84,7 +84,7 @@ func _draw() -> void:
 		box.set_corner_radius_all(4)
 		draw_style_box(box, r.grow(-2))
 		if id != "":
-			Kit.write(self, "?", Kit.HEAD, w * 0.42 / Kit.text_scale, r.get_center(), Color(Paint.INK, 0.35))
+			Kit.write(self, "?", Kit.HEAD, w * 0.42, r.get_center(), Color(Paint.INK, 0.35))
 		else:
 			Glyph.draw(self, "plus", r.get_center(), w * 0.34, Color(Paint.INK, 0.35))
 		return
@@ -118,7 +118,7 @@ static func postmark(on: CanvasItem, at: Vector2, r: float, text: String, turn :
 	var c := Color(Paint.INK, 0.62)
 	on.draw_arc(Vector2.ZERO, r, 0, TAU, 48, c, 2.5, true)
 	on.draw_arc(Vector2.ZERO, r * 0.66, 0, TAU, 40, c, 1.6, true)
-	Kit.write(on, text, Kit.MONO, r * 0.36 / Kit.text_scale, Vector2.ZERO, c)
+	Kit.write(on, text, Kit.MONO, r * 0.36, Vector2.ZERO, c)
 	for k in 4:
 		var y := (k - 1.5) * r * 0.36
 		var pts := PackedVector2Array()

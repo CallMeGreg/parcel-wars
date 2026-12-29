@@ -80,6 +80,7 @@ func _glow(nodes: Array, amount: float, color := Color.WHITE) -> void:
 
 func tick(dt: float) -> void:
 	_t += dt
+	_blow_up(dt)
 	if _fall >= 0.0:
 		_falling(dt)
 		return
@@ -145,6 +146,10 @@ func _convoy(dt: float) -> void:
 			for q in boss.parts:
 				if q != p and q.hp < q.max_hp:
 					view.bits.one(Bits.SPARK, Vector3(q.x + randf_range(-1, 1), 2.6, -q.d), Vector3(0, 1.6, 0), Color("7dff9a"), 0.2, 0.7, 0.0)
+
+
+## Trucks that are done for fly off the road. The last one takes the boss with it, so this goes on when the boss has fallen.
+func _blow_up(dt: float) -> void:
 	for w: Array in _wrecks:
 		w[1] += dt
 		var n: Node3D = w[0]

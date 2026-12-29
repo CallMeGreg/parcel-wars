@@ -27,7 +27,7 @@ func test_a_seed_is_a_whole_run() -> void:
 
 
 func test_saving_changes_nothing() -> void:
-	var a := start({stamps = {headcount = 2, bubble_wrap = 1}, against = "tips", chaos = 2})
+	var a := start({stamps = {headcount = 2, bubble_wrap = 1}, chaos = 2})
 	a.wave = 8
 	a.coins = 99
 	a._open_depot()
@@ -74,18 +74,30 @@ func test_a_full_belt_has_to_be_sorted_out() -> void:
 	same(short(r.belt), "coffee:1 gloves:1 ice:3 flyers:1", "swapped with one on the belt")
 	same(short(r.hand), "hats:1", "which is in your hands now")
 	r.sell(r.hand, 0)
-	same(short(r.theirs), "hats:1", "selling arms them")
-	check(r.ready_to_go(), "and then you can go")
+	check(r.ready_to_go(), "sold, and then you can go")
 	check(not r.buy(0), "what is sold is sold")
 
 
-func test_binning_arms_nobody() -> void:
-	var r := start({stamps = {recycling = 1}})
-	r.belt = belt("coffee")
+func test_selling_pays_a_fifth_and_arms_nobody() -> void:
+	var r := start()
+	r.wave = 12
+	r.belt = belt("coffee gloves:3 empty")
+	same(r.belt.map(func(p: Dictionary) -> int: return r.price(p.id, p.lv)), [15, 33, 3], "what they cost today")
+	same(r.belt.map(r.worth), [3, 6, 0], "a fifth of it, rounded down")
 	var had := r.coins
-	r.bin(r.belt, 0)
-	same(r.theirs, [], "their belt")
-	same(r.coins - had, 3, "the Recycling stamp pays")
+	r.sell(r.belt, 1)
+	same([r.coins - had, short(r.belt), r.theirs, r.tally.delivered], [6, "coffee:1 empty:1", [], 0], "paid, gone, and the enemy has nothing")
+	r.stamps = {recycling = 3}
+	same(r.belt.map(r.worth), [6, 1], "the Recycling stamp pays more")
+
+
+func test_nobody_gets_rich_by_buying_and_selling() -> void:
+	var r := start({captain = "penny", stamps = {haggler = 3, red_tape = 3, recycling = 3}})
+	for w in range(2, 21):
+		r.wave = w
+		for id: String in Content.PARCELS:
+			for lv in range(1, Content.MOST + 1):
+				check(r.worth(Belts.parcel(id, lv)) <= r.price(id, lv, true), "%s ×%d in wave %d" % [id, lv, w])
 
 
 func test_red_tags() -> void:
@@ -107,11 +119,11 @@ func test_red_tags() -> void:
 	same(r.theirs, [], "bought, it is not")
 
 
-func test_fine_print_delays_what_you_sell() -> void:
+func test_fine_print_holds_up_a_red_tag() -> void:
 	var r := start({stamps = {fine_print = 2}})
 	r.wave = 3
-	r.belt = belt("hats:2 ice")
-	r.sell(r.belt, 0)
+	r.shelf = [{id = "hats", lv = 2, price = 9, red = true, sold = false}]
+	r.leave()
 	same(r.theirs, [], "nothing yet")
 	r.finish(won(r))
 	same(Belts.find(r.theirs, "hats"), -1, "still nothing")

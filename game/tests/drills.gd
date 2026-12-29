@@ -1,5 +1,6 @@
 extends Node
 ## Plays a wave with fingers and with tilt, the way a phone reports them: through the same events and sensors, not through shortcuts.
+## Then finds a place in the Depot for a parcel that has none, looks at what the Depot explains, and beats the Convoy.
 ##
 ##   Godot --headless --path game --fixed-fps 60 res://tests/drills.tscn
 
@@ -32,6 +33,9 @@ func _ready() -> void:
 	await _notes()
 	await _tilt()
 	await _sheets()
+	await _slots()
+	await _three()
+	await _convoy()
 	print("drills: %d passed, %d failed" % [passed, failed])
 	get_tree().quit(1 if failed else 0)
 
@@ -68,7 +72,7 @@ func _buttons() -> void:
 	_touch(0, w.hud.chaos_center(), true)
 	await _wait(0.1)
 	_touch(0, w.hud.chaos_center(), false)
-	_expect(w.battle.chaos_t > 0.0, "the button starts Total Chaos")
+	_expect(w.battle.chaos_t > 0.0, "the button starts the Special")
 	_expect(w.pad.held() == 0, "and is not a step to either side")
 
 
@@ -84,6 +88,15 @@ func _pausing() -> void:
 	await _wait(0.4)
 	_expect(is_equal_approx(w.battle.time, t), "nothing moves while it is paused")
 	_touch(0, Vector2(330, 600), false)
+	for name_: String in ["Settings", "Catalogue"]:
+		if main.sheet is PauseSheet:
+			await _tap(_button(name_))
+		_expect(main.sheet != null and not main.sheet is PauseSheet, "%s opens from the pause menu" % name_)
+		for b: Btn in main.sheet.find_children("*", "Btn", true, false) if main.sheet else []:
+			if b.glyph == "close":
+				await _tap(b)
+				break
+		_expect(main.sheet is PauseSheet and is_equal_approx(w.battle.time, t), "and its cross leads back there, still paused")
 	var go: Btn
 	for n in main.sheet.find_children("*", "Btn", true, false) if main.sheet else []:
 		if (n as Btn).kind == "blue":
@@ -170,6 +183,85 @@ func _sheets() -> void:
 	_touch(3, at, false)
 	_expect(fired[0] == 1, "any finger can press it")
 	b.queue_free()
+
+
+## A parcel in your hands goes into an empty slot by itself. Only when there is none it has to be swapped.
+func _slots() -> void:
+	var run := App.run
+	run.wave = 3
+	run.places = 2
+	run.belt = [Belts.parcel("coffee"), Belts.parcel("hats")]
+	run.hand = [Belts.parcel("ice")]
+	run._open_depot()
+	main._show(DepotScreen.new(main))
+	await _wait(0.3)
+	var depot := main.screen as DepotScreen
+	var held := func() -> Control: return depot._tray.find_children("*", "Tile", true, false)[-1]
+	await _tap(held.call())
+	await _tap(_button("Swap it in"))
+	_expect(_ids(run.belt) == ["coffee", "hats"] and depot._placing == 0, "a full belt asks which one has to go")
+	await _tap(depot.your_belt._tiles[1])
+	_expect(_ids(run.belt) == ["coffee", "ice"] and _ids(run.hand) == ["hats"], "and swaps the two")
+	await _tap(depot.your_belt._tiles[0])
+	await _tap(_button("Sell"))
+	await _tap(held.call())
+	_expect(_button("Swap it in") == null, "with an empty slot nothing has to be swapped")
+	await _tap(_button("Add to Your Upgrades"))
+	_expect(_ids(run.belt) == ["ice", "hats"] and run.hand.is_empty(), "it goes there right away")
+	_expect(not depot._go.disabled, "and the next wave can come")
+
+
+## The tip about three parcels waits until there are three. Wave 11 can also be two deliveries of two.
+func _three() -> void:
+	var run := App.run
+	run.wave = 11
+	for id: String in ["depot", "hand", "queue", "red", "service"]:
+		App.profile.seen[id] = true
+	for recipe: String in ["double_booked", "night_shift"]:
+		run.recipes[11] = recipe
+		main._show(DepotScreen.new(main))
+		await _wait(0.2)
+		(main.screen as DepotScreen)._explain()
+		await _wait(0.2)
+		var tours := main.screen.find_children("*", "Tour", true, false)
+		var three := run.manifest().size() == 3
+		_expect(tours.size() == (1 if three else 0), "%d parcels, %s" % [run.manifest().size(), "and a tip about three" if three else "and no tip about three"])
+
+
+## The last truck blows up like the others, although the boss has fallen with it.
+func _convoy() -> void:
+	var run := Run.start({seed = 4})
+	run.wave = 10
+	run.people = 20
+	main._show(main._wave_screen(Battle.new(run.setup())))
+	await _wait(0.3)
+	var boss := _screen().battle.boss
+	for p: Battle.Prop in boss.parts.duplicate():
+		boss.hit(p, p.hp + 1.0)
+		await _wait(0.2)
+	_expect(boss.beaten, "the Convoy is beaten")
+	await _wait(3.2)
+	var hulk := main.view.props.hulk
+	var left := hulk.get_children().filter(func(n: Node3D) -> bool: return n.visible) if hulk else []
+	_expect(left.is_empty(), "and none of its trucks stays on the road (%d)" % left.size())
+
+
+func _ids(parcels: Array) -> Array:
+	return parcels.map(func(p: Dictionary) -> String: return p.id)
+
+
+func _button(text: String) -> Btn:
+	for b: Btn in main.over_all.find_children("*", "Btn", true, false):
+		if b.text == text and not b.is_queued_for_deletion():
+			return b
+	return null
+
+
+func _tap(c: Control) -> void:
+	var at := c.get_global_rect().get_center()
+	_touch(0, at, true)
+	_touch(0, at, false)
+	await _wait(0.3)
 
 
 func _tilt() -> void:

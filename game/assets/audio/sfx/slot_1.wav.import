@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://ccpkkkpjh5ews"
-path="res://.godot/imported/belt.wav-19ec65ea33f239276d6fc092b533e764.sample"
+uid="uid://bobls7t1m52n2"
+path="res://.godot/imported/slot_1.wav-0114c6f48b37df5ff00fd5e6514f4ea7.sample"
 
 [deps]
 
-source_file="res://assets/audio/sfx/belt.wav"
-dest_files=["res://.godot/imported/belt.wav-19ec65ea33f239276d6fc092b533e764.sample"]
+source_file="res://assets/audio/sfx/slot_1.wav"
+dest_files=["res://.godot/imported/slot_1.wav-0114c6f48b37df5ff00fd5e6514f4ea7.sample"]
 
 [params]
 

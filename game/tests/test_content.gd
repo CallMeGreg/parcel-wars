@@ -29,7 +29,7 @@ func test_texts_count_to_one() -> void:
 	for id: String in Content.STAMPS:
 		for n in range(1, 4):
 			texts.append(Content.stamp_text(id, n))
-	var wrong := RegEx.create_from_string("[{}|]|(?<![.\\d])1 (more )?(pitchers|brutes|coins|waves|seconds|times|shuffles|places)\\b")
+	var wrong := RegEx.create_from_string("[{}|]|(?<![.\\d])1 (more )?(pitchers|brutes|enemies|coins|waves|seconds|times|shuffles|slots)\\b")
 	for t: String in texts:
 		check(wrong.search(t) == null, t)
 	same(Content.effect("muscle", "them", 1), "1 more brute a wave.", "one")

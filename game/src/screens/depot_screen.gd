@@ -3,9 +3,9 @@ extends Control
 ## Between two waves. Top to bottom: what they have, what comes next, what is for sale, what you have.
 
 const SERVICE := {
-	raise = ["Copy", "One more of a parcel you have."],
-	recall = ["Recall", "Take one parcel off their belt."],
-	strap = ["Strap", "One more place on your belt, for good."],
+	raise = ["Copy", "One more of an upgrade you have."],
+	recall = ["Recall", "Takes away one of the Enemy Upgrades."],
+	strap = ["+1 slot", "One more slot for Your Upgrades, for good."],
 }
 
 var main: Main
@@ -52,7 +52,7 @@ class CoinCount:
 	func _draw() -> void:
 		Kit.plate(self, Rect2(0, 0, size.x, 36), Paint.INK, 18)
 		Kit.coin(self, Vector2(19, 18), 13.0)
-		Kit.write(self, str(roundi(shown)), Kit.HEAD, 25.0 / Kit.text_scale, Vector2(size.x * 0.5 + 14, 18), Color.WHITE)
+		Kit.write(self, str(roundi(shown)), Kit.HEAD, 25.0, Vector2(size.x * 0.5 + 14, 18), Color.WHITE)
 
 
 class PeopleCount:
@@ -68,7 +68,7 @@ class PeopleCount:
 		var text := "%d/%d" % [people, room]
 		var w := Kit.HEAD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
 		Kit.person(self, Vector2(size.x - w - 16, 13), 23.0, Paint.BLUE_LIGHT)
-		Kit.write(self, text, Kit.HEAD, 21.0 / Kit.text_scale, Vector2(size.x, 13), Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
+		Kit.write(self, text, Kit.HEAD, 21.0, Vector2(size.x, 13), Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 ## A panel that draws itself: paper, or a coloured frame with a header strip.
@@ -127,7 +127,7 @@ func _build() -> void:
 	var side := maxi(12, roundi(i.x) + 8)
 
 	var head := Kit.row(8)
-	head.add_child(Kit.label("DEPOT", Kit.STENCIL, 33.0 / Kit.text_scale))
+	head.add_child(Kit.label("DEPOT", Kit.STENCIL, 33.0))
 	head.add_child(Kit.space())
 	head.add_child(_coins)
 	head.add_child(Btn.sign_("book", func() -> void: main.open_sheet(CatalogueSheet.new(run.catalogue)), 42.0))
@@ -136,7 +136,7 @@ func _build() -> void:
 	var theirs := Card.new(Paint.KRAFT, Paint.RED)
 	var tc := Kit.column(4)
 	var th := Kit.row()
-	th.add_child(Kit.label("THEIR BELT", Kit.HEAD, 19, Color.WHITE))
+	th.add_child(Kit.label("ENEMY UPGRADES", Kit.HEAD, 19, Color.WHITE))
 	th.add_child(Kit.space())
 	th.add_child(_their_places)
 	tc.add_child(th)
@@ -146,7 +146,7 @@ func _build() -> void:
 	var yours := Card.new(Paint.KRAFT, Paint.BLUE)
 	var yc := Kit.column(4)
 	var yh := Kit.row()
-	yh.add_child(Kit.label("YOUR BELT", Kit.HEAD, 19, Color.WHITE))
+	yh.add_child(Kit.label("YOUR UPGRADES", Kit.HEAD, 19, Color.WHITE))
 	yh.add_child(Kit.space())
 	yh.add_child(_people)
 	yc.add_child(yh)
@@ -154,7 +154,6 @@ func _build() -> void:
 	yours.add_child(Kit.pad(yc, 10, 5, 10, 4))
 
 	for b: Btn in [_hire, _shuffle, _service]:
-		b.font_size = lerpf(18.0, 18.0 / Kit.text_scale, 0.75)  # three in a row, whatever the text size
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_tools.add_child(b)
 	_shelf.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -202,7 +201,7 @@ func _draw() -> void:
 	# Two strips of tape and a print, like the lid of a parcel.
 	Kit.tape(self, Rect2(size.x * 0.5 - 30, -30, 60, size.y + 60), Color(1, 1, 1, 0.35))
 	draw_set_transform(Vector2(size.x * 0.5, size.y * 0.5), -0.35)
-	Kit.write(self, "TOTAL CHAOS", Kit.STENCIL, 86.0 / Kit.text_scale, Vector2.ZERO, Color(Paint.KRAFT_DARK, 0.20))
+	Kit.write(self, "PARCEL WARS", Kit.STENCIL, 82.0, Vector2.ZERO, Color(Paint.KRAFT_DARK, 0.20))
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -219,7 +218,7 @@ func refresh(animate := true) -> void:
 	else:
 		their_belt.set_parcels(run.theirs, run.their_places(), run.junk())
 		your_belt.set_parcels(run.belt, run.places)
-	_their_places.text = "%d of %d places" % [Belts.used(run.theirs, run.junk()), run.their_places()]
+	_their_places.text = "%d of %d slots" % [Belts.used(run.theirs, run.junk()), run.their_places()]
 	_show_next()
 	_show_shelf()
 	_show_tray()
@@ -253,11 +252,8 @@ func _show_next() -> void:
 	c.add_child(Kit.space(false, 2))
 	var ids := run.manifest()
 	if ids.is_empty():
-		var line: String = Content.BOSSES[Content.BOSS_WAVES[run.wave]].line if Content.BOSS_WAVES.has(run.wave) else "Nothing to deliver. Just them."
-		c.add_child(Kit.words(line, Kit.BOLD, 17, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
+		c.add_child(Kit.words("No deliveries this time.", Kit.BOLD, 17, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
 	else:
-		if Content.BOSS_WAVES.has(run.wave):
-			c.add_child(Kit.words(Content.BOSSES[Content.BOSS_WAVES[run.wave]].line, Kit.BOLD, 15, Paint.RED_DARK, HORIZONTAL_ALIGNMENT_CENTER))
 		var stack: int = Content.ZONES[Content.zone(run.wave)].stack
 		if _wide:
 			# Room enough to say right away what each of them would do.
@@ -290,7 +286,7 @@ func _spelled_out(id: String, lv: int) -> Control:
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c.add_child(Kit.label(Content.PARCELS[id].name, Kit.HEAD, 19))
 	c.add_child(Kit.words("You: " + Content.effect(id, "you", lv), Kit.BOLD, 14, Paint.BLUE_DARK))
-	c.add_child(Kit.words("Them: " + Content.effect(id, "them", lv), Kit.BOLD, 14, Paint.RED_DARK))
+	c.add_child(Kit.words("Enemy: " + Content.effect(id, "them", lv), Kit.BOLD, 14, Paint.RED_DARK))
 	row.add_child(c)
 	return row
 
@@ -341,9 +337,9 @@ func _show_tray() -> void:
 		return
 	var card := Card.new(Paint.PAPER)
 	var row := Kit.row(8)
-	var text := "No room for" if _placing < 0 else "Swap it with?"
+	var text := "Swap it with?" if _placing >= 0 else ("Free slot for" if _has_slot() else "No room for")
 	if _picking != "":
-		text = "Which one?" if _picking == "raise" else "Which of theirs?"
+		text = "Copy which one?" if _picking == "raise" else "Take away which one?"
 	row.add_child(Kit.words(text, Kit.HEAD, 18))
 	row.get_child(0).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if _picking == "":
@@ -443,7 +439,7 @@ func _shelf_info(_t: Tile, i: int) -> void:
 		if at >= 0 and run.belt[at].lv < Content.MOST:
 			card.note("You have this. It would become ×%d." % mini(run.belt[at].lv + o.lv, Content.MOST))
 		elif Belts.find(run.theirs, o.id) >= 0:
-			card.note("They have one too.")
+			card.note("The enemy has one too.")
 	main.open_sheet(card)
 
 
@@ -457,7 +453,7 @@ func _picked_theirs(i: int, t: Tile) -> void:
 	var card := ParcelCard.new(t.id, t.lv, "them")
 	var full := Belts.used(run.theirs, run.junk()) >= run.their_places()
 	if full:
-		card.note("First in line to fall off their belt." if i == 0 else ("%d more until it falls off their belt." % (i + 1)))
+		card.note("The next parcel the enemy gets pushes this one out." if i == 0 else ("%d more parcels until this one is pushed out." % (i + 1)))
 	main.open_sheet(card)
 
 
@@ -471,61 +467,64 @@ func _picked_yours(i: int, t: Tile) -> void:
 		_changed()
 		return
 	if _placing >= 0:
-		run.place(_placing, i)
-		App.play("belt")
-		_placing = -1
-		_changed()
+		_place(_placing, i)
 		return
 	var card := ParcelCard.new(t.id, t.lv, "you")
-	card.actions(_away(run.belt, i))
+	card.actions([_sale(run.belt, i)])
 	if run.belt.size() > 1:
 		var left := Btn.sign_("left", _move.bind(i, i - 1), 40.0)
 		var right := Btn.sign_("right", _move.bind(i, i + 1), 40.0)
 		left.disabled = i == 0
 		right.disabled = i >= run.belt.size() - 1
 		card.actions([left, right])
-	card.note("Selling it puts it on their belt.")
+		card.note("The order matters to a few parcels and stamps.")
 	main.open_sheet(card)
 
 
-## The two ways to be rid of a parcel.
-func _away(pile: Array, i: int) -> Array:
-	var p: Dictionary = pile[i]
-	var sell := Btn.make("Sell", "red", 20.0, func() -> void:
+## The way to be rid of a parcel.
+func _sale(pile: Array, i: int) -> Btn:
+	var b := Btn.make("Sell", "red", 20.0, func() -> void:
 		main.close_sheet()
 		run.sell(pile, i)
 		App.play("sell")
 		App.buzz("medium")
 		_placing = -1
 		_changed())
-	sell.price = run.worth(p)
-	var bin := Btn.make("Bin", "paper", 20.0, func() -> void:
-		main.close_sheet()
-		run.bin(pile, i)
-		App.play("bin")
-		_placing = -1
-		_changed())
-	bin.glyph = "bin"
-	return [bin, sell]
+	b.price = run.worth(pile[i])
+	return b
 
 
 func _move(from: int, to: int) -> void:
 	main.close_sheet()
 	run.move_parcel(from, to)
-	App.play("belt")
+	App.play("slot")
+	_changed()
+
+
+func _has_slot() -> bool:
+	return run.belt.size() < run.places
+
+
+## From your hands onto your belt: into an empty slot, or in exchange for what lies there.
+func _place(from: int, to: int) -> void:
+	run.place(from, to)
+	App.play("slot")
+	_placing = -1
 	_changed()
 
 
 func _hand_info(_t: Tile, i: int) -> void:
 	var p: Dictionary = run.hand[i]
 	var card := ParcelCard.new(p.id, p.lv, "you")
-	card.actions([Btn.make("Swap it in", "blue", 21.0, func() -> void:
+	card.actions([Btn.make("Add to Your Upgrades" if _has_slot() else "Swap it in", "blue", 21.0, func() -> void:
 		main.close_sheet()
+		if _has_slot():
+			_place(i, run.belt.size())
+			return
 		_placing = i
 		your_belt.mark_all(true)
 		_show_tray())])
-	card.actions(_away(run.hand, i))
-	card.note("Selling it puts it on their belt.")
+	card.actions([_sale(run.hand, i)])
 	main.open_sheet(card)
 
 
@@ -571,25 +570,23 @@ func _explain() -> void:
 	var stops := []
 	if p.first("depot"):
 		stops = [
-			[their_belt, "This is their belt. What you leave on the road ends up here, and everyone over there gets it."],
-			[_next, "This is coming next. Decide now which one you want, and which one you can live with on their side."],
-			[_shelf, "Or buy something. Tap a parcel to read what it does, for you and for them."],
-			[your_belt, "Your belt has %d places. Two of the same share one, and add up." % run.places],
+			[their_belt, "Every parcel you leave on the road ends up here and works for the enemy."],
+			[_next, "Plan ahead and decide which upgrade you want to prioritize in the next wave."],
+			[_shelf, "You can also buy upgrades with coins. Tap a parcel to read what it does for you and against you."],
+			[your_belt, "You start with four upgrade slots. Identical upgrades will stack up in the same slot."],
 		]
 	elif not run.hand.is_empty() and p.first("hand"):
-		stops = [[_tray, "Your belt is full. Swap it in, bin it, or sell it. What you sell, they get."]]
+		stops = [[_tray, "Your Upgrades are full. Swap this one in, or sell it."]]
 	elif Belts.used(run.theirs, run.junk()) >= run.their_places() and not run.receipt.get("fell", []).is_empty() and p.first("queue"):
-		stops = [[their_belt, "Their belt is full. Whatever they get next pushes the oldest one off. Even an Empty Box."]]
+		stops = [[their_belt, "The enemy has no free slot. The next parcel they get pushes out their oldest one. Even an Empty Box."]]
 	elif run.shelf.any(func(o: Dictionary) -> bool: return o.red and not o.sold) and p.first("red"):
-		stops = [[_shelf, "A red tag: they have put this one on hold. If you don't buy it, they will."]]
+		stops = [[_shelf, "A red tag: the enemy wants this one. If you don't buy it, they will."]]
 	elif _service.visible and p.first("service"):
 		stops = [[_service, "The counter is open today. It won't be every time."]]
 	elif run.wave == 6 and p.first("express"):
-		stops = [[their_belt, "Express: their belt has one more place now. So has yours."]]
-	elif run.wave == 11 and p.first("night"):
-		stops = [[_next, "Overnight: some deliveries have three parcels now. They get everything you don't."]]
-	elif run.wave == 16 and p.first("dead"):
-		stops = [[their_belt, "The last five waves. Whatever is on this belt at wave 20, the last boss will use."]]
+		stops = [[their_belt, "Express: the enemy has one more upgrade slot now. So do you."]]
+	elif run.manifest().size() == 3 and p.first("triple"):
+		stops = [[_next, "Deliveries can have up to three parcels now. The enemy gets everything you don't."]]
 	if stops.is_empty():
 		return
 	App.save_profile()

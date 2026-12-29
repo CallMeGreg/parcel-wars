@@ -79,7 +79,7 @@ func _wear(view: SubViewport) -> void:
 
 ## Moments of a wave on one sheet, through the real wave screen: --wave=8 --from=14 --every=0.8 --count=24 --cols=8 --tall=420
 ## --you=... --them=... --recipe=... --captain=... --offer=hats,coffee --want=hats (what the bot opens) --chaos=6 --people=20
-## --fine=1 draws at an iPhone's full size, for single pictures. --go=20 starts Total Chaos after so many seconds.
+## --fine=1 draws at an iPhone's full size, for single pictures. --go=20 starts the Special after so many seconds.
 func _reel(view: SubViewport) -> void:
 	a.screen = "wave"
 	var points := Vector2(float(a.get("w", "390")), float(a.get("h", "844")))
@@ -223,8 +223,8 @@ class IconOne:
 
 	func _draw() -> void:
 		draw_set_transform(size * Vector2(0.50, 0.80), 0.085)
-		Kit.write(self, "1", Kit.BIG, size.x * 0.34 / Kit.text_scale, Vector2(0, size.x * 0.012), Paint.INK, HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.030)
-		Kit.write(self, "1", Kit.BIG, size.x * 0.34 / Kit.text_scale, Vector2.ZERO, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.024)
+		Kit.write(self, "1", Kit.BIG, size.x * 0.34, Vector2(0, size.x * 0.012), Paint.INK, HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.030)
+		Kit.write(self, "1", Kit.BIG, size.x * 0.34, Vector2.ZERO, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.024)
 
 
 class IconBack:
@@ -304,14 +304,12 @@ func _screen(view: SubViewport) -> void:
 	view.size_2d_override = Vector2i(logical.round())
 	view.size_2d_override_stretch = true
 	App.insets = Vector4(0, 47, 0, 34) / k if points.y > points.x and points.y > 700 else Vector4(0, 20, 0, 10) / k
-	Kit.text_scale = App.TEXT_SIZES[int(a.get("text", "0"))]
 	var wave := int(a.get("wave", "7"))
 	var p := App.profile
 	p.best = int(a.get("best", "12"))
 	p.runs = 6
 	p.stamps = {headcount = 2, sure_shot = 1, junk_mail = 1, haggler = 1, overtime = 1, light_feet = 3}
 	p.envelope = ["headcount", "sure_shot", "junk_mail"]
-	p.against = "quick_hands"
 	p.captain = a.get("captain", "pip")
 	p.picks = 1
 	p.wins = int(a.get("wins", "0"))

@@ -136,9 +136,9 @@ func _draw() -> void:
 	draw_set_transform(at, tilt)
 	var r := Rect2(-w * 0.5, -82, w, 164)
 	Kit.slab(self, r, Paint.KRAFT, Kit.KRAFT, 12.0, 4.0, 8.0)
-	var s := 74.0 * w / 350.0
-	Kit.write(self, "TOTAL", Kit.STENCIL, s / Kit.text_scale, Vector2(0, -s * 0.44), Paint.INK)
-	Kit.write(self, "CHAOS", Kit.STENCIL, s * 1.18 / Kit.text_scale, Vector2(0, s * 0.46), Paint.RED_DARK)
+	var s := 76.0 * w / 350.0
+	Kit.write(self, "PARCEL", Kit.STENCIL, s, Vector2(0, -s * 0.48), Paint.INK)
+	Kit.write(self, "WARS", Kit.STENCIL, s * 1.26, Vector2(0, s * 0.44), Paint.RED_DARK)
 	Kit.tape(self, Rect2(-w * 0.5 - 14, -96, 84, 27))
 	draw_set_transform(at + Vector2(w * 0.5 - 18, 70).rotated(tilt), tilt - 0.7)
 	Kit.tape(self, Rect2(-42, -14, 84, 27))

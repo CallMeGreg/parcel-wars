@@ -20,7 +20,7 @@ var run: Run
 var pause_button: Btn
 var _ribbons: Array = []  ## {top, name, id, side, t}
 var _floats: Array = []  ## {text, at, v, t, color, size}
-var _shout := {}  ## {text, sub, t, color}
+var _shout := {}  ## {text, sub, t, color}; the text may have more than one line
 var _t := 0.0
 var _coins_shown := 0.0
 var _boss_shown := 1.0
@@ -149,7 +149,7 @@ func _draw() -> void:
 		var a := 1.0 - smoothstep(0.6, 0.95, f.t)
 		var k := 1.0 + 0.5 * maxf(0.0, 1.0 - f.t * 7.0)
 		draw_set_transform(f.at, 0.0, Vector2(k, k))
-		Kit.write(self, f.text, Kit.BIG, f.size / Kit.text_scale, Vector2.ZERO, Color(f.color, a), HORIZONTAL_ALIGNMENT_CENTER, 3.5, Color(Paint.INK, a))
+		Kit.write(self, f.text, Kit.BIG, f.size, Vector2.ZERO, Color(f.color, a), HORIZONTAL_ALIGNMENT_CENTER, 3.5, Color(Paint.INK, a))
 		draw_set_transform(Vector2.ZERO)
 	_draw_shout()
 	if _hurt > 0.01:
@@ -166,12 +166,12 @@ func _draw_top() -> void:
 	var y := top()
 	var tag := Rect2(12, y, 112, 40)
 	Kit.slab(self, tag, Paint.KRAFT, Kit.KRAFT, 8.0, 3.0, 3.0)
-	Kit.write(self, "WAVE %d" % battle.wave, Kit.STENCIL, 23.0 / Kit.text_scale, tag.get_center(), Paint.INK)
+	Kit.write(self, "WAVE %d" % battle.wave, Kit.STENCIL, 23.0, tag.get_center(), Paint.INK)
 	# Coins, right of the middle.
 	var plate := Rect2(size.x - 12 - 44 - 8 - 72, y + 4, 72, 32)
 	Kit.plate(self, plate, Color(Paint.INK, 0.78), 16)
 	Kit.coin(self, Vector2(plate.position.x + 17, plate.get_center().y), 12.0)
-	Kit.write(self, str(roundi(_coins_shown)), Kit.HEAD, 22.0 / Kit.text_scale, Vector2(plate.position.x + 48, plate.get_center().y), Color.WHITE)
+	Kit.write(self, str(roundi(_coins_shown)), Kit.HEAD, 22.0, Vector2(plate.position.x + 48, plate.get_center().y), Color.WHITE)
 	# How much of the wave is still to come: a van on its way along a line.
 	var from := tag.end.x + 14.0
 	var to := plate.position.x - 14.0
@@ -338,7 +338,7 @@ func _draw_tile(s: Slot, c: Rect2, gone: bool) -> void:
 func _draw_boss() -> void:
 	var y := belts_bottom() + 8.0
 	var r := Rect2(24, y + 19, size.x - 48, 20)
-	Kit.write(self, battle.plan.name.to_upper(), Kit.STENCIL, 21.0 / Kit.text_scale, Vector2(size.x * 0.5, y + 5), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 7.0)
+	Kit.write(self, battle.plan.name.to_upper(), Kit.STENCIL, 21.0, Vector2(size.x * 0.5, y + 5), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 7.0)
 	Kit.plate(self, r, Paint.INK, 10)
 	var inner := r.grow(-3)
 	Kit.plate(self, inner, Color("5a2430"), 7)
@@ -372,12 +372,12 @@ func _draw_chaos() -> void:
 			pts.append(Vector2(cos(a), sin(a)) * 37.0)
 		if pts.size() > 2 and u > 0.02:
 			draw_colored_polygon(pts, Paint.ORANGE if not on else Paint.YELLOW)
-	draw_arc(Vector2.ZERO, 30, 0, TAU, 40, Color(1, 1, 1, 0.22), 2.0, true)
+	for half: float in [0.0, PI]:  # a ring that makes room for the word
+		draw_arc(Vector2.ZERO, 30, half + 0.42, half + PI - 0.42, 20, Color(1, 1, 1, 0.22), 2.0, true)
 	var ink := Color.WHITE if full or u > 0.35 else Color(1, 1, 1, 0.55)
-	Kit.write(self, "TOTAL", Kit.STENCIL, 13.0 / Kit.text_scale, Vector2(0, -9), ink)
-	Kit.write(self, "CHAOS", Kit.STENCIL, 19.0 / Kit.text_scale, Vector2(0, 7), ink)
+	Kit.write(self, "SPECIAL", Kit.STENCIL, 16.0, Vector2.ZERO, ink)
 	if full and App.keys_used:
-		Kit.write(self, "SPACE", Kit.HEAD, 15.0 / Kit.text_scale, Vector2(0, -52), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 4.0)
+		Kit.write(self, "SPACE", Kit.HEAD, 15.0, Vector2(0, -52), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 4.0)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -406,8 +406,8 @@ func _draw_ribbons() -> void:
 		var tile := Rect2(c.position + Vector2(7, 7), Vector2(40, 40))
 		Kit.plate(self, tile, Paint.KRAFT_LIGHT, 7)
 		draw_texture_rect(Kit.icon(r.id), tile, false)
-		Kit.write(self, r.top, Kit.SUB, 15.0 / Kit.text_scale, Vector2(c.position.x + 56, y + 16), Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT)
-		Kit.write(self, r.name, Kit.HEAD, 23.0 / Kit.text_scale, Vector2(c.position.x + 56, y + 35), Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+		Kit.write(self, r.top, Kit.SUB, 15.0, Vector2(c.position.x + 56, y + 16), Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT)
+		Kit.write(self, r.name, Kit.HEAD, 23.0, Vector2(c.position.x + 56, y + 35), Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
 		y += 62.0
 
 
@@ -419,12 +419,17 @@ func _draw_shout() -> void:
 	var k := lerpf(2.4, 1.0, 1.0 - pow(1.0 - clampf(u / 0.16, 0.0, 1.0), 3.0)) * (1.0 + 0.25 * smoothstep(out, _shout.life, u))
 	var a := smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(out, _shout.life, u))
 	var c := Vector2(size.x * 0.5, size.y * 0.40)
+	var lines := String(_shout.text).split("\n")
 	var s := 58.0
-	var w := Kit.BIG.get_string_size(_shout.text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s)).x
-	s *= minf(1.0, (size.x - 36.0) / w)
+	for l in lines:
+		s = minf(s, 58.0 * (size.x - 36.0) / Kit.BIG.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 58).x)
+	var step := s * 1.02
+	var first := (lines.size() - 1) * -0.5 * step
 	draw_set_transform(c, -0.06, Vector2(k, k))
-	Kit.write(self, _shout.text, Kit.BIG, s / Kit.text_scale, Vector2(0, 5), Color(Paint.INK, a * 0.6), HORIZONTAL_ALIGNMENT_CENTER, 8.0, Color(Paint.INK, a * 0.6))
-	Kit.write(self, _shout.text, Kit.BIG, s / Kit.text_scale, Vector2.ZERO, Color(_shout.color, a), HORIZONTAL_ALIGNMENT_CENTER, 7.0, Color(Paint.INK, a))
+	for i in lines.size():
+		Kit.write(self, lines[i], Kit.BIG, s, Vector2(0, first + i * step + 5), Color(Paint.INK, a * 0.6), HORIZONTAL_ALIGNMENT_CENTER, 8.0, Color(Paint.INK, a * 0.6))
+	for i in lines.size():
+		Kit.write(self, lines[i], Kit.BIG, s, Vector2(0, first + i * step), Color(_shout.color, a), HORIZONTAL_ALIGNMENT_CENTER, 7.0, Color(Paint.INK, a))
 	if _shout.sub != "":
-		Kit.write(self, _shout.sub, Kit.HEAD, 23.0 / Kit.text_scale, Vector2(0, s * 0.82), Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, 4.0, Color(Paint.INK, a))
+		Kit.write(self, _shout.sub, Kit.HEAD, 23.0, Vector2(0, s * 0.82 - first), Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, 4.0, Color(Paint.INK, a))
 	draw_set_transform(Vector2.ZERO)

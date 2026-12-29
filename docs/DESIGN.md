@@ -1,25 +1,25 @@
-# Total Chaos: design
+# Parcel Wars: design
 
-> **Pick your lane. They get the other one.**
+> **Pick your lane wisely.**
 
-Everyone knows the ad: a little soldier on a bridge, a horde in one lane, crates and "+1" gates in the others. Total Chaos keeps the
+Everyone knows the ad: a little soldier on a bridge, a horde in one lane, crates and "+1" gates in the others. Parcel Wars keeps the
 one thing that ad gets right, that you can only shoot what you stand in front of, and adds the rule that turns it into a strategy
-game: **what you don't take, they take.**
+game: **what you don't take, your enemies take.**
 
-TOTAL CHAOS is a delivery company. It supplies both sides of the same war and does not care who signs. Every parcel you leave on the
+PARCEL WARS is a delivery company. It supplies both sides of the same war and does not care who signs. Every parcel you leave on the
 road is flown to the horde, and whoever comes over the hill after that is wearing it.
 
 ## Pillars
 
 1. **One thumb, one decision.** The only verb is where you stand. Everything else follows from it.
 2. **Chaos doesn't pick sides.** Every rule applies to whoever it touches. Gates multiply anyone. Barrels hurt anyone. A parcel does the
-   same thing on your belt as on theirs, so one sentence teaches both halves of the game.
+   same thing for your enemies as it does for you, so one sentence teaches both halves of the game.
 3. **Everything comes back.** What you leave behind returns with interest. The last boss is built out of it.
 4. **Small now, large later.** No rule is ever replaced. The same few rules get higher stakes.
 
 ## The minute: a wave
 
-The squad walks up a three-lane road and fires straight ahead on its own. You hold left or right.
+The squad walks up a three-lane road and fires straight ahead, always and by itself. You hold left or right.
 
 | On the road | What it does | Whoever gets there first |
 |---|---|---|
@@ -37,28 +37,35 @@ it, and the lesson is never more than half a minute away.
 
 The number over the squad is health and firepower in one: one touch, one person. Firepower grows more slowly than the head count (with its
 0.55th power), so a big squad is wide and safe rather than simply unstoppable, and a small one is not doomed. The squad has room for 25
-people and ten more after each boss; when more come than fit, some of them leave a coin instead.
+people and ten more after each boss. Every two who come through a gate and don't fit leave a coin instead, so a blue gate is worth
+something to a full squad as well.
 
-**Total Chaos** is the one button. Kills fill it. It is a big, loud, short burst that belongs to your captain.
+The **Special** is the one button. Kills fill it. It is a big, loud, short burst that belongs to your captain, and has a name of its own for
+each of them. In the code it is called chaos.
 
 ## The hour: a run
 
 Twenty waves in four zones, a boss every fifth. Between waves you stand in the **Depot**.
 
-| Zone | Waves | Look | Their belt | A crate holds | What is new |
+| Zone | Waves | Look | Enemy Upgrades | A crate holds | What is new |
 |---|---|---|---|---|---|
-| **First Class** | 1-5 | Sunny sea bridge | 2 places | 1 | |
-| **Express** | 6-10 | Desert highway at sunset | 3 places | 1 | Faster road, dividers, red tags, the first triple deliveries |
-| **Overnight** | 11-15 | Neon city, rain | 4 places | 2 of the same | Deliveries of three: one for you, two for them. The counter never closes. |
-| **Dead Letter** | 16-20 | A pale world of undelivered paper | 5 places | 3 of the same | Everything at once |
+| **First Class** | 1-5 | Sunny sea bridge | 2 slots | 1 | |
+| **Express** | 6-10 | Desert highway at sunset | 3 slots | 1 | Faster road, dividers, red tags, the first triple deliveries |
+| **Overnight** | 11-15 | Neon city, rain | 4 slots | 2 of the same | Deliveries of three: one for you, two for the enemy. The counter never closes. |
+| **Dead Letter** | 16-20 | A pale world of undelivered paper | 5 slots | 3 of the same | Everything at once |
 
-### Two belts
+### Your Upgrades and Enemy Upgrades
 
-Both sides carry parcels on a belt with a few places. Copies of a parcel share a place and add up, to five at most: `×3` is three coffees.
+Both sides keep their parcels in a few slots. Copies of a parcel share a slot and add up, to five at most: `×3` is three coffees. In the
+code the two rows are still called belts.
 
-- **Yours** starts with 4 places and gains one after each boss. You choose what stays. What you sign for with a full belt works out of your
-  hands until the wave is over; then the Depot stays open until it has a place.
-- **Theirs** is a queue. When it is full, the newest parcel pushes the oldest off the end. A stack that grows counts as the newest again.
+- **Your Upgrades** start with 4 slots and gain one after each boss. You choose what stays. A new parcel goes into an empty slot; only when
+  there is none does it have to be swapped for another. What you sign for with every slot taken works out of your hands until the wave is
+  over; then the Depot stays open until it has a slot. The order matters to a few parcels and stamps (*Priority Sticker* raises the one
+  before it, *Ticking Parcel* takes both neighbours with it, an enemy *Mirror* copies your last one, *Bubble Wrap* raises the first), so
+  they can be moved.
+- **Enemy Upgrades** are a queue. When it is full, the newest parcel pushes the oldest off the end. A stack that grows counts as the newest
+  again.
 
 That queue is the heart of the late game. Leaving something harmless is not only harmless: it pushes something dangerous out. The
 **Empty Box** does nothing at all, reads like a joke on wave 2, and is one of the best things you can leave behind on wave 18.
@@ -71,28 +78,28 @@ calmly; the road is where you carry it out.
 - **Shelf**: three parcels for coins. From Express on, one can carry a **red tag**: buy it or they will.
 - **Hire**: people for coins.
 - **Shuffle**: a new shelf, dearer each time. A red tag stays.
-- **Counter**: one service at a time: copy a parcel you have, take one off *their* belt, or add a place to yours. Now and then at first;
-  from Overnight on it is always open and serves up to three times, for more each time.
-- **Selling** a parcel pays coins and sends it to them. **Binning** it pays nothing, and nobody gets it.
+- **Counter**: one service at a time: copy a parcel you have, take one away from your enemies, or add a slot to Your Upgrades. Now and then
+  at first; from Overnight on it is always open and serves up to three times, for more each time.
+- **Selling** a parcel pays a fifth of its price, rounded down. Nobody else gets it.
 
 ### Why early choices are light and late ones are heavy
 
 | | Early | Late |
 |---|---|---|
-| Their belt | 2 places, one of each | 5 places, stacks of three and more |
-| Parcels per delivery | 2: one each | 3: one for you, two for them |
+| Enemy Upgrades | 2 slots, one of each | 5 slots, stacks of three and more |
+| Parcels per delivery | 2: one each | 3: one for you, two for the enemy |
 | Leftovers | a nuisance | combine with each other |
-| Your belt | room for everything | every pick replaces something, and what you sell goes to them |
-| Boss | a machine | everything on their belt |
+| Your Upgrades | room for everything | every pick replaces something |
+| Boss | a machine | every upgrade your enemies have |
 
-Bots can measure it. A good player with a full album clears wave 20 in 30% of all runs. The same player, choosing at random in one zone
+Bots can measure it. A good player with a full album clears wave 20 in 23% of all runs. The same player, choosing at random in one zone
 only:
 
 | Chooses at random in | Clears wave 20 |
 |---|---|
-| waves 1-5 | 31% |
-| waves 6-10 | 13% |
-| waves 11-15 | 6% |
+| waves 1-5 | 20% |
+| waves 6-10 | 10% |
+| waves 11-15 | 8% |
 | waves 16-20 | 7% |
 
 ## Parcels
@@ -102,21 +109,21 @@ names keep coming back and can be planned around. The full list with numbers is 
 Catalogue.
 
 - **Wanted by both**: Coffee, Hard Hats, Dumbbells, Now Hiring, Nesting Dolls, Bandages, Better Offer, Clover.
-- **Better on your belt**: Fireworks, Hot Sauce, Ice Pops, Boxing Gloves, Knitting Needles, Bouncy Balls.
+- **Better for you**: Fireworks, Hot Sauce, Ice Pops, Boxing Gloves, Knitting Needles, Bouncy Balls.
 - **Good to leave**: Empty Box, Party Hats, Magnet, Goose.
 - **It depends**: Dynamite, Bricks, Jumbo Size, Megaphone.
 - **Mail-order help** (a unit, not a rule): Marksman, Muscle, Helicopter, Goose.
-- **Belt tricks**: Mirror, Priority Sticker, Ticking Parcel, Chain Letter.
+- **Tricks with other parcels**: Mirror, Priority Sticker, Ticking Parcel, Chain Letter.
 
-Some conversations between the two belts that nobody has to be told about:
+Some conversations between the two sides that nobody has to be told about:
 
-- *Party Hats* and *Nesting Dolls* on their belt: twice the falls, a coin each.
-- *Dynamite* on their belt is a gift at thirty metres and a disaster at two.
-- *Now Hiring* on theirs feeds *Better Offer* on yours.
-- The *Goose* attacks whoever is nearest. On their belt it starts on their side.
-- *Mirror* copies whatever the other side got last, so you may want to leave them something good.
+- *Party Hats* and *Nesting Dolls* as Enemy Upgrades: twice the falls, a coin each.
+- *Dynamite* is a gift to you when they carry it at thirty metres, and a disaster at two.
+- Their *Now Hiring* feeds your *Better Offer*.
+- The *Goose* attacks whoever is nearest. If your enemies have it, it starts on their side.
+- *Mirror* copies whatever the other side got last, so you may want to leave the enemy something good.
 
-What they carry is visible. If you leave them hard hats, three hundred red helmets come over the hill.
+What enemies carry is visible. If you leave them hard hats, three hundred red helmets come over the hill.
 
 ## The foes
 
@@ -137,21 +144,22 @@ Same people, other colour. Each has one trait and one answer.
 
 1. **The Forklift** (5) hides behind a stack of crates and charges down a lane.
 2. **The Convoy** (10): three trucks in three lanes, each with its own trouble. You decide the order.
-3. **The Carrier** (15): a drone the size of a house. It steals parcels *from your belt*; shoot the thief to get it back.
-4. **Return to Sender** (20): built from the parcels you refused. Whatever is on their belt that day, it uses. Now and then it throws one
+3. **The Carrier** (15): a drone the size of a house. It steals *your* parcels; shoot the thief to get it back.
+4. **Return to Sender** (20): built from the parcels you refused. Whatever your enemies have that day, it uses. Now and then it throws one
    of them back on the road: sign for it, and the boss is hurt, the parcel is yours and the trick that came with it is gone.
 
-After a boss at least eight people join, and enough to fill two thirds of the squad, so nobody starts a new zone already beaten. A fight
-that drags on gets faster and faster.
+When a boss falls, the gates that are still on the road fall with it, and its coins can be picked up before the wave ends. Then at least
+eight people join, and enough to fill two thirds of the squad, so nobody starts a new zone already beaten. A fight that drags on gets faster
+and faster.
 
 ## The month: meta progression
 
-- **Loyalty card.** Every wave you clear punches one hole. Five holes: pick one of two **stamps** to keep for good. They get the other
-  one, for your next run only. No currency, no grind screen, and no run without progress.
+- **Loyalty card.** Every wave you clear punches one hole. Ten holes: pick one of two **stamps** to keep for good. It is a reward, so the
+  enemy gets nothing out of it. No currency, no grind screen, and no run without progress.
 - **Stamps** go on your envelope before a run. Places are limited, duplicates raise a stamp's level, so a collection is not a power bar
-  but a set of plans. Some are plain (start with more people), some are strategic (*Junk Mail*: an Empty Box takes two places on their
-  belt).
-- **Captains.** Each has a starting parcel, a trait and a different Total Chaos. They unlock by reaching milestones.
+  but a set of plans. Some are plain (start with more people), some are strategic (*Junk Mail*: an Empty Box fills two Enemy Upgrade
+  slots).
+- **Captains.** Each has a starting parcel, a trait and a Special. They unlock by reaching milestones.
 - **Catalogue.** A dozen parcels at first, the rest arrive in small batches as you get further. Complexity is earned.
 - **Chaos levels.** Every win unlocks the next: one more rule against you, eight in all. On the sixth, each boss learns one more trick.
 
@@ -162,20 +170,20 @@ take four points:
 
 | Who | Half the runs end by | Clears wave 20 |
 |---|---|---|
-| First run: slow hands, chooses at random | wave 7 | never |
-| Good hands, no stamps, looks only at its own belt | wave 8 | 1 in 200 |
-| Good hands, six stamps at their best, looks only at its own belt | wave 16 | 23% |
-| The same, and weighs what the horde gets | wave 17 | 30% |
-| The same, but leaves the horde what helps it most | wave 12 | 7% |
+| First run: slow hands, chooses at random | wave 6 | never |
+| Good hands, no stamps, looks only at its own upgrades | wave 7 | 1 in 130 |
+| Good hands, six stamps at their best, looks only at its own upgrades | wave 15 | 15% |
+| The same, and weighs what the enemy gets | wave 16 | 23% |
+| The same, but leaves the enemy what helps it most | wave 11 | 2% |
 
-Most parcels are good on either belt, so taking what is best for yourself already keeps it from them. That is why thinking about both belts
-adds only a few points to thinking about your own, while getting it backwards costs most of the wins.
+Most parcels are good for either side, so taking what is best for yourself already keeps it from the enemy. That is why thinking about both
+sides adds some eight points to thinking about your own, while getting it backwards costs nearly all of the wins.
 
 ## First run
 
 The first run is guided: a smaller horde until the first boss, waves in a fixed order, and on wave 2 a choice between Coffee and Hard Hats.
-There is no page of text. Everything explains itself once, the first time it matters: the world stops, a label points at the thing itself, a
-tap goes on. The same notes introduce what only shows up much later.
+There is no page of text. Everything explains itself once, the first time it matters: the world stops, a label points at the thing itself, and
+you tap to continue. The same notes introduce what only shows up much later.
 
 ## Controls
 
@@ -191,12 +199,13 @@ Everything the company touches is **cardboard, tape, stencil and labels**, and s
 
 - Meaning by colour, never broken: **blue** yours, **red** theirs, **yellow stripes** danger, **cardboard** parcels, **gold** coins.
 - Four zones with four palettes, ending in a world of blank paper where only red and blue are left.
-- Every model is built in code from simple shapes, so a parcel looks the same on the road, on a belt and in the catalogue.
+- Every model is built in code from simple shapes, so a parcel looks the same on the road, in a slot and in the catalogue.
 
 ## Sound
 
-A drum line with a funk bass. Layers join as the horde gets closer, everything drops out when the parcel arrives, and Total Chaos is
-all of it at once. The horde marches on the beat. The interface sounds like a post room: tape, stamps, cardboard.
+The road is chaos: a drum line, a funk bass and distorted guitars at 144 to 150 beats a minute, and they never let up. More layers join as
+the horde gets closer, and a Special is all of it at once. The Depot is where you breathe: a slow record, half as fast and much quieter.
+The interface sounds like a post room: tape, stamps, cardboard.
 
 ## Tech
 

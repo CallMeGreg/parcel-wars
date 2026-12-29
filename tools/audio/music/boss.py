@@ -1,8 +1,9 @@
-"""Boss: a forklift, three trucks, a drone the size of a house. Heavy machinery that would like to be taken seriously; the reversing
-beeper keeps ruining it. D minor, 120 BPM."""
+"""Boss: a forklift, three trucks, a drone the size of a house. Heavy machinery at full throttle, guitars on every bolt of it; the
+reversing beeper keeps ruining the effect. D minor, 150 BPM."""
 from synth import drums as d
 from synth import tones as t
-from synth.score import Song, bass_line, pool, shift, snare_voice, tenor_line
+from synth.dsp import midi
+from synth.score import Song, bass_line, melody, pool, shift, snare_voice, tenor_line
 
 from .theme import MINOR, SECTION
 
@@ -31,12 +32,20 @@ SHOUTS = """r:4 A4+D5+F5:1 r:7 A4+D5+F5:1 r:3 | r:4 A4+C5+F5:1 r:7 G4+C#5+E5:1 r
     r:4 G4+C#5+E5:1 r:7 >F4+A4+D5:2.f r:2"""
 
 
+def fifths(text, lowest="D2"):
+    """A bass line as power chords. What is too low for a guitar goes up an octave."""
+    return [(at, steps, [m + up, m + up + 7], v, art) for at, steps, (m,), v, art in melody(text) for up in ([12] if m < midi(lowest) else [0])]
+
+
 def build():
-    s = Song("boss", 120, 24)
-    s.bus("riff", -21.0, bands=[("peak", 180, 2, .8)], squeeze=3, drive=.6, loose=.002)
-    s.bus("brass", -22.0, send={"room": -11, "plate": -20}, loose=.006, squeeze=2)
-    s.bus("bd", -22.0, send={"room": -10, "plate": -18}, loose=.002)
-    s.bus("snare", -24.0, place=.05, send={"room": -8, "plate": -15}, loose=.002, late=.003)
+    s = Song("boss", 150, 24)
+    s.bus("riff", -20.8, bands=[("peak", 180, 2, .8)], squeeze=3, drive=.6, loose=.002)
+    s.amp("left", -23.5, place=-.6, drive=6.0, loose=.003)
+    s.amp("right", -23.5, place=.6, drive=6.0, loose=.003)
+    s.bus("brass", -22.5, send={"room": -11, "plate": -20}, loose=.006, squeeze=2)
+    s.bus("bd", -20.3, send={"room": -12, "plate": -20}, loose=.0015)
+    s.bus("boots", -26.0, send={"room": -9, "plate": -20}, loose=.002)
+    s.bus("snare", -22.3, place=.05, send={"room": -8, "plate": -16}, loose=.002, late=.002)
     s.bus("iron", -28.5, place=-.25, send={"room": -9, "plate": -12}, loose=.003)
     s.bus("tenors", -25.0, place=.1, send={"room": -10, "plate": -18}, loose=.002)
     s.bus("sneer", -22.0, place=.15, send={"room": -12, "plate": -14}, loose=.004)
@@ -44,23 +53,27 @@ def build():
     s.bus("bones", -28.5, place=.3, send={"room": -11, "plate": -16}, loose=.004)
     s.bus("shouts", -23.5, send={"room": -12, "plate": -12}, loose=.006, squeeze=1.8)
     s.bus("beeper", -29.5, place=-.35, send={"room": -7, "plate": -14}, loose=.001)
-    s.bus("hat", -35.0, place=.35, send={"room": -14}, loose=.003)
-    s.bus("crash", -29.0, send={"plate": -13})
+    s.bus("hat", -30.5, place=.35, send={"room": -14}, loose=.003)
+    s.bus("crash", -27.0, send={"plate": -13})
+    s.bus("air", -29.0, send={"plate": -11})
     s.bus("post", -27.0, send={"room": -9, "plate": -13}, loose=.002)
 
     for part, bar in ((RIFF, 0), (MARCH, 8), (CLIMB, 16)):
         s.play("riff", t.bass, part, bar=bar, rubber=.35, tone=1.15, short=.9)
         s.play("brass", t.brass, part, bar=bar, kind="tuba", short=.85, gain=.95)
         s.play("brass", t.brass, part, bar=bar, kind="trombone", short=.85, octave=1, players=((-.3, -6), (.3, 6)), gain=.95)
+        for side in ("left", "right"):
+            s.play(side, t.string, fifths(part), bar=bar, kind="twang", strum=.003, short=.95)
     low, ten = bass_line("boss-bd", tunes=(46, 55, 65, 78, 94)), tenor_line("boss-ten", tunes=(96, 120, 150, 188, 236))
     sn, corps = snare_voice("boss-sn", tune=172), snare_voice("boss-corps", tight=.6)
-    s.hit("bd", low, "X..x..o...X...o. X..x..o...X.o.o. X..x..o...X...o. X..x..o.X...X... "
-                     "X..x..o...X...o. X..x..o...X.o.o. X..x..o...X...o. X...X...X.......")
-    s.hit("bd", low, "X...o...X...o... X...o...X...o.o. X...o...X...o... X...o...X.o.X...", bar=8, times=2)
-    s.hit("bd", low, "X..xo.o.X..xo.o. X..xo.o.X..xo.o. X..xo.o.X..xo.o. X..xo.o.X..xo.o. "
-                     "X..xo.o.X..xo.o. X.x.X.x.X.x.X.x. X............... ................", bar=16)
-    s.hit("snare", sn, "........R....g.. ........R..g.g.. ........R....g.. ....g.g.R.ggx.xx "
-                       "........R....g.. ........R..g.g.. ........R....g.. x...x...x...zzzz")
+    s.hit("bd", low, "X.xX.xX.X.xX.xX. X.xX.xX.X.xXxxXx X.xX.xX.X.xX.xX. X.xX.xX.XxxxXxxx "
+                     "X.xX.xX.X.xX.xX. X.xX.xX.X.xXxxXx X.xX.xX.X.xX.xX. X.x.X.x.XxxxXxxx")
+    s.hit("bd", low, "X.xxX.xxX.xxX.xx X.xxX.xxX.xxXxxx X.xxX.xxX.xxX.xx X.xxX.xxXxxxXxxx", bar=8, times=2)
+    s.hit("bd", low, "XxxxXxxxXxxxXxxx XxxxXxxxXxxxXxxx XxxxXxxxXxxxXxxx XxxxXxxxXxxxXxxx "
+                     "XxxxXxxxXxxxXxxx XxxxXxxxXxxxXxxx X...x...x...x... x...x...x.x.xxxx", bar=16)
+    s.hit("boots", pool(d.boots, "boss-boots", 6, 3), "X...x...X...x...", times=22)
+    s.hit("snare", sn, "....R..g.g..R.g. ....R..g.g..R.gg ....R..g.g..R.g. ....R.ggR.ggR.xx "
+                       "....R..g.g..R.g. ....R..g.g..R.gg ....R..g.g..R.g. x.x.R.x.R.xxzzzz")
     s.hit("snare", corps, "g.ggX.ggg.ggX.zg g.ggX.ggg.ggX.gg g.ggX.ggg.ggX.zg g.ggX.gXg.gXX.zz", bar=8, times=2)
     s.hit("snare", corps, "XggxggxgXggxggxg XggxggxgXggxggxg XggxggxgXggxggxg XggxggxgXggxggxx "
                           "XggxggxgXggxggxg XgxgXgxgXxXxXxXx R............... ................", bar=16)
@@ -85,11 +98,13 @@ def build():
     beep = "r:4 D6:2 r:6 D6:2 r:2"
     s.play("beeper", t.beeper, f"r:16 | r:16 | {beep} | r:16 | r:16 | r:16 | {beep} | r:16")
     s.play("beeper", t.beeper, "r:8 >D6:3 r:5 | >D6:3 r:5 >D6:3 r:5", bar=22)
-    s.hit("hat", pool(lambda v, r: d.hat(v, r, .12, .4), "boss-hat"), "x...o...x...o...", times=8)
-    s.hit("hat", pool(lambda v, r: d.hat(v, r, .2, .4), "boss-hat2"), "..x...x...x...x.", bar=8, times=14)
-    s.hit("crash", pool(d.crash, "boss-crash", 3, 2), "X............... ................ ................ ................", times=5)
+    s.hit("hat", pool(lambda v, r: d.hat(v, r, .16, .3), "boss-hat"), "X.x.X.x.X.x.X.x.", times=22)
+    s.hit("crash", pool(d.crash, "boss-crash", 3, 2), "X............... ................", times=11)
     s.hit("crash", pool(d.crash, "boss-crash", 3, 2), "X...............", bar=22)
+    r = s.buses["air"].r
+    for bar in (6, 14, 22):
+        s.sound("air", t.riser(3.0, r), bar, 2.0)
     r = s.buses["post"].r
     for bar, step, sound, place in ((7, 8, d.stamp(1, r, f=100), 0), (15, 14, d.bell(.9, r), .35), (22, 0, d.stamp(1, r, f=90), 0)):
         s.sound("post", sound, bar, step, place)
-    return s, s.master((-18,), bands=[("low", 85, 1.5), ("peak", 1000, -1.2, .6), ("peak", 3000, -1.0, .8)], glue=2)
+    return s, s.master((-14.8,), bands=[("low", 85, 1.5), ("peak", 1000, -1.2, .6), ("peak", 3000, -1.0, .8)], glue=2)

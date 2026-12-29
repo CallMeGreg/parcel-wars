@@ -1,29 +1,29 @@
 class_name Coach
 extends Control
-## Explains a thing once, the first time it matters. The world stops, a label points at the thing itself, a tap goes on.
+## Explains a thing once, the first time it matters. The world stops, a label points at the thing itself, a tap continues.
 ## On a first run that is how everything is taught; later it only speaks up when something is really new.
 
 const Ev := Battle.Ev
 const K := Battle.Kind
 
 const NOTES := {
-	gate = "Walk through it: more people. Shooting it makes the number go up.",
-	fire = "You fire by yourself. Stand in front of what you want to hit.",
-	touch = "One touch costs one person. When nobody is left, it is over.",
-	parcel = "Two parcels, and time for one. Shoot it down to zero to sign for it.",
-	signed = "Yours. It works for everybody in your squad, from now on.",
-	courier = "Nobody signed for this one, so it goes to them. You can still shoot it down.",
-	theirs = "They have it now, and so does everyone who comes after them.",
-	spare = "Your belt is full. It works for now, but the Depot has to find it a place.",
+	gate = "Walk through a blue gate to get more people. Shooting a big one raises its number.",
+	fire = "Firing is automatic. Stand in front of what you want to hit.",
+	touch = "Every enemy that touches you costs a person. When nobody is left, the run is over.",
+	parcel = "Two parcels, but only time for one. Shoot one down to earn it.",
+	signed = "This upgrade is yours. It works for your whole squad from now on.",
+	courier = "You didn't sign for this one, so it goes to the enemy. You can still shoot it down.",
+	theirs = "The enemy has this upgrade now. It works for all enemies still to come.",
+	spare = "Your Upgrades are full. This one works for now, but in the Depot you have to make room for it.",
 	throw = "Something lands where the ring is. Don't be there.",
-	chaos = "Total Chaos is ready. Press it when things get tight.",
-	minus = "This one takes people away. Leave it to them, and don't shoot it up.",
+	chaos = "Your Special is ready. Press it when things get tight.",
+	minus = "A red gate takes people away. Don't shoot it, and let the enemy walk into it.",
 	wall = "A divider. Once it is beside you, you stay on your side.",
 	barrel = "Barrels blow up. They don't care who is standing there.",
-	roller = "Nothing stops a steamroller. Not you, and not them.",
-	their_gate = "Gates work for anyone. That one was theirs.",
-	full = "Your squad is full. Some of those who don't fit leave a coin.",
-	three = "Three parcels now. One for you, two for them. Choose what they get, too.",
+	roller = "Nothing stops a steamroller. It flattens you and the enemy alike.",
+	their_gate = "Gates work for anyone. The enemy got to that one first.",
+	full = "Your squad is full, so this gate pays coins instead.",
+	three = "Three parcels now: one for you, two for the enemy. Choose what they get, too.",
 	coins = "A strongbox. Shoot it open.",
 }
 
@@ -83,7 +83,6 @@ func _say(id: String, text: String, target: Vector2) -> void:
 		_label = Kit.words("", Kit.BOLD, 19, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER)
 		add_child(_label)
 	_label.text = text
-	_label.add_theme_font_size_override("font_size", Kit.size(19))
 	_label.visible = true
 	_layout()
 
@@ -114,9 +113,7 @@ func react(e: Array) -> void:
 		Ev.GATE_THEM:
 			if not _open.has("gate") and e[2] < 40.0:
 				_say("their_gate", NOTES.their_gate, _where(e[1], e[2]))
-		Ev.JOIN:
-			if e[1] == 0:
-				_say("full", NOTES.full, _where(e[2], 0.0))
+		Ev.FULL: _say("full", NOTES.full, _where(e[2], 0.0))
 
 
 func tick(dt: float) -> void:
@@ -208,7 +205,7 @@ func _draw() -> void:
 			text = "Hold a side, or the arrow keys"
 		if size.x > size.y:
 			y += 58.0
-		var w := Kit.HEAD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.size(24)).x + 34.0
+		var w := Kit.HEAD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 34.0
 		Kit.slab(self, Rect2(size.x * 0.5 - w * 0.5, y - 21, w, 42), Paint.PAPER, null, 9.0)
 		Kit.write(self, text, Kit.HEAD, 24, Vector2(size.x * 0.5, y), Paint.INK)
 	if not blocking():
@@ -226,7 +223,7 @@ static func place(label: Label, target: Vector2, room: Vector2) -> Rect2:
 
 
 ## A paper label that points at something.
-static func bubble(on: Control, r: Rect2, target: Vector2, room: Vector2, t: float, hint := "Tap to go on") -> void:
+static func bubble(on: Control, r: Rect2, target: Vector2, room: Vector2, t: float) -> void:
 	var above := target.y > room.y * 0.5
 	var pop := 1.0 - pow(1.0 - clampf(t / 0.16, 0.0, 1.0), 3.0)
 	on.draw_rect(Rect2(Vector2.ZERO, room), Color(0.07, 0.06, 0.14, 0.34 * pop))
@@ -238,4 +235,4 @@ static func bubble(on: Control, r: Rect2, target: Vector2, room: Vector2, t: flo
 	on.draw_colored_polygon(PackedVector2Array([Vector2(tip - 15, edge - dir * 4), Vector2(tip + 15, edge - dir * 4), Vector2(tip, edge + dir * 20)]), Paint.INK)
 	Kit.slab(on, r, Paint.PAPER, Kit.PAPER, 12.0, 3.0, 4.0)
 	on.draw_colored_polygon(PackedVector2Array([Vector2(tip - 10, edge - dir * 6), Vector2(tip + 10, edge - dir * 6), Vector2(tip, edge + dir * 13)]), Paint.PAPER)
-	Kit.write(on, hint, Kit.SUB, 15, Vector2(r.get_center().x, r.end.y - 19), Color(Paint.INK, 0.45 + 0.2 * sin(t * 4.0)))
+	Kit.tap_hint(on, Vector2(r.get_center().x, r.end.y - 19), t)

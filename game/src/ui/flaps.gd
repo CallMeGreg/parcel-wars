@@ -58,7 +58,7 @@ func _draw() -> void:
 		draw_rect(Rect2(edge - 2.0, 0, 4.0, h), Paint.INK)
 		var c := Vector2(r.get_center().x, h * 0.5)
 		draw_set_transform(c, -0.10 if side == 0 else 0.08)
-		Kit.write(self, "TOTAL" if side == 0 else "CHAOS", Kit.STENCIL, 46.0 / Kit.text_scale, Vector2.ZERO, Color(Paint.INK, 0.82))
+		Kit.write(self, "PARCEL" if side == 0 else "WARS", Kit.STENCIL, 39.0, Vector2.ZERO, Color(Paint.INK, 0.82))
 		draw_set_transform(Vector2.ZERO)
 	if shut > 0.96:
 		var y := h * 0.5

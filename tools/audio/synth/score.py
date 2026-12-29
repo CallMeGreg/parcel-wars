@@ -17,6 +17,7 @@ from .dsp import (SR, compress, convolve, db, eq, fade, lp, limiter_gain, loudne
                   true_peak_db, wrap)
 
 STRENGTH = {"X": 1.0, "x": .76, "o": .54, "g": .27}
+CABINET = (("hp", 85), ("peak", 430, -3.0, .8), ("peak", 2100, 3.5, .9), ("lp", 4200, 4))  # what a guitar speaker leaves of a distorted sound
 
 
 def melody(text, bar=16):
@@ -75,9 +76,10 @@ def bars(text, start, stop):
 
 
 class Bus:
-    def __init__(self, song, name, level, stem, place, send, bands, drive, squeeze, late, loose, width, sway):
+    def __init__(self, song, name, level, stem, place, send, bands, drive, squeeze, late, loose, width, sway, speaker):
         self.song, self.name, self.level, self.stem, self.place, self.send = song, name, level, stem, place, send or {}
         self.bands, self.drive, self.squeeze, self.late, self.loose, self.width, self.sway = bands, drive, squeeze, late, loose, width, sway
+        self.speaker = speaker
         self.r = rng(song.name, name)
         self.sound = np.zeros((2, song.n))
 
@@ -124,7 +126,7 @@ class Bus:
             x = compress(x, -20, self.squeeze, .008, .10)
         if self.drive:
             x = saturate(x, self.drive, .1)
-        return x
+        return eq(x, *self.speaker) if self.speaker else x
 
 
 class Song:
@@ -149,13 +151,19 @@ class Song:
         u = u * 2 * self.swing if u < 1 else 2 * self.swing + (u - 1) * 2 * (1 - self.swing)
         return (pair + u) * self.step + self.zero
 
-    def bus(self, name, level, stem="base", place=0.0, send=None, bands=(), drive=0.0, squeeze=0.0, late=0.0, loose=.003, width=1.0, sway=None):
+    def bus(self, name, level, stem="base", place=0.0, send=None, bands=(), drive=0.0, squeeze=0.0, late=0.0, loose=.003, width=1.0, sway=None,
+            speaker=()):
         """A channel of the desk. `level` is its loudness in LUFS, measured only while it plays, `send` {room: dB},
-        `late` and `loose` how far behind the beat and how unsteady it plays in seconds, `sway` (Hz, depth) of a stereo tremolo."""
-        self.buses[name] = Bus(self, name, level, stem, place, send, bands, drive, squeeze, late, loose, width, sway)
+        `late` and `loose` how far behind the beat and how unsteady it plays in seconds, `sway` (Hz, depth) of a stereo tremolo,
+        `speaker` an equaliser behind the drive."""
+        self.buses[name] = Bus(self, name, level, stem, place, send, bands, drive, squeeze, late, loose, width, sway, speaker)
         return self.buses[name]
 
     # --- playing -------------------------------------------------------------------------------------------------------
+
+    def amp(self, name, level, stem="base", place=0.0, drive=5.0, **kw):
+        """A guitar amplifier: what is played into it together is distorted together, and comes out of a speaker."""
+        return self.bus(name, level, stem, place, kw.pop("send", {"room": -14}), (("hp", 70), ("peak", 700, 3.0, .7)), drive, 3.0, speaker=CABINET, **kw)
 
     def play(self, bus, fn, text, bar=0, times=1, gain=1.0, short=1.0, place=0.0, players=((0.0, 0.0),), strum=0.0, art="", octave=0, **kw):
         """Notes on an instrument. players: (place, cents) for every member of a section; strum: seconds between chord notes."""

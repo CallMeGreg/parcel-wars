@@ -82,8 +82,11 @@ func test_gates() -> void:
 	same(b.people(), 1, "a gate never takes the last one")
 	b = road({people = 33})
 	b._through_gate(b.add_gate(0.0, 0.0, 8))
-	same(b.people(), 35, "there is room for so many")
-	check(b.coins.size() > 0, "the others leave coins")
+	same([b.people(), b.coins.size()], [35, 3], "two fit, and the other six leave three coins")
+	b._through_gate(b.add_gate(0.0, 0.0, 1))
+	same([b.people(), b.coins.size()], [35, 4], "even the smallest gate pays when nobody fits")
+	go(b, 1.0)
+	same(b.purse, 4, "and the coins find their way to you")
 	b = road({you = {flyers = 1}, people = 1})
 	b._through_gate(b.add_gate(0.0, 0.0, 8))
 	same(b.people(), 11, "Now Hiring brings a quarter more")
@@ -161,6 +164,38 @@ func test_the_sender_gives_back_and_loses_it() -> void:
 	b._open(p)
 	check(b.boss.hp < hp, "signing for it hurts")
 	check(Belts.find(b.belt, "gloves") >= 0 and b.belt[Belts.find(b.belt, "gloves")].lv == 3, "and all three are yours")
+	b.boss = null
+
+
+func test_a_boss_takes_the_gates_with_it() -> void:
+	for w: int in Content.BOSS_WAVES:
+		var r := Run.start({seed = 2, unlocked = Content.PARCELS.keys()})
+		r.wave = w
+		r.people = 20
+		var b := Battle.new(r.setup())
+		go(b, 4.0)
+		var had := b.people()
+		b.add_gate(0.0, 8.0, 5)
+		b.add_gate(3.0, 40.0, -5)
+		b.boss.d = 17.0
+		b.boss.fall()
+		go(b, STEP)
+		same(b.props.filter(func(p: Battle.Prop) -> bool: return p.kind == Battle.Kind.GATE), [], "gates after boss %d" % w)
+		go(b, 1.5)
+		check(not b.done and b.coins.size() > 7, "its coins are still on the road after boss %d" % w)
+		go(b, 12.0)
+		check(b.won and b.purse > 7, "there was time to pick them up after boss %d: %d" % [w, b.purse])
+		check(b.people() <= had, "nobody else has joined after boss %d" % w)
+		b.boss = null
+
+
+func test_a_boss_never_drops_its_coins_behind_you() -> void:
+	var r := Run.start({seed = 2})
+	r.wave = 5
+	var b := Battle.new(r.setup())
+	b.boss.d = -1.0  # where a charge ends
+	b.boss.fall()
+	check(b.coins.all(func(c: Array) -> bool: return c[1] > 3.0), "they can all be reached")
 	b.boss = null
 
 

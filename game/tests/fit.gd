@@ -1,6 +1,6 @@
 extends Node
-## Builds every screen at the size of every kind of device, with small and large text, and complains about whatever sticks out of the
-## safe area or is cut off. A screen that fits here fits there.
+## Builds every screen at the size of every kind of device and complains about whatever sticks out of the safe area or is cut off. A
+## screen that fits here fits there.
 ##
 ##   Godot --headless --path game res://tests/fit.tscn [-- --only=depot] [--device=se]
 
@@ -15,11 +15,12 @@ const DEVICES := {
 	mac = [Vector2(1280, 800), Vector4.ZERO],
 	mac_small = [Vector2(960, 600), Vector4.ZERO],
 }
-const STATES := ["title", "title_run", "envelope", "depot_2", "depot_boss", "depot_double", "depot_counter", "depot_hand", "depot_pick", "depot_mix", "receipt", "receipt_boss",
-	"parcel", "yours", "settings", "settings_tilt", "pause", "catalogue", "album", "end", "picks", "news", "news_2", "news_3", "wave", "tour"]
+const STATES := ["title", "title_run", "envelope", "depot_2", "depot_boss", "depot_last", "depot_double", "depot_counter", "depot_hand", "depot_pick", "depot_mix", "receipt", "receipt_boss",
+	"parcel", "yours", "settings", "settings_tilt", "pause", "catalogue", "album", "end", "picks", "news", "news_2", "news_3", "wave", "tour", "tour_2",
+	"tour_3", "tour_4"]
 
 var bad := 0
-var tight := {}  ## screen -> for each text size, [how large its text ends up after shrinking to fit, on which device]
+var tight := {}  ## screen -> [how large its text ends up after shrinking to fit, on which device]
 
 
 func _ready() -> void:
@@ -33,53 +34,65 @@ func _ready() -> void:
 	for name_: String in DEVICES:
 		if device != "" and device != name_:
 			continue
-		for text in 3:
-			for state: String in STATES:
-				if only == "" or state.begins_with(only):
-					await _try(name_, text, state)
-	print("how large text ends up at each of the three sizes, on the tightest device:")
+		for state: String in STATES:
+			if only == "" or state.begins_with(only):
+				await _try(name_, state)
+	print("how large text ends up on the tightest device:")
 	for state: String in tight:
-		var t: Array = tight[state]
-		print("  %-14s  %.2f %-9s  %.2f %-9s  %.2f %-9s" % [state, t[0][0], t[0][1], t[1][0], t[1][1], t[2][0], t[2][1]])
-		if t[0][0] < 0.85 or t[2][0] < 1.0:
+		print("  %-14s  %.2f %s" % [state, tight[state][0], tight[state][1]])
+		if tight[state][0] < 0.85:
 			bad += 1
-			print("  ^ too small to read, or the large text is not large")
+			print("  ^ too small to read")
 	print("fit: ", "ok" if bad == 0 else "%d problems" % bad)
 	get_tree().quit(1 if bad else 0)
 
 
-func _try(device: String, text: int, state: String) -> void:
+func _try(device: String, state: String) -> void:
 	var points: Vector2 = DEVICES[device][0]
 	var k := App.units(points)
 	var view := SubViewport.new()
 	view.size = Vector2i((points / k).round())
 	add_child(view)
 	App.insets = (DEVICES[device][1] as Vector4) / k
-	Kit.text_scale = App.TEXT_SIZES[text]
 	App.settings.controls = "tilt" if state == "settings_tilt" else "hold"
 	var main := _make(view, state)
 	for i in (45 if state == "depot_pick" else 8):
 		await get_tree().process_frame
 	for f: Fit in main.find_children("*", "Fit", true, false):
-		if not tight.has(state):
-			tight[state] = [[9.0, ""], [9.0, ""], [9.0, ""]]
-		var seen: float = f._k * Kit.text_scale
-		if seen < tight[state][text][0]:
-			tight[state][text] = [seen, device]
+		if not tight.has(state) or f._k < tight[state][0]:
+			tight[state] = [f._k, device]
 	var safe := Rect2(App.insets.x, App.insets.y, view.size.x - App.insets.x - App.insets.z, view.size.y - App.insets.y - App.insets.w).grow(1.0)
 	var found := {}
 	_look(main.over_all if main.sheet else main.screen, safe, found, "")
 	for what: String in found:
 		bad += 1
-		print("%-9s text %d  %-14s %s" % [device, text, state, what])
+		print("%-9s %-14s %s" % [device, state, what])
 	if state == "depot_mix":
 		var shown := (main.screen as DepotScreen)._next.find_children("*", "Tile", true, false).map(func(t: Tile) -> String: return t.id)
 		for id: String in App.run.manifest() + App.run.manifest(App.run.wave + 1):
 			if not shown.has(id):
 				bad += 1
-				print("%-9s text %d  Mix does not see %s" % [device, text, id])
+				print("%-9s Mix does not see %s" % [device, id])
+	if state == "envelope":
+		await _turn_through(device, main.screen as EnvelopeScreen)
 	view.queue_free()
 	await get_tree().process_frame
+
+
+## The box about a captain has one size, whoever it is about and whether they are unlocked or not.
+func _turn_through(device: String, screen: EnvelopeScreen) -> void:
+	var sizes := {}
+	for wins: int in [1, 0]:
+		App.profile.wins = wins
+		App.profile.best = 20 * wins
+		for i in Content.CAPTAINS.size():
+			screen.turn(1)
+			for k in 4:
+				await get_tree().process_frame
+			sizes[screen.find_children("*", "PanelContainer", true, false)[0].size.round()] = App.profile.captain
+	if sizes.size() > 1:
+		bad += 1
+		print("%-9s the box about a captain changes its size: %s" % [device, sizes])
 
 
 func _look(n: Node, safe: Rect2, found: Dictionary, path: String) -> void:
@@ -126,10 +139,9 @@ func _make(view: SubViewport, state: String) -> Main:
 	p.chaos_open = 2
 	p.stamps = {headcount = 2, sure_shot = 1, junk_mail = 1, haggler = 1, overtime = 1, light_feet = 3}
 	p.envelope = ["headcount", "sure_shot", "junk_mail"]
-	p.against = "quick_hands"
 	p.captain = "mix" if state == "depot_mix" else "moose"
 	p.picks = 1
-	var wave: int = {depot_2 = 2, depot_boss = 15, depot_double = 17, receipt_boss = 16}.get(state, 18)
+	var wave: int = {depot_2 = 2, depot_boss = 15, depot_last = 20, depot_double = 17, receipt_boss = 16}.get(state, 18)
 	var run := Run.start({seed = 4, captain = p.captain, unlocked = Content.PARCELS.keys(), stamps = p.on_envelope()})
 	run.wave = wave
 	run.places = 8
@@ -177,7 +189,10 @@ func _make(view: SubViewport, state: String) -> Main:
 			main._show(DepotScreen.new(main))
 			var depot := main.screen as DepotScreen
 			match state:
-				"tour": depot._explain()
+				"tour", "tour_2", "tour_3", "tour_4":
+					depot._explain()
+					for i in int(state.trim_prefix("tour").trim_prefix("_")) - 1:
+						(depot.find_children("*", "Tour", true, false)[0] as Tour)._next()
 				"parcel": depot._shelf_info(null, 1)
 				"yours": depot._picked_yours(1, depot.your_belt._tiles[1])
 				"depot_pick":

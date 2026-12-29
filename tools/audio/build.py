@@ -1,4 +1,4 @@
-"""Builds the soundtrack and all sound effects of Total Chaos from nothing but arithmetic.
+"""Builds the soundtrack and all sound effects of Parcel Wars from nothing but arithmetic.
 
     build.py                      everything
     build.py music [name ...]     all music, or some pieces (title depot wave_first ... boss_final jingles)

@@ -151,13 +151,14 @@ func _process(dt: float) -> void:
 		_finish(dt)
 
 
-## The music follows the fight: `heat` rises with the number of them who are close.
+## The music follows the fight: `heat` rises with the number of them who are close. It never goes away altogether, or half of a wave would
+## sound like a stroll.
 func _mix(dt: float) -> void:
 	var near := 0.0
 	for i in battle.fn:
 		if battle.fd[i] < 16.0:
 			near += 1.0
-	var want := clampf(near / (9.0 + battle.wave * 0.9), 0.0, 1.0)
+	var want := lerpf(0.4, 1.0, clampf(near / (6.0 + battle.wave * 0.5), 0.0, 1.0))
 	if battle.boss and not battle.boss.beaten:
 		want = maxf(want, 0.6)
 	_heat = lerpf(_heat, want, 1.0 - exp(-(3.0 if want > _heat else 0.8) * dt))
@@ -176,7 +177,7 @@ func _mix(dt: float) -> void:
 		if battle.ftype[i] == F.THIEF:
 			Sfx.hum("courier", 1.25)
 		elif battle.ftype[i] == F.DRUMMER and battle.fd[i] < 34.0:
-			_often("drum", 0.5, 0.9 + 0.2 * randf())
+			_often("drum", Sfx.beat(), 0.9 + 0.2 * randf())
 			break
 
 
@@ -194,7 +195,7 @@ func _finish(dt: float) -> void:
 			App.play("lose")
 			Sfx.hush(6.0)
 			App.buzz("warning")
-			hud.shout("RETURNED\nTO SENDER".split("\n")[0], "to sender", Paint.RED, 2.4)
+			hud.shout("WASTED", "", Paint.RED, 2.4)
 			slow_motion(0.25, 1.6)
 	_over_t += dt
 	if _over_t > (1.35 if battle.won else 2.3) and _over_t < 90.0:
@@ -247,14 +248,13 @@ func _react(e: Array) -> void:
 			_often("hat_lost", 0.08)
 			App.buzz("light")
 		Ev.JOIN:
-			if e[1] > 0:
-				_often("join", 0.05)
-				if e[4] == "gate":
-					hud.say("+%d" % e[1], _at(e[2], 0.0, 2.8), Paint.BLUE_LIGHT, 32.0)
-				else:
-					hud.say("+1", _at(e[2], e[3]), Paint.BLUE_LIGHT, 18.0)
-			elif e[4] == "gate":
-				hud.say("FULL", _at(e[2], 0.0, 2.8), Paint.GOLD, 24.0)
+			_often("join", 0.05)
+			if e[4] == "gate":
+				hud.say("+%d" % e[1], _at(e[2], 0.0, 2.8), Paint.BLUE_LIGHT, 32.0)
+			else:
+				hud.say("+1", _at(e[2], e[3]), Paint.BLUE_LIGHT, 18.0)
+		Ev.FULL:
+			hud.say("+%d %s" % [e[1], "coin" if e[1] == 1 else "coins"], _at(e[2], 0.0, 1.6), Paint.GOLD, 26.0)
 		Ev.GATE_YOU:
 			App.play("gate" if e[3] > 0 else "gate_them")
 			App.buzz("medium")
@@ -269,7 +269,7 @@ func _react(e: Array) -> void:
 		Ev.OPENED:
 			App.play("open")
 			App.buzz("heavy")
-			hud.ribbon("Yours" if e[5] else "Yours, but the belt is full", e[3], "you", e[6])
+			hud.ribbon("Your upgrade" if e[5] else "Yours, but no free slot", e[3], "you", e[6])
 			hud.fly(e[3], "you", _at(e[1], e[2]))
 			App.profile.meet(e[3], "you")
 		Ev.UNCLAIMED:
@@ -277,13 +277,13 @@ func _react(e: Array) -> void:
 		Ev.DELIVERED:
 			App.play("delivered")
 			App.buzz("warning")
-			hud.ribbon("Theirs", e[3], "them", e[5])
+			hud.ribbon("Enemy upgrade", e[3], "them", e[5])
 			hud.fly(e[3], "them", _at(e[1], e[2]))
 			App.profile.meet(e[3], "them")
 		Ev.DENIED:
 			App.play("denied")
 			App.buzz("success")
-			hud.say("NOBODY'S!", _at(e[1], e[2]), Paint.YELLOW, 26.0)
+			hud.say("DENIED!", _at(e[1], e[2]), Paint.YELLOW, 26.0)
 		Ev.STOLEN:
 			if e[3] != "person":
 				App.play("stolen")
@@ -345,7 +345,7 @@ func _react(e: Array) -> void:
 			App.buzz("swell")
 			slow_motion(0.12, 0.22)
 			run.tally.chaos += 1
-			hud.shout("TOTAL CHAOS!", Content.CAPTAINS[battle.captain].move, Paint.YELLOW, 1.6)
+			hud.shout("%s!" % Content.CAPTAINS[battle.captain].move.to_upper(), "", Paint.YELLOW, 1.6)
 		Ev.CHAOS_END:
 			App.play("chaos_end")
 		Ev.BOSS:
@@ -381,7 +381,7 @@ func _boss(e: Array) -> void:
 			App.buzz("swell")
 			slow_motion(0.22, 1.5)
 			view.stage.bump(1.0)
-			hud.shout("DELIVERED!", "", Paint.YELLOW, 2.2)
+			hud.shout("THREAT\nNEUTRALIZED", "", Paint.YELLOW, 2.2)
 		"phase":
 			App.play("boss_phase")
 			App.buzz("heavy")
@@ -393,7 +393,7 @@ func _boss(e: Array) -> void:
 		"thief":
 			App.play("thief")
 			App.buzz("warning")
-			hud.ribbon("Stolen from your belt", e[4], "them")
+			hud.ribbon("Stolen from Your Upgrades", e[4], "them")
 		"beam":
 			App.play("carrier_beam")
 			App.buzz("heavy")

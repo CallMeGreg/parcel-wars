@@ -2,7 +2,7 @@ extends Node
 ## Plays the sounds and the music. What exists, how loud and how often comes from assets/audio/manifest.json (see tools/audio).
 ##
 ## A wave's music has three stems in one synchronised stream: the base always plays, `heat` comes in as the horde gets closer, `chaos`
-## while Total Chaos lasts. They are fades in amplitude, because the stems are made to add up to a finished mix.
+## while a Special lasts. They are fades in amplitude, because the stems are made to add up to a finished mix.
 
 const FADE := 0.8
 
@@ -164,6 +164,11 @@ func _song(name_: String) -> AudioStream:
 	if stream is AudioStreamOggVorbis:
 		stream.loop = _music[name_].get("loop", true)
 	return stream
+
+
+## Seconds from one beat of this music to the next.
+func beat() -> float:
+	return 60.0 / float(_music.get(_now, _music.get(_now + "_base", {})).get("bpm", 120.0))
 
 
 func layers(heat: float, chaos: float) -> void:

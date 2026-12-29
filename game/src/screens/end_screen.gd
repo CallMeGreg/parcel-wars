@@ -52,7 +52,7 @@ func _result() -> void:
 	var run := App.run
 	_clear()
 	_root.add_child(Kit.space(true))
-	var verdict := Verdict.new("DELIVERED" if _won else "RETURNED\nTO SENDER", Paint.BLUE_DARK if _won else Paint.RED_DARK)
+	var verdict := Verdict.new("DELIVERED" if _won else "WASTED", Paint.BLUE_DARK if _won else Paint.RED_DARK)
 	_root.add_child(verdict)
 	var card := DepotScreen.Card.new(Paint.PAPER)
 	var c := Kit.column(6)
@@ -63,7 +63,7 @@ func _result() -> void:
 	g.columns = 2
 	g.add_theme_constant_override("h_separation", 18)
 	g.add_theme_constant_override("v_separation", 2)
-	for pair: Array in [["Sent home", run.tally.kills], ["People lost", run.tally.lost], ["Parcels signed", run.tally.signed], ["Parcels they got", run.tally.delivered]]:
+	for pair: Array in [["Enemies killed", run.tally.kills], ["Friendlies lost", run.tally.lost], ["Parcels earned", run.tally.signed], ["Parcels lost", run.tally.delivered]]:
 		var row := Kit.row(6)
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var l := Kit.label(pair[0], Kit.BOLD, 15, Color(Paint.INK, 0.7))
@@ -82,7 +82,7 @@ func _result() -> void:
 	var loyal := Loyalty.new(_news.had, _news.punched)
 	_root.add_child(loyal)
 	_root.add_child(Kit.space(true))
-	var b := Btn.make("Go on", "blue", 26.0, _next)
+	var b := Btn.make("Continue", "blue", 26.0, _next)
 	_root.add_child(b)
 	await get_tree().create_timer(0.35).timeout
 	if is_instance_valid(verdict):
@@ -102,7 +102,7 @@ func _next() -> void:
 		main.title()
 
 
-# --- a stamp for you, one for them --------------------------------------------------------------------------------------------------------
+# --- a stamp to keep ---------------------------------------------------------------------------------------------------------------------
 
 func _picks() -> void:
 	_clear()
@@ -114,12 +114,8 @@ func _picks() -> void:
 		return
 	_root.add_child(Kit.space(true))
 	_root.add_child(Kit.words("Keep one", Kit.STENCIL, 42, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
-	if two.size() > 1:
-		_root.add_child(Kit.words("They get the other one, for your next run.", Kit.BOLD, 18, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
 	var row := Kit.row(12, BoxContainer.ALIGNMENT_CENTER)
-	for i in two.size():
-		var id: String = two[i]
-		var other: String = two[1 - i] if two.size() > 1 else ""
+	for id: String in two:
 		var card := DepotScreen.Card.new(Paint.PAPER)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var c := Kit.column(7)
@@ -131,12 +127,8 @@ func _picks() -> void:
 		var you := Kit.words(Content.stamp_text(id, lv), Kit.BOLD, 15, Paint.BLUE_DARK, HORIZONTAL_ALIGNMENT_CENTER)
 		you.custom_minimum_size.y = 62
 		c.add_child(you)
-		if two.size() > 1:
-			var them := Kit.words("Them: " + Content.STAMPS[id].them_text, Kit.BOLD, 14, Paint.RED_DARK, HORIZONTAL_ALIGNMENT_CENTER)
-			them.custom_minimum_size.y = 56
-			c.add_child(them)
 		var b := Btn.make("Keep", "blue", 23.0, func() -> void:
-			p.take(id, other)
+			p.take(id)
 			App.save_profile()
 			App.play("stamp")
 			App.play("reward")
@@ -174,7 +166,7 @@ func _news_page() -> void:
 	for i in mini(3 if size.x > size.y else 4, _queue.size()):
 		_root.add_child(_boxed((_queue.pop_front() as Callable).call()))
 	_root.add_child(Kit.space(true))
-	_root.add_child(Btn.make("Good", "blue", 26.0, main.title if _queue.is_empty() else _news_page))
+	_root.add_child(Btn.make("Continue", "blue", 26.0, main.title if _queue.is_empty() else _news_page))
 	App.play("unlock")
 
 
@@ -247,13 +239,9 @@ class Verdict:
 		var s := lerpf(2.6, 1.0, k)
 		draw_set_transform(size * 0.5, -0.10, Vector2(s, s))
 		var c := Color(color, k)
-		var lines := text.split("\n")
-		var fs := 47.0 if lines.size() > 1 else 54.0
-		var h := fs * 1.0 * lines.size() + 26.0
-		var w := 0.0
-		for l in lines:
-			w = maxf(w, Kit.STENCIL.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs)).x)
-		w += 34.0
+		var fs := minf(74.0, 54.0 * 290.0 / Kit.STENCIL.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 54).x)
+		var h := fs + 26.0
+		var w := Kit.STENCIL.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(fs)).x + 34.0
 		for g: Array in [[0.0, 6.0], [10.0, 2.5]]:
 			var box := StyleBoxFlat.new()
 			box.draw_center = false
@@ -261,13 +249,13 @@ class Verdict:
 			box.set_border_width_all(int(g[1]))
 			box.set_corner_radius_all(int(12 - g[0] * 0.5))
 			draw_style_box(box, Rect2(-w * 0.5, -h * 0.5, w, h).grow(-g[0]))
-		for i in lines.size():
-			Kit.write(self, lines[i], Kit.STENCIL, fs / Kit.text_scale, Vector2(0, (i - (lines.size() - 1) * 0.5) * fs * 0.96), c)
+		Kit.write(self, text, Kit.STENCIL, fs, Vector2.ZERO, c)
 
 
 ## The card with the holes.
 class Loyalty:
 	extends Control
+	const ROW := 5
 	var had := 0
 	var more := 0
 	var shown := 0
@@ -277,7 +265,7 @@ class Loyalty:
 		had = had_
 		more = more_
 		shown = had
-		custom_minimum_size = Vector2(300, 118)
+		custom_minimum_size = Vector2(300, 132)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func punch() -> void:
@@ -301,27 +289,29 @@ class Loyalty:
 
 	func _draw() -> void:
 		var w := minf(size.x, 340.0)
-		var r := Rect2((size.x - w) * 0.5, 0, w, 112)
+		var r := Rect2((size.x - w) * 0.5, 0, w, 126)
 		Kit.slab(self, r, Color("bfe0ff"), null, 12.0, 3.0, 5.0)
-		Kit.write(self, "LOYALTY CARD", Kit.STENCIL, 19.0 / Kit.text_scale, Vector2(r.position.x + 16, 20), Paint.INK, HORIZONTAL_ALIGNMENT_LEFT)
-		Kit.write(self, "5 waves = 1 stamp", Kit.SUB, 15.0 / Kit.text_scale, Vector2(r.end.x - 16, 20), Color(Paint.INK, 0.7), HORIZONTAL_ALIGNMENT_RIGHT)
+		Kit.write(self, "LOYALTY CARD", Kit.STENCIL, 19.0, Vector2(r.position.x + 16, 20), Paint.INK, HORIZONTAL_ALIGNMENT_LEFT)
 		var full := shown / Profile.HOLES
 		var here := shown % Profile.HOLES
 		if here == 0 and shown > 0:
 			here = Profile.HOLES
 			full -= 1
 		for i in Profile.HOLES:
-			var at := Vector2(r.position.x + w * (0.12 + 0.19 * i), 66)
+			var at := Vector2(r.position.x + w * (0.12 + 0.19 * (i % ROW)), 56 + 40 * (i / ROW))
 			var k := 1.0 + (0.35 * pop if i == here - 1 else 0.0)
 			if i < here:
-				draw_circle(at, 21 * k, Paint.INK, true, -1, true)
-				draw_circle(at, 18 * k, Paint.KRAFT_DARK, true, -1, true)
+				draw_circle(at, 17 * k, Paint.INK, true, -1, true)
+				draw_circle(at, 14.5 * k, Paint.KRAFT_DARK, true, -1, true)
 				if i == Profile.HOLES - 1:
-					Glyph.draw(self, "star", at, 26 * k, Paint.YELLOW)
+					Glyph.draw(self, "star", at, 22 * k, Paint.YELLOW)
 			else:
-				draw_arc(at, 19, 0, TAU, 36, Color(Paint.INK, 0.5), 2.0, true)
-				Kit.write(self, str(i + 1) if i < Profile.HOLES - 1 else "", Kit.HEAD, 18.0 / Kit.text_scale, at, Color(Paint.INK, 0.45))
+				draw_arc(at, 15.5, 0, TAU, 36, Color(Paint.INK, 0.5), 2.0, true)
 				if i == Profile.HOLES - 1:
-					Glyph.draw(self, "stamp", at, 20, Color(Paint.INK, 0.5))
+					Glyph.draw(self, "stamp", at, 17, Color(Paint.INK, 0.5))
+				else:
+					Kit.write(self, str(i + 1), Kit.HEAD, 16.0, at, Color(Paint.INK, 0.45))
 		if full > 0:
-			Kit.write(self, "+%d full" % full, Kit.HEAD, 17.0 / Kit.text_scale, Vector2(r.get_center().x, 98), Paint.RED_DARK)
+			Kit.write(self, "+%d full" % full, Kit.HEAD, 17.0, Vector2(r.end.x - 16, 20), Paint.RED_DARK, HORIZONTAL_ALIGNMENT_RIGHT)
+		else:
+			Kit.write(self, "%d waves = 1 stamp" % Profile.HOLES, Kit.SUB, 15.0, Vector2(r.end.x - 16, 20), Color(Paint.INK, 0.7), HORIZONTAL_ALIGNMENT_RIGHT)

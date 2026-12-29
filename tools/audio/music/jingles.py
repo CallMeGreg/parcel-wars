@@ -32,7 +32,7 @@ def win_wave():
 
 
 def lose():
-    """'They get the other one', on a trombone with a plunger. Then the stamp comes down: returned to sender."""
+    """'They get the other one', on a trombone with a plunger. Then the stamp comes down: wasted."""
     s = Song("lose", 116, 2, loop=False, tail=.35)
     s.bus("bone", -18.5, place=-.05, send={"room": -10, "plate": -13}, loose=.004)
     s.bus("tuba", -22.5, place=.1, send={"room": -11}, loose=.005)
