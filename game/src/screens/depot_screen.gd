@@ -584,7 +584,7 @@ func _explain() -> void:
 	elif _service.visible and p.first("service"):
 		stops = [[_service, "Some Depots will offer an extra buff or enemy debuff for sale."]]
 	elif run.wave == 6 and p.first("express"):
-		stops = [[their_belt, "Express: the enemy has one more upgrade slot now. So do you."]]
+		stops = [[their_belt, your_belt, "+1 upgrade slot\nand enemy upgrade slot."]]
 	elif run.manifest().size() == 3 and p.first("triple"):
 		stops = [[_next, "Deliveries can have up to three parcels now. The enemy gets everything you don't."]]
 	if stops.is_empty():

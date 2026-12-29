@@ -17,7 +17,7 @@ const DEVICES := {
 }
 const STATES := ["title", "title_run", "envelope", "depot_2", "depot_boss", "depot_last", "depot_double", "depot_counter", "depot_hand", "depot_pick", "depot_mix", "receipt", "receipt_boss",
 	"parcel", "yours", "settings", "settings_tilt", "pause", "catalogue", "album", "end", "picks", "news", "news_2", "news_3", "wave", "tour", "tour_2",
-	"tour_3", "tour_4"]
+	"tour_3", "tour_4", "tour_express"]
 
 var bad := 0
 var tight := {}  ## screen -> [how large its text ends up after shrinking to fit, on which device]
@@ -73,10 +73,25 @@ func _try(device: String, state: String) -> void:
 			if not shown.has(id):
 				bad += 1
 				print("%-9s Mix does not see %s" % [device, id])
+	if state == "tour_express":
+		_both_rows(device, main.screen as DepotScreen)
 	if state == "envelope":
 		await _turn_through(device, main.screen as EnvelopeScreen)
 	view.queue_free()
 	await get_tree().process_frame
+
+
+## The first boss gives both sides a slot: the tip lights both rows, wherever they are on this device, and covers neither.
+func _both_rows(device: String, depot: DepotScreen) -> void:
+	var tour: Tour = depot.find_children("*", "Tour", true, false)[0]
+	var lit := tour._lit()
+	for row: BeltRow in [depot.their_belt, depot.your_belt]:
+		if not lit.any(func(r: Rect2) -> bool: return r.encloses(row.get_global_rect())):
+			bad += 1
+			print("%-9s the tip about a new slot does not light the upgrades of %s" % [device, row.side])
+	if lit.any(func(r: Rect2) -> bool: return r.intersects(tour._box)):
+		bad += 1
+		print("%-9s the tip about a new slot covers what it is about" % device)
 
 
 ## The box about a captain has one size, whoever it is about and whether they are unlocked or not.
@@ -145,7 +160,7 @@ func _make(view: SubViewport, state: String) -> Main:
 	p.envelope = ["headcount", "sure_shot", "junk_mail"]
 	p.captain = "mix" if state == "depot_mix" else "moose"
 	p.picks = 1
-	var wave: int = {depot_2 = 2, depot_boss = 15, depot_last = 20, depot_double = 17, receipt_boss = 16}.get(state, 18)
+	var wave: int = {depot_2 = 2, depot_boss = 15, depot_last = 20, depot_double = 17, receipt_boss = 16, tour_express = 6}.get(state, 18)
 	var run := Run.start({seed = 4, captain = p.captain, unlocked = Content.PARCELS.keys(), stamps = p.on_envelope()})
 	run.wave = wave
 	run.places = 8
@@ -197,6 +212,10 @@ func _make(view: SubViewport, state: String) -> Main:
 					depot._explain()
 					for i in int(state.trim_prefix("tour").trim_prefix("_")) - 1:
 						(depot.find_children("*", "Tour", true, false)[0] as Tour)._next()
+				"tour_express":
+					for id: String in ["depot", "hand", "queue", "red", "service"]:
+						p.seen[id] = true
+					depot._explain()
 				"parcel": depot._shelf_info(null, 1)
 				"yours": depot._picked_yours(1, depot.your_belt._tiles[1])
 				"depot_pick":
