@@ -9,7 +9,7 @@ Everything goes through the scripts in `tools/build`. Each one explains itself w
 |-----------|-----------------------------------|------------------------------|
 | Bundle id | `com.callmegreg.parcelwars.test`  | `com.callmegreg.parcelwars`  |
 | For       | play-testing                      | the App Store                |
-| Icon      | hazard stripes and the goose      | blue against red             |
+| Icon      | half Pip, half goose, striped rim | half Pip, half Grunt         |
 
 They are separate apps to the system: both can be on one phone, each with its own saves. Export through the scripts rather than
 Godot's Export window for iOS: they make the iPhone portrait-only and the iPad freely resizable, which Godot cannot express.

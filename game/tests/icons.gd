@@ -44,19 +44,21 @@ void fragment() {
 }"
 
 
-## The kit with twice as many sides.
+## The kit with twice as many sides, or more.
 class Smooth extends Toy:
+	var times := 2
+
 	func ball(center: Vector3, radii: Vector3, color: Color, segs := 12, rings := 8) -> Toy:
-		return super(center, radii, color, segs * 2, rings * 2)
+		return super(center, radii, color, segs * times, rings * times)
 
 	func dome(center: Vector3, radii: Vector3, color: Color, segs := 14, rings := 5, down := 0.5) -> Toy:
-		return super(center, radii, color, segs, rings * 2, down)
+		return super(center, radii, color, segs, rings * times, down)
 
 	func lathe(profile: PackedVector2Array, color: Variant, segs := 14, center := Vector3.ZERO) -> Toy:
-		return super(profile, color, segs * 2, center)
+		return super(profile, color, segs * times, center)
 
 	func torus(center: Vector3, big: float, small: float, color: Color, from := 0.0, to := 360.0, segs := 18, sides := 8) -> Toy:
-		return super(center, big, small, color, from, to, segs * 2, sides * 2)
+		return super(center, big, small, color, from, to, segs * times, sides * times)
 
 
 var a := {out = "res://assets/parcels"}
@@ -267,14 +269,14 @@ class Faces:
 		Items.emblem(t, Toy.star(5, 0.070, 0.033), Paint.YELLOW, Vector3(0.150 * wide, 0.478, 0.205), Vector3(-26, 30, 0), 0.016, 0.02)
 
 	## A place on the face and how the skin lies there.
-	static func _at(x: float, y: float, out := 0.0) -> Array:
-		var u := Vector2(x / SIZE.x, (y - HEAD.y) / SIZE.y)
-		var z := sqrt(maxf(0.0, 1.0 - u.length_squared())) * SIZE.z
-		var n := (Vector3(x, y - HEAD.y, z) / (SIZE * SIZE)).normalized()
+	static func _at(x: float, y: float, out := 0.0, size := SIZE) -> Array:
+		var u := Vector2(x / size.x, (y - HEAD.y) / size.y)
+		var z := sqrt(maxf(0.0, 1.0 - u.length_squared())) * size.z
+		var n := (Vector3(x, y - HEAD.y, z) / (size * size)).normalized()
 		return [Vector3(x, y, z) + n * (0.006 + out), Vector3(rad_to_deg(-asin(n.y)), rad_to_deg(atan2(n.x, n.z)), 0)]
 
-	static func _put(t: Toy, shape: PackedVector2Array, color: Color, x: float, y: float, out := 0.0, roll := 0.0, glow := false) -> void:
-		var spot := _at(x, y, out)
+	static func _put(t: Toy, shape: PackedVector2Array, color: Color, x: float, y: float, out := 0.0, roll := 0.0, glow := false, size := SIZE) -> void:
+		var spot := _at(x, y, out, size)
 		Items.decal(t, Items.shifted(shape, Vector2.ZERO, roll), color, spot[0], spot[1], glow)
 
 	static func _eye(t: Toy, x: float, y: float, w: float, h: float) -> void:
