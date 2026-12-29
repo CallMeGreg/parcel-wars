@@ -59,6 +59,11 @@ func test_every_captain_parcel_exists() -> void:
 		same(start({captain = id}).belt.size(), 1, "%s brings something" % id)
 
 
+func test_penny_starts_with_the_coins_she_says() -> void:
+	var r := start({captain = "penny"})
+	check(Content.CAPTAINS.penny.trait_text.contains("Starts with %d coins" % r.coins), "she has %d" % r.coins)
+
+
 func test_a_full_belt_has_to_be_sorted_out() -> void:
 	var r := start()
 	r.wave = 6

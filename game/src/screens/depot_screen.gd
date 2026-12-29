@@ -582,7 +582,7 @@ func _explain() -> void:
 	elif run.shelf.any(func(o: Dictionary) -> bool: return o.red and not o.sold) and p.first("red"):
 		stops = [[_shelf, "A red tag: the enemy wants this one. If you don't buy it, they will."]]
 	elif _service.visible and p.first("service"):
-		stops = [[_service, "Some waves will offer a buyable debuff to enemy upgrades."]]
+		stops = [[_service, "Some Depots will offer an extra buff or enemy debuff for sale."]]
 	elif run.wave == 6 and p.first("express"):
 		stops = [[their_belt, "Express: the enemy has one more upgrade slot now. So do you."]]
 	elif run.manifest().size() == 3 and p.first("triple"):
