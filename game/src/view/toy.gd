@@ -233,7 +233,7 @@ func torus(center: Vector3, big: float, small: float, color: Color, from := 0.0,
 	for s in segs:
 		for k in sides:
 			var i := s * (sides + 1) + k
-			t.append_array([i, i + 1, i + sides + 1, i + 1, i + sides + 2, i + sides + 1])
+			t.append_array([i, i + sides + 1, i + 1, i + 1, i + sides + 1, i + sides + 2])
 	_add(v, n, color, t)
 	return self
 

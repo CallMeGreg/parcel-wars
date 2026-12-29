@@ -2,7 +2,7 @@ class_name Crowd
 extends MultiMeshInstance3D
 ## Many copies of one model, written anew every frame. put() for each, then flush().
 
-const STRIDE := 16
+const STRIDE := 20
 
 var _buffer := PackedFloat32Array()
 var _most := 0
@@ -13,11 +13,13 @@ func _init(mesh_: Mesh, most: int, shader := "crowd", priority := 0) -> void:
 	_most = most
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_colors = true  # without it the Compatibility renderer multiplies by whatever is in memory
 	multimesh.use_custom_data = true
 	multimesh.mesh = mesh_
 	multimesh.instance_count = most
 	multimesh.visible_instance_count = 0
 	_buffer.resize(most * STRIDE)
+	_buffer.fill(1.0)
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/%s.gdshader" % shader)
 	m.render_priority = priority
@@ -48,10 +50,10 @@ func put(x: float, y: float, z: float, size: float, tall := 1.0, yaw := 0.0, a :
 	_buffer[o + 9] = 0.0
 	_buffer[o + 10] = co
 	_buffer[o + 11] = z
-	_buffer[o + 12] = a
-	_buffer[o + 13] = b
-	_buffer[o + 14] = c
-	_buffer[o + 15] = d
+	_buffer[o + 16] = a
+	_buffer[o + 17] = b
+	_buffer[o + 18] = c
+	_buffer[o + 19] = d
 
 
 ## Any size along each axis; for shadows and streaks.
@@ -74,10 +76,7 @@ func lay(x: float, y: float, z: float, sx: float, sz: float, yaw := 0.0, a := 0.
 	_buffer[o + 9] = 0.0
 	_buffer[o + 10] = co * sz
 	_buffer[o + 11] = z
-	_buffer[o + 12] = a
-	_buffer[o + 13] = 0.0
-	_buffer[o + 14] = 0.0
-	_buffer[o + 15] = 0.0
+	_buffer[o + 16] = a
 
 
 func flush() -> void:

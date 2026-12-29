@@ -230,7 +230,7 @@ func _night() -> void:
 		for row in int(h / 1.9):
 			for col in 4:
 				if r.randf() < 0.52:
-					var lit := Color("ffe28a") if r.randf() < 0.7 else neon[r.randi() % 5]
+					var lit: Color = Color("ffe28a") if r.randf() < 0.7 else neon[r.randi() % 5]
 					t.box(Vector3((col - 1.5) * w * 0.22, -7.0 + row * 1.9, w * 0.5 + 0.02), Vector3(w * 0.13, 0.85, 0.02), lit, 0.004)
 					t.box(Vector3(-face * (w * 0.5 + 0.02), -7.0 + row * 1.9, (col - 1.5) * w * 0.22), Vector3(0.02, 0.85, w * 0.13), lit, 0.004)
 		if i % 3 == 0:

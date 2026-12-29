@@ -392,13 +392,18 @@ func ready_to_go() -> bool:
 	return hand.is_empty()
 
 
-## Closes the Depot: what has a red tag goes to them. Returns the setup for the wave.
-func leave() -> Dictionary:
-	receipt = {}
+## They pick up what they had on hold and you did not buy.
+func hand_over() -> void:
 	for o: Dictionary in shelf:
 		if o.red and not o.sold:
 			_to_them(o.id, o.lv)
 			o.sold = true
+
+
+## Closes the Depot. Returns the setup for the wave.
+func leave() -> Dictionary:
+	receipt = {}
+	hand_over()
 	phase = "wave"
 	return setup()
 
@@ -445,6 +450,7 @@ func finish(b: Battle) -> void:
 	tally.denied += b.denied.size()
 	var news := []
 	var fell := []
+	var before := {belt = belt.duplicate(true), theirs = theirs.duplicate(true)}
 	for id: String in b.taken:
 		var at := Belts.find(belt, id)
 		if at >= 0:
@@ -465,7 +471,7 @@ func finish(b: Battle) -> void:
 		news.append(n)
 	_chain(news)
 	receipt = {wave = wave, name = wave_name(), signed = b.signed.duplicate(), delivered = b.delivered.duplicate(), denied = b.denied.duplicate(),
-		fell = fell, kills = b.kills, lost = b.lost, purse = b.purse, wage = wage, tips = tips, news = news}
+		fell = fell, kills = b.kills, lost = b.lost, purse = b.purse, wage = wage, tips = tips, news = news, before = before}
 	if wave >= Content.WAVES:
 		phase = "won"
 		return

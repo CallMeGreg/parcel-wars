@@ -16,6 +16,7 @@ func _ready() -> void:
 	view.size = Vector2i(int(size[0]), int(size[1]))
 	view.own_world_3d = true
 	view.msaa_3d = Viewport.MSAA_4X
+	view.handle_input_locally = false
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(view)
 	call("_" + a.what, view)
@@ -66,3 +67,119 @@ func _people(view: SubViewport) -> void:
 
 func _wear(view: SubViewport) -> void:
 	_sheet(view, People.HAS.filter(func(n: String) -> bool: return n.begins_with("wear")), 4, Vector2(1.3, 1.6), 20.0)
+
+
+## A wave played by the bot, stopped at --at seconds. --wave=3 --at=9 --people=12 --zone=first --you=hats:2,coffee:1 --them=party:1
+func _battle(view: SubViewport) -> void:
+	var wave := int(a.get("wave", "3"))
+	var stage := Stage.new()
+	view.add_child(stage)
+	stage.set_zone(a.get("zone", Content.ZONES[Content.zone(wave)].id))
+	var scene := BattleView.new(stage)
+	view.add_child(scene)
+	var run := Run.start({seed = int(a.get("seed", "3")), captain = a.get("captain", "pip"), unlocked = Content.PARCELS.keys()})
+	run.wave = wave
+	run.room = 25 + 10 * Content.zone(wave)
+	run.people = int(a.get("people", "12"))
+	var levels := func(text: String) -> Array:
+		var out := []
+		for pair in text.split(",", false):
+			var bits := pair.split(":")
+			out.append(Belts.parcel(bits[0], int(bits[1]) if bits.size() > 1 else 1))
+		return out
+	run.belt = levels.call(a.get("you", ""))
+	run.theirs = levels.call(a.get("them", ""))
+	if a.has("recipe"):
+		run.recipes[wave] = a.recipe
+	var b := Battle.new(run.setup())
+	scene.show_battle(b)
+	var bot := Bot.new("both", 0.8, 5)
+	var until := float(a.get("at", "9"))
+	while b.time < until and not b.done:
+		b.move = bot.walk(b, 1.0 / 60.0)
+		if a.has("chaos") and b.time > until - float(a.chaos):
+			b.meter = 1.0
+			b.start_chaos()
+		b.step(1.0 / 60.0)
+		scene.tick(1.0 / 60.0)
+		b.events.clear()
+	print("people ", b.people(), " foes ", b.fn, " shots ", b.bn, " props ", b.props.size(), " time ", snappedf(b.time, 0.1), " done ", b.done)
+
+
+## A whole screen as on an iPhone 14: --screen=title|depot|receipt|parcel|envelope|end|picks|news|wave|settings|pause|catalogue|album
+func _screen(view: SubViewport) -> void:
+	var points := Vector2(float(a.get("w", "390")), float(a.get("h", "844")))
+	var k := App.units(points)
+	var logical := points / k
+	view.size_2d_override = Vector2i(logical.round())
+	view.size_2d_override_stretch = true
+	App.insets = Vector4(0, 47, 0, 34) / k if points.y > points.x and points.y > 700 else Vector4(0, 20, 0, 10) / k
+	Kit.text_scale = App.TEXT_SIZES[int(a.get("text", "0"))]
+	var wave := int(a.get("wave", "7"))
+	var p := App.profile
+	p.best = int(a.get("best", "12"))
+	p.runs = 6
+	p.stamps = {headcount = 2, sure_shot = 1, junk_mail = 1, haggler = 1, overtime = 1, light_feet = 3}
+	p.envelope = ["headcount", "sure_shot", "junk_mail"]
+	p.against = "quick_hands"
+	p.captain = a.get("captain", "pip")
+	p.picks = 1
+	p.wins = int(a.get("wins", "0"))
+	p.chaos_open = p.wins
+	var run := Run.start({seed = int(a.get("seed", "4")), captain = p.captain, unlocked = Run._tier_ids(3), stamps = p.on_envelope()})
+	run.wave = wave
+	run.room = 25 + 10 * Content.zone(wave)
+	run.places = 4 + Content.zone(wave)
+	run.people = run.room - 7
+	run.coins = 23
+	for pair: Array in [["hats", 2], ["fireworks", 1], ["party", 1], ["dolls", 1]]:
+		if run.belt.size() < run.places:
+			Belts.put(run.belt, run.places, pair[0], pair[1])
+	for id: String in ["weights", "party", "coffee", "empty"]:
+		Belts.push(run.theirs, run.their_places(), id)
+	run._open_depot()
+	if a.has("counter"):
+		run.counter = {what = a.counter, price = 12, sold = false}
+	if a.has("hand"):
+		run.hand = [Belts.parcel(a.hand, 1)]
+	var what: String = a.get("screen", "depot")
+	App.run = run
+	if what in ["receipt"]:
+		run.receipt = {wave = wave - 1, name = run.wave_name(wave - 1), signed = ["fireworks"], delivered = ["coffee"], denied = [], fell = [Belts.parcel("hats", 1)], kills = 88, lost = 9,
+			purse = 7, wage = 6, tips = 0, news = [], before = {belt = run.belt.duplicate(true), theirs = run.theirs.slice(0, 2)}}
+	if what in ["end", "news"]:
+		run.phase = "won" if a.has("won") else "over"
+		p.best = 3
+		run.tally.merge({kills = 612, lost = 74, signed = 9, delivered = 6}, true)
+	if what == "title":
+		App.run = run if a.has("run") else null
+	var main := Main.new()
+	view.add_child(main)
+	await get_tree().process_frame
+	match what:
+		"title": pass
+		"depot", "receipt": main._show(DepotScreen.new(main))
+		"parcel":
+			main._show(DepotScreen.new(main))
+			(main.screen as DepotScreen)._shelf_info(null, 1)
+		"yours":
+			main._show(DepotScreen.new(main))
+			(main.screen as DepotScreen)._picked_yours(1, (main.screen as DepotScreen).your_belt._tiles[1])
+		"envelope": main._show(EnvelopeScreen.new(main))
+		"end": main._show(EndScreen.new(main))
+		"picks": main._show(EndScreen.new(main, true))
+		"news":
+			main._show(EndScreen.new(main))
+			App.profile.picks = 0
+			(main.screen as EndScreen)._next()
+		"wave":
+			var w := main._wave_screen(Battle.new(run.leave())) as WaveScreen
+			w.autoplay = Bot.new("both", 0.85, 3)
+			main._show(w)
+		_:
+			main._show(DepotScreen.new(main))
+			match what:
+				"settings": main.open_sheet(SettingsSheet.new(main))
+				"pause": main.open_sheet(PauseSheet.new(main))
+				"catalogue": main.open_sheet(CatalogueSheet.new(run.catalogue))
+				"album": main.open_sheet(AlbumSheet.new(main))

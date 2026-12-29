@@ -1,6 +1,6 @@
-// Streaks of light: shots, tracers, sparks.
+// Streaks of light: shots, tracers, muzzle flashes. Solid enough to be seen on pale paper as well as at night.
 shader_type spatial;
-render_mode unshaded, skip_vertex_transform, cull_disabled, blend_add, depth_draw_never, shadows_disabled, ambient_light_disabled, fog_disabled;
+render_mode unshaded, skip_vertex_transform, cull_disabled, blend_mix, depth_draw_never, shadows_disabled, ambient_light_disabled, fog_disabled;
 
 #include "res://shaders/world.gdshaderinc"
 
@@ -15,10 +15,11 @@ void vertex() {
 }
 
 void fragment() {
-	float side = 1.0 - abs(v_at.x);
-	float along = 1.0 - pow(abs(v_at.y), 3.0);
-	float core = smoothstep(0.35, 0.95, side);
-	float a = smoothstep(0.0, 0.7, side) * along;
-	ALBEDO = mix(v_paint.rgb, vec3(1.0), core * 0.8);
+	// A drop: round in front, pointed behind.
+	float y = v_at.y;
+	float half_w = y < -0.55 ? sqrt(max(0.0, 1.0 - pow((y + 0.55) / 0.45, 2.0))) : 1.0 - (y + 0.55) / 1.55;
+	float side = abs(v_at.x) / max(half_w, 0.001);
+	float a = 1.0 - smoothstep(0.80, 1.0, side);
+	ALBEDO = mix(v_paint.rgb, vec3(1.0, 1.0, 0.93), 1.0 - smoothstep(0.30, 0.62, side));
 	ALPHA = a * v_paint.a;
 }

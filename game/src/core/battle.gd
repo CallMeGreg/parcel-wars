@@ -63,6 +63,7 @@ class Prop:
 var rng := RandomNumberGenerator.new()
 var wave := 1
 var time := 0.0
+var walked := 0.0  ## how far the road has come
 var events: Array = []
 var quiet := false  ## without a view nobody collects the events
 
@@ -356,6 +357,7 @@ func step(dt: float) -> void:
 	var scroll := road * world
 	if chaos_t > 0.0 and captain == "moose":
 		scroll += 13.0 * dt
+	walked += scroll
 	_props(world, scroll)
 	_grid()
 	_foes(world, scroll)
