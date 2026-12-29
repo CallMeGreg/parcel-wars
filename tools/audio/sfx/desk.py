@@ -80,18 +80,10 @@ def buy(r, i):
 
 @effect("sell", 1, role="medium", level=-13.5, most=1, pitch=.02)
 def sell(r, i):
-    """Off it goes, to the others. The coins are real, the feeling is mixed."""
+    """Off it goes, for a few coins."""
     down = mix((0, glass(hz("A5"), r, .22, .8)), (.085, glass(hz("F5"), r, .28, .9)))
     return fade(glue(mix((0, .8 * d.paper(.18, r, 1, 900, 6000)), (.12, .38 * coin_ring(2300, 1, r, .13)),
         (.175, .42 * coin_ring(2620, 1, r, .15)), (.12, .38 * down), (.12, .35 * d.carton(.6, r, 150))), .06, .25), .003, .05)
-
-
-@effect("bin", 1, role="medium", level=-14.5, most=1, pitch=.03)
-def bin_(r, i):
-    """Crumpled, dropped, gone."""
-    crush = d.paper(.17, r, 1.3, 800, 5200, 4.0, lambda n: curve(n, (0, 0), (.02, 1), (.06, .5), (.10, 1), (.17, 0)))
-    tin = mix((0, .7 * d.clank(.8, r, 372, .18)), (0, .8 * d.carton(.8, r, 128)), (.045, .22 * d.clank(.5, r, 540, .12)))
-    return fade(glue(mix((0, .55 * saturate(crush / crush.std() * .4, 1.2)), (.19, 1.1 * tin)), .07, .25), .003, .05)
 
 
 @effect("shuffle", 1, role="medium", level=-17, most=1, pitch=.02)
@@ -127,7 +119,7 @@ def punch_hole(r, i):
 
 @effect("card_full", 1, role="big", level=-11.5, most=1, pitch=0.0)
 def card_full(r, i):
-    """Five holes in a row, and the bell."""
+    """The last row of holes, and the bell."""
     parts = []
     for k, m in enumerate(("F5", "G5", "A5", "C6", "D6")):
         parts += [(.072 * k, .30 * d.rim(.7, r, 1 + .05 * k)), (.072 * k, .50 * t.mallet(hz(m), .1, .8, r, kind="xylo"))]

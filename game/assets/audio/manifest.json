@@ -86,7 +86,6 @@
     "no": {"files": ["sfx/no.wav"], "gain_db": -7.6, "max": 1, "pitch": 0.02},
     "buy": {"files": ["sfx/buy.wav"], "gain_db": -4.2, "max": 1, "pitch": 0.02},
     "sell": {"files": ["sfx/sell.wav"], "gain_db": -1.1, "max": 1, "pitch": 0.02},
-    "bin": {"files": ["sfx/bin.wav"], "gain_db": -6.2, "max": 1, "pitch": 0.03},
     "shuffle": {"files": ["sfx/shuffle.wav"], "gain_db": -0.7, "max": 1, "pitch": 0.02},
     "belt": {"files": ["sfx/belt.wav"], "gain_db": -3.3, "max": 1, "pitch": 0.02},
     "punch": {"files": ["sfx/punch.wav"], "gain_db": 1.1, "max": 1, "pitch": 0.02},

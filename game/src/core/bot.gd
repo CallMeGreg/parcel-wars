@@ -306,11 +306,7 @@ func _make_room(_r: Run) -> void:
 		if VALUE[p.id][0] * p.lv > weak[1]:
 			run.place(0, weak[0])
 			p = run.hand[0]
-		# Selling arms them; a bot that thinks about both belts bins what would hurt.
-		if mind == "both" and _their_gain(run, p.id, p.lv) > 4.0:
-			run.bin(run.hand, 0)
-		else:
-			run.sell(run.hand, 0)
+		run.sell(run.hand, 0)
 
 
 # --- whole runs ---------------------------------------------------------------------------------------------------------------------

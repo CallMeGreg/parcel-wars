@@ -476,36 +476,28 @@ func _picked_yours(i: int, t: Tile) -> void:
 		_changed()
 		return
 	var card := ParcelCard.new(t.id, t.lv, "you")
-	card.actions(_away(run.belt, i))
+	card.actions([_sale(run.belt, i)])
 	if run.belt.size() > 1:
 		var left := Btn.sign_("left", _move.bind(i, i - 1), 40.0)
 		var right := Btn.sign_("right", _move.bind(i, i + 1), 40.0)
 		left.disabled = i == 0
 		right.disabled = i >= run.belt.size() - 1
 		card.actions([left, right])
-	card.note("Selling it puts it on their belt.")
+		card.note("The order matters to a few parcels and stamps.")
 	main.open_sheet(card)
 
 
-## The two ways to be rid of a parcel.
-func _away(pile: Array, i: int) -> Array:
-	var p: Dictionary = pile[i]
-	var sell := Btn.make("Sell", "red", 20.0, func() -> void:
+## The way to be rid of a parcel.
+func _sale(pile: Array, i: int) -> Btn:
+	var b := Btn.make("Sell", "red", 20.0, func() -> void:
 		main.close_sheet()
 		run.sell(pile, i)
 		App.play("sell")
 		App.buzz("medium")
 		_placing = -1
 		_changed())
-	sell.price = run.worth(p)
-	var bin := Btn.make("Bin", "paper", 20.0, func() -> void:
-		main.close_sheet()
-		run.bin(pile, i)
-		App.play("bin")
-		_placing = -1
-		_changed())
-	bin.glyph = "bin"
-	return [bin, sell]
+	b.price = run.worth(pile[i])
+	return b
 
 
 func _move(from: int, to: int) -> void:
@@ -523,8 +515,7 @@ func _hand_info(_t: Tile, i: int) -> void:
 		_placing = i
 		your_belt.mark_all(true)
 		_show_tray())])
-	card.actions(_away(run.hand, i))
-	card.note("Selling it puts it on their belt.")
+	card.actions([_sale(run.hand, i)])
 	main.open_sheet(card)
 
 
@@ -576,7 +567,7 @@ func _explain() -> void:
 			[your_belt, "Your belt has %d places. Two of the same share one, and add up." % run.places],
 		]
 	elif not run.hand.is_empty() and p.first("hand"):
-		stops = [[_tray, "Your belt is full. Swap it in, bin it, or sell it. What you sell, they get."]]
+		stops = [[_tray, "Your belt is full. Swap it in, or sell it."]]
 	elif Belts.used(run.theirs, run.junk()) >= run.their_places() and not run.receipt.get("fell", []).is_empty() and p.first("queue"):
 		stops = [[their_belt, "Their belt is full. Whatever they get next pushes the oldest one off. Even an Empty Box."]]
 	elif run.shelf.any(func(o: Dictionary) -> bool: return o.red and not o.sold) and p.first("red"):

@@ -9,6 +9,7 @@ const START_ROOM := 25
 const START_PEOPLE := 3
 const START_COINS := 5
 const BOSS_RECRUITS := 8  ## who joins after a boss has fallen; more if the squad is less than two thirds full
+const RESALE := 20  ## percent of its price that a parcel sells for
 
 var seed_ := 1
 var wave := 1  ## the wave that comes next
@@ -22,7 +23,7 @@ var places := START_PLACES
 var room := START_ROOM
 var theirs: Array = []
 var hand: Array = []  ## parcels without a place yet; the Depot stays open until they have one
-var late: Array = []  ## sold with Fine Print, on their way: {id, lv, waves}
+var late: Array = []  ## red tags held up by Fine Print, on their way: {id, lv, waves}
 var meter := 0.0
 var last_stand_used := false
 var catalogue: Array = []
@@ -198,8 +199,9 @@ func price(id: String, lv := 1, red := false) -> int:
 	return maxi(1, roundi(p))
 
 
+## What you get for a parcel: a share of what the Depot asks for it today, rounded down. For junk that can be nothing.
 func worth(p: Dictionary) -> int:
-	return maxi(1, roundi(float(Content.PARCELS[p.id].price) * 0.4 * (1.0 + 0.6 * (int(p.lv) - 1))))
+	return price(p.id, p.lv) * maxi(RESALE, int(stamp("recycling"))) / 100
 
 
 func _open_depot() -> void:
@@ -295,21 +297,11 @@ func move_parcel(from: int, to: int) -> void:
 	belt.insert(clampi(to, 0, belt.size()), p)
 
 
-## Pays, and sends it to them.
-func sell(pile: Array, i: int) -> Dictionary:
-	var p: Dictionary = pile[i]
+## Pays, and the parcel is gone: they don't get it either.
+func sell(pile: Array, i: int) -> void:
+	coins += worth(pile[i])
 	pile.remove_at(i)
-	coins += worth(p)
 	tally.sold += 1
-	if stamps.has("fine_print"):
-		late.append({id = p.id, lv = p.lv, waves = int(stamp("fine_print"))})
-		return {dropped = [], late = true}
-	return {dropped = _to_them(p.id, p.lv), late = false}
-
-
-func bin(pile: Array, i: int) -> void:
-	pile.remove_at(i)
-	coins += int(stamp("recycling"))
 
 
 func shuffle_price() -> int:
@@ -394,11 +386,14 @@ func ready_to_go() -> bool:
 	return hand.is_empty()
 
 
-## They pick up what they had on hold and you did not buy.
+## They pick up what they had on hold and you did not buy. Fine Print keeps them waiting for it.
 func hand_over() -> void:
 	for o: Dictionary in shelf:
 		if o.red and not o.sold:
-			_to_them(o.id, o.lv)
+			if stamps.has("fine_print"):
+				late.append({id = o.id, lv = o.lv, waves = int(stamp("fine_print"))})
+			else:
+				_to_them(o.id, o.lv)
 			o.sold = true
 
 

@@ -208,12 +208,12 @@ const STAMPS := {
 	big_game = {name = "Big Game", you = [14, 24, 34], text = "Hit bosses {n}% harder."},
 	long_reach = {name = "Long Reach", you = [10, 18, 26], text = "Shots reach {n}% further."},
 	junk_mail = {name = "Junk Mail", you = [2, 2, 3], text = "An Empty Box takes {n} places on their belt."},
-	fine_print = {name = "Fine Print", you = [1, 2, 3], text = "What you sell reaches them {n} {wave|waves} late."},
+	fine_print = {name = "Fine Print", you = [1, 2, 3], text = "A red-tagged parcel you don't buy reaches them {n} {wave|waves} late."},
 	spare_strap = {name = "Spare Strap", you = [1, 1, 1], text = "One more place on your belt."},
 	inside_man = {name = "Inside Man", you = [35, 55, 80], text = "The counter opens {n}% more often."},
 	bubble_wrap = {name = "Bubble Wrap", you = [1, 1, 2], text = "The first parcel on your belt counts {n} more."},
 	box_fort = {name = "Box Fort", you = [5, 8, 12], text = "Each Empty Box on your belt stops {n} hits a wave."},
-	recycling = {name = "Recycling", you = [3, 5, 7], text = "Binning a parcel pays {n} coins."},
+	recycling = {name = "Recycling", you = [30, 35, 40], text = "Parcels sell for {n}% of their price, not 20%."},
 	red_tape = {name = "Red Tape", you = [30, 45, 60], text = "Red-tagged parcels are {n}% cheaper."},
 }
 
