@@ -73,8 +73,26 @@ func _try(device: String, state: String) -> void:
 			if not shown.has(id):
 				bad += 1
 				print("%-9s Mix does not see %s" % [device, id])
+	if state == "envelope":
+		await _turn_through(device, main.screen as EnvelopeScreen)
 	view.queue_free()
 	await get_tree().process_frame
+
+
+## The box about a captain has one size, whoever it is about and whether they are unlocked or not.
+func _turn_through(device: String, screen: EnvelopeScreen) -> void:
+	var sizes := {}
+	for wins: int in [1, 0]:
+		App.profile.wins = wins
+		App.profile.best = 20 * wins
+		for i in Content.CAPTAINS.size():
+			screen.turn(1)
+			for k in 4:
+				await get_tree().process_frame
+			sizes[screen.find_children("*", "PanelContainer", true, false)[0].size.round()] = App.profile.captain
+	if sizes.size() > 1:
+		bad += 1
+		print("%-9s the box about a captain changes its size: %s" % [device, sizes])
 
 
 func _look(n: Node, safe: Rect2, found: Dictionary, path: String) -> void:

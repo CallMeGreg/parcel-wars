@@ -31,18 +31,12 @@ func rebuild() -> void:
 	envelope.main = main
 	envelope.owner_ = self
 
+	# Everybody's text lies in this box, and only one can be seen. So it has the same size for all of them: the one the longest text needs.
 	var who := DepotScreen.Card.new(Paint.PAPER)
-	var c := Kit.column(9)
-	if open:
-		c.add_child(Kit.words(info.trait_text, Kit.HEAD, 22))
-		var parcel := Kit.row(10)
-		parcel.add_child(Tile.make(info.parcel, info.get("copies", 1), "you", 46.0, func(t: Tile) -> void: main.open_sheet(ParcelCard.new(info.parcel, t.lv))))
-		parcel.add_child(Kit.label("Starts with %s" % Content.PARCELS[info.parcel].name, Kit.BOLD, 16))
-		c.add_child(parcel)
-		c.add_child(Kit.words("%s: %s" % [info.move, info.move_text], Kit.BOLD, 16, Paint.RED_DARK))
-	else:
-		c.add_child(Kit.words("To unlock: %s." % info.need_text, Kit.BOLD, 17))
-	who.add_child(Kit.pad(c, 16, 11, 16, 15))
+	for id: String in Content.CAPTAINS:
+		who.add_child(_about(id, open and id == p.captain))
+	if not open:
+		who.add_child(Kit.pad(Kit.words("To unlock: %s." % info.need_text, Kit.BOLD, 17, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER), 16))
 
 	# A wide screen has the envelope on the left and everything else beside it.
 	var wide := size.x > size.y
@@ -77,6 +71,22 @@ func rebuild() -> void:
 	var m := Kit.pad(Fit.of(root), gap, roundi(maxf(i.y, 10.0)) + 4, gap, roundi(maxf(i.w, 12.0)) + 6)
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(m)
+
+
+## What is different about a captain.
+func _about(id: String, shown: bool) -> Control:
+	var info: Dictionary = Content.CAPTAINS[id]
+	var c := Kit.column(9)
+	c.add_child(Kit.words(info.trait_text, Kit.HEAD, 22))
+	var parcel := Kit.row(10)
+	var look := func(t: Tile) -> void: main.open_sheet(ParcelCard.new(info.parcel, t.lv))
+	parcel.add_child(Tile.make(info.parcel, info.get("copies", 1), "you", 46.0, look if shown else Callable()))
+	parcel.add_child(Kit.label("Starts with %s" % Content.PARCELS[info.parcel].name, Kit.BOLD, 16))
+	c.add_child(parcel)
+	c.add_child(Kit.words("%s: %s" % [info.move, info.move_text], Kit.BOLD, 16, Paint.RED_DARK))
+	var all := Kit.pad(c, 16, 11, 16, 15)
+	all.modulate.a = 1.0 if shown else 0.0
+	return all
 
 
 func _chaos(p: Profile) -> Control:
