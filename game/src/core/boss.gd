@@ -1,0 +1,116 @@
+class_name Boss
+extends RefCounted
+## What the four bosses share: parts that can be hit, warnings on the road, and a list of things to do next.
+##
+## A boss is one or more props of kind BOSS. Shots find them like any other prop and end up in hit().
+
+var battle: Battle
+var id := ""
+var hp := 1.0
+var max_hp := 1.0
+var beaten := false
+var x := 0.0
+var d := 60.0
+var phase := 1
+var act := "enter"  ## what it is doing; the view picks its pose from this
+var act_t := 0.0
+var parts: Array[Battle.Prop] = []
+## Danger that is about to happen: {x, w, t, time, kind}. The view paints it on the road.
+var warnings: Array = []
+
+
+static func make(id_: String, battle_: Battle) -> Boss:
+	var b: Boss = load("res://src/core/bosses/%s.gd" % id_).new()
+	b.id = id_
+	b.battle = battle_
+	b.begin()
+	return b
+
+
+func begin() -> void:
+	pass
+
+
+func step(_dt: float) -> void:
+	pass
+
+
+## A part was shot.
+func hit(part: Battle.Prop, dmg: float) -> void:
+	part.hp -= dmg
+	hp -= dmg
+	battle.say([Battle.Ev.HIT, part.x, part.d - part.hd, false])
+	if hp <= 0.0 and not beaten:
+		fall()
+
+
+func fall() -> void:
+	beaten = true
+	act = "fall"
+	act_t = 0.0
+	warnings.clear()
+	for p in parts:
+		p.state = 9
+		p.gone = true
+	battle.lobs.clear()
+	for j in battle.fn:
+		battle._fell(j, "roller")
+	for i in 14 + battle.wave:
+		battle.drop_coin(x + battle.rng.randf_range(-1.5, 1.5), minf(d, 14.0), 1)
+	battle.say([Battle.Ev.BOSS, "fall", x, d])
+
+
+## Seconds of a good squad's fire, turned into health.
+func health(seconds: float) -> float:
+	return Tune.pace(battle.wave) * seconds * battle.h_hp * (1.08 if battle.against == "big_game" else 1.0)
+
+
+func part(name: String, px: float, pd: float, hw: float, hd: float, health_: float) -> Battle.Prop:
+	var p := battle.add_prop(Battle.Kind.BOSS, px, pd, hw, hd, health_)
+	p.id = name
+	parts.append(p)
+	return p
+
+
+func go(name: String) -> void:
+	act = name
+	act_t = 0.0
+
+
+## Paints a warning and returns it. `kind` is stripes, line or ring.
+func warn(wx: float, w: float, secs: float, kind := "stripes") -> Dictionary:
+	var note := {x = wx, w = w, t = 0.0, time = secs, kind = kind}
+	warnings.append(note)
+	battle.say([Battle.Ev.BOSS, "warn", wx, w])
+	return note
+
+
+func age_warnings(dt: float) -> void:
+	for i in range(warnings.size() - 1, -1, -1):
+		warnings[i].t += dt
+		if warnings[i].t >= warnings[i].time:
+			warnings.remove_at(i)
+
+
+## Hits up to `take` people who stand within w of x.
+func strike(sx: float, w: float, take: int) -> void:
+	var b := battle
+	for i in range(b.sn - 1, -1, -1):
+		if take <= 0:
+			break
+		if i < b.sn and absf(b.sx[i] - sx) < w:
+			b._take(i, "boss")
+			take -= 1
+
+
+## The lane the squad is in, 0 to 2.
+func their_lane() -> int:
+	return clampi(roundi(battle.squad_x / 3.0) + 1, 0, 2)
+
+
+func lane(i: int) -> float:
+	return Battle.LANES[i]
+
+
+func rnd(a: float, b: float) -> float:
+	return battle.rng.randf_range(a, b)

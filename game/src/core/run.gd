@@ -1,0 +1,530 @@
+class_name Run
+extends RefCounted
+## Everything about a run between its waves: both belts, coins, people, the Depot and what comes next. Saved as plain JSON.
+##
+## All chance comes from streams made of the seed, a name and the wave, so opening a save again changes nothing.
+
+const START_PLACES := 4
+const START_ROOM := 25
+const START_PEOPLE := 3
+const START_COINS := 5
+
+var seed_ := 1
+var wave := 1  ## the wave that comes next
+var captain := "pip"
+var stamps := {}
+var against := ""  ## the stamp they hold for this run
+var chaos := 0
+var people := START_PEOPLE
+var coins := START_COINS
+var belt: Array = []
+var places := START_PLACES
+var room := START_ROOM
+var theirs: Array = []
+var hand: Array = []  ## parcels without a place yet; the Depot stays open until they have one
+var late: Array = []  ## sold with Fine Print, on their way: {id, lv, waves}
+var meter := 0.0
+var last_stand_used := false
+var catalogue: Array = []
+var recipes: Array = []
+var guided := false  ## a first run: fixed order, fixed first parcels
+var phase := "depot"  ## depot, wave, over, won
+var shelf: Array = []  ## {id, lv, price, red, sold}
+var counter := {}  ## {what, price, sold} or empty
+var shuffles := 0
+var hired := 0
+var strap_sold := false
+var receipt := {}
+var tally := {kills = 0, lost = 0, coins = 0, signed = 0, delivered = 0, denied = 0, chaos = 0, sold = 0, empties = 0}
+
+
+static func start(setup: Dictionary) -> Run:
+	var r := Run.new()
+	r.seed_ = setup.seed
+	r.captain = setup.get("captain", "pip")
+	r.stamps = setup.get("stamps", {})
+	r.against = setup.get("against", "")
+	r.chaos = setup.get("chaos", 0)
+	r.guided = setup.get("guided", false)
+	r.people = START_PEOPLE + int(r.stamp("headcount"))
+	r.coins = START_COINS + int(r.stamp("allowance")) + (14 if r.captain == "penny" else 0)
+	r.places = START_PLACES + (1 if r.stamps.has("spare_strap") else 0)
+	r._draw_catalogue(setup.get("unlocked", _tier_ids(0)))
+	r._draw_recipes()
+	Belts.put(r.belt, r.places, Content.CAPTAINS[r.captain].parcel)
+	if r.against == "allowance":
+		r._to_them(r._pick(r.stream("gift", 0), r._stock(1), []))
+	if r.chaos >= 4:
+		r._to_them(r._pick(r.stream("gift", 1), r._stock(1), []))
+	r._open_depot()
+	return r
+
+
+static func _tier_ids(tier: int) -> Array:
+	return Content.PARCELS.keys().filter(func(id: String) -> bool: return Content.PARCELS[id].tier <= tier)
+
+
+func stream(tag: String, n := -1) -> RandomNumberGenerator:
+	var g := RandomNumberGenerator.new()
+	g.seed = hash("%d/%s/%d" % [seed_, tag, wave if n < 0 else n])
+	return g
+
+
+func stamp(id: String) -> float:
+	var lv: int = stamps.get(id, 0)
+	return float(Content.STAMPS[id].you[lv - 1]) if lv > 0 else 0.0
+
+
+func junk() -> int:
+	return maxi(1, int(stamp("junk_mail")))
+
+
+func their_places() -> int:
+	return Content.ZONES[Content.zone(wave)].places + (1 if chaos >= 1 else 0) + (1 if against == "spare_strap" and wave <= 5 else 0)
+
+
+# --- what this run is made of -------------------------------------------------------------------------------------------------------
+
+## Thirteen parcels out of everything unlocked: always the Empty Box, and always some of each kind.
+func _draw_catalogue(unlocked: Array) -> void:
+	var g := stream("catalogue", 0)
+	var by := {both = [], take = [], leave = [], depends = []}
+	for id: String in unlocked:
+		if id != "empty":
+			by[Content.PARCELS[id].lean].append(id)
+	for kind: String in by:
+		_shuffle(by[kind], g)
+	var first: Array = ["empty"]
+	if guided:
+		first.append_array(["coffee", "hats"])
+	var out: Array = first.duplicate()
+	for wish: Array in [["both", 4], ["take", 4], ["leave", 2], ["depends", 2]]:
+		var had := out.filter(func(id: String) -> bool: return Content.PARCELS[id].lean == wish[0] and id != "empty").size()
+		for id: String in by[wish[0]]:
+			if had >= wish[1]:
+				break
+			if not out.has(id):
+				out.append(id)
+				had += 1
+	var rest := unlocked.filter(func(id: String) -> bool: return not out.has(id))
+	_shuffle(rest, g)
+	while out.size() < 13 and not rest.is_empty():
+		out.append(rest.pop_back())
+	# The first ones are on the road from the start, the others join one zone at a time.
+	var tail := out.slice(first.size())
+	_shuffle(tail, g)
+	catalogue = first + tail
+
+
+## The parcels in circulation at a wave.
+func _stock(at: int) -> Array:
+	return catalogue.slice(0, mini(7 + Content.zone(at) * 2, catalogue.size()))
+
+
+func _draw_recipes() -> void:
+	recipes = [""]
+	var g := stream("recipes", 0)
+	var last := ""
+	for w in range(1, Content.WAVES + 1):
+		var pick := "boss"
+		if not Content.BOSS_WAVES.has(w):
+			var can: Array = Content.RECIPES.keys().filter(func(id: String) -> bool:
+				var r: Dictionary = Content.RECIPES[id]
+				return w >= r.from and w <= r.to and not recipes.slice(-4).has(id))
+			if guided or w <= 2:
+				var fixed := can.filter(func(id: String) -> bool: return Content.RECIPES[id].get("first", 0) == w)
+				if not fixed.is_empty():
+					can = fixed
+			pick = can[g.randi() % can.size()]
+		recipes.append(pick)
+		last = pick
+
+
+static func _shuffle(a: Array, g: RandomNumberGenerator) -> void:
+	for i in range(a.size() - 1, 0, -1):
+		var j := g.randi() % (i + 1)
+		var t: Variant = a[i]
+		a[i] = a[j]
+		a[j] = t
+
+
+func _pick(g: RandomNumberGenerator, from: Array, but: Array) -> String:
+	var can := from.filter(func(id: String) -> bool: return not but.has(id))
+	return can[g.randi() % can.size()] if not can.is_empty() else "empty"
+
+
+## The parcels of a wave. The Depot shows them before you leave.
+func manifest(at := -1) -> Array:
+	var w := wave if at < 0 else at
+	if w > Content.WAVES or w == 1:
+		return []
+	if guided and w == 2:
+		return ["coffee", "hats"]
+	var g := stream("manifest", w)
+	var n := 2
+	if w == 20:
+		n = 0
+	elif Content.BOSS_WAVES.has(w):
+		n = 2
+	elif w == 11 or (w > 11 and g.randf() < (0.55 if w < 16 else 0.75)):
+		n = 3
+	var before := manifest(w - 1) if w > 2 else []
+	var out := []
+	for i in n:
+		# A quarter of the time a parcel may come twice in a row; otherwise it is something new.
+		out.append(_pick(g, _stock(w), out + (before if g.randf() < 0.75 else [])))
+	if n > 0 and w >= 4 and w % 3 == 1 and not out.has("empty") and g.randf() < 0.5:
+		out[out.size() - 1] = "empty"
+	return out
+
+
+func wave_name(at := -1) -> String:
+	var w := wave if at < 0 else at
+	if Content.BOSS_WAVES.has(w):
+		return Content.BOSSES[Content.BOSS_WAVES[w]].name
+	return Content.RECIPES[recipes[w]].name
+
+
+# --- the Depot ----------------------------------------------------------------------------------------------------------------------
+
+func price(id: String, lv := 1, red := false) -> int:
+	var p: float = float(Content.PARCELS[id].price) * (1.0 + 0.75 * (lv - 1)) * (1.0 + 0.025 * wave)
+	p *= 1.0 - stamp("haggler") / 100.0
+	if captain == "penny":
+		p *= 0.85
+	if against == "haggler":
+		p *= 1.05
+	if red:
+		p *= 1.0 - stamp("red_tape") / 100.0
+	return maxi(1, roundi(p))
+
+
+func worth(p: Dictionary) -> int:
+	return maxi(1, roundi(float(Content.PARCELS[p.id].price) * 0.4 * (1.0 + 0.6 * (int(p.lv) - 1))))
+
+
+func _open_depot() -> void:
+	phase = "depot"
+	shuffles = 0
+	hired = 0
+	_stock_shelf()
+	counter = {}
+	var g := stream("counter")
+	var chance := 0.34 * (1.0 + stamp("inside_man") / 100.0) * (0.7 if against == "inside_man" else 1.0)
+	if wave >= 4 and g.randf() < chance:
+		var kinds := ["raise", "recall"]
+		if wave >= 8 and not strap_sold:
+			kinds.append("strap")
+		var what: String = kinds[g.randi() % kinds.size()]
+		var cost: int = {raise = 13 + wave / 2, recall = 9 + wave / 2, strap = 24}[what]
+		counter = {what = what, price = maxi(1, roundi(cost * (1.0 - stamp("haggler") / 100.0))), sold = false}
+
+
+func _stock_shelf() -> void:
+	shelf = []
+	if wave <= 1:
+		return
+	var g := stream("shelf%d" % shuffles)
+	var zone := Content.zone(wave)
+	var ids := []
+	for i in 3:
+		var id := _pick(g, _stock(wave), ids + (["empty"] if g.randf() < 0.6 else []))
+		ids.append(id)
+		var lv := 2 if zone >= 2 and g.randf() < 0.16 + 0.1 * (zone - 2) else 1
+		shelf.append({id = id, lv = lv, price = 0, red = false, sold = false})
+	var red: float = [0.0, 0.35, 0.5, 0.65][zone]
+	if chaos >= 3 and wave >= 3:
+		red = 1.0
+	if g.randf() < red or (against == "red_tape" and wave == 2):
+		# They ask for what hurts: never junk.
+		var can := range(3).filter(func(i: int) -> bool: return Content.PARCELS[shelf[i].id].lean != "leave")
+		if not can.is_empty():
+			shelf[can[g.randi() % can.size()]].red = true
+	for o: Dictionary in shelf:
+		o.price = price(o.id, o.lv, o.red)
+
+
+func can_buy(i: int) -> bool:
+	return i < shelf.size() and not shelf[i].sold and coins >= shelf[i].price
+
+
+func buy(i: int) -> bool:
+	if not can_buy(i):
+		return false
+	var o: Dictionary = shelf[i]
+	o.sold = true
+	coins -= o.price
+	_mine(o.id, o.lv)
+	return true
+
+
+## A parcel becomes yours: onto the belt if it fits, else into your hands.
+func _mine(id: String, lv := 1) -> void:
+	if not Belts.put(belt, places, id, lv):
+		var at := Belts.find(hand, id)
+		if at >= 0:
+			hand[at].lv = mini(int(hand[at].lv) + lv, Content.LEVELS)
+		else:
+			hand.append(Belts.parcel(id, lv))
+
+
+## Swaps a parcel in your hands with one on the belt, or puts it on a free place.
+func place(from: int, to: int) -> void:
+	var p: Dictionary = hand[from]
+	if to < belt.size():
+		hand[from] = belt[to]
+		belt[to] = p
+	elif belt.size() < places:
+		belt.append(p)
+		hand.remove_at(from)
+
+
+func move_parcel(from: int, to: int) -> void:
+	if from == to or from >= belt.size():
+		return
+	var p: Dictionary = belt[from]
+	belt.remove_at(from)
+	belt.insert(clampi(to, 0, belt.size()), p)
+
+
+## Pays, and sends it to them.
+func sell(pile: Array, i: int) -> Dictionary:
+	var p: Dictionary = pile[i]
+	pile.remove_at(i)
+	coins += worth(p)
+	tally.sold += 1
+	var lv: int = p.lv
+	if against == "fine_print":
+		lv += 1
+	if stamps.has("fine_print"):
+		late.append({id = p.id, lv = lv, waves = int(stamp("fine_print"))})
+		return {dropped = [], late = true}
+	return {dropped = _to_them(p.id, lv), late = false}
+
+
+func bin(pile: Array, i: int) -> void:
+	pile.remove_at(i)
+	coins += int(stamp("recycling"))
+	if against == "recycling":
+		coins = maxi(0, coins - 1)
+
+
+func shuffle_price() -> int:
+	if shuffles < int(stamp("regular")):
+		return 0
+	return 2 + shuffles - int(stamp("regular")) + (1 if against == "regular" else 0)
+
+
+func shuffle_shelf() -> bool:
+	if coins < shuffle_price() or wave <= 1:
+		return false
+	coins -= shuffle_price()
+	var red := shelf.filter(func(o: Dictionary) -> bool: return o.red and not o.sold)
+	shuffles += 1
+	_stock_shelf()
+	# A red tag stays until it is bought. You can't shuffle your way out of it.
+	if not red.is_empty():
+		for o: Dictionary in shelf:
+			if o.red:
+				o.red = false
+				o.price = price(o.id, o.lv)
+		if shelf.any(func(o: Dictionary) -> bool: return o.id == red[0].id):
+			for o: Dictionary in shelf:
+				if o.id == red[0].id:
+					o.red = true
+					o.price = price(o.id, o.lv, true)
+		else:
+			shelf[0] = red[0]
+	return true
+
+
+func hire_count() -> int:
+	return 3 + wave / 5
+
+
+func hire_price() -> int:
+	return maxi(1, roundi((5.0 + wave * 0.5 + hired * 4.0) * (1.0 - stamp("haggler") / 100.0)))
+
+
+func hire() -> bool:
+	if coins < hire_price() or people >= room:
+		return false
+	coins -= hire_price()
+	hired += 1
+	people = mini(people + hire_count(), room)
+	return true
+
+
+## raise: target is an index on your belt. recall: on theirs. strap: ignored.
+func use_counter(target := 0) -> bool:
+	if counter.is_empty() or counter.sold or coins < counter.price:
+		return false
+	match counter.what:
+		"raise":
+			if target >= belt.size() or belt[target].lv >= Content.LEVELS or belt[target].id == "empty":
+				return false
+			belt[target].lv += 1
+		"recall":
+			if target >= theirs.size():
+				return false
+			theirs.remove_at(target)
+		"strap":
+			places += 1
+			strap_sold = true
+	coins -= counter.price
+	counter.sold = true
+	return true
+
+
+## Delivers a parcel to them. Returns what fell off their belt.
+func _to_them(id: String, lv := 1) -> Array:
+	if id == "empty" and against == "junk_mail":
+		return []
+	tally.delivered += 1
+	if id == "empty":
+		tally.empties += 1
+	return Belts.push(theirs, their_places(), id, lv, junk())
+
+
+# --- waves --------------------------------------------------------------------------------------------------------------------------
+
+func ready_to_go() -> bool:
+	return hand.is_empty()
+
+
+## Closes the Depot: what has a red tag goes to them. Returns the setup for the wave.
+func leave() -> Dictionary:
+	receipt = {}
+	for o: Dictionary in shelf:
+		if o.red and not o.sold:
+			_to_them(o.id, o.lv)
+			o.sold = true
+	phase = "wave"
+	return setup()
+
+
+func levels() -> Dictionary:
+	return Belts.effective(belt, theirs, int(stamp("bubble_wrap")))
+
+
+func their_levels() -> Dictionary:
+	return Belts.effective(theirs, belt, 1 if against == "bubble_wrap" else 0)
+
+
+## Everything a Battle needs. Building it again gives the same wave, so a wave can be restarted.
+func setup() -> Dictionary:
+	var you := levels()
+	var them := their_levels()
+	var n := people
+	if you.has("chain"):
+		n = maxi(1, n - ceili(n * Content.value("chain", "you", you.chain) / 100.0))
+	var plan := WavePlan.make({wave = wave, recipe = recipes[wave], parcels = manifest(), them = them, seed = stream("plan").seed})
+	var stamps_now := stamps.duplicate()
+	if last_stand_used:
+		stamps_now.erase("last_stand")
+	return {wave = wave, people = n, room = room, you = you, them = them, captain = captain, stamps = stamps_now, against = against, chaos = chaos,
+		meter = meter, plan = plan, seed = stream("battle").seed, boxes = belt.filter(func(p: Dictionary) -> bool: return p.id == "empty").size()}
+
+
+## Books the result of a wave.
+func finish(b: Battle) -> void:
+	tally.kills += b.kills
+	tally.lost += b.lost
+	if not b.won:
+		phase = "over"
+		receipt = {wave = wave, kills = b.kills, lost = b.lost}
+		return
+	last_stand_used = last_stand_used or b.last_stand_used
+	people = maxi(1, b.people())
+	meter = b.meter
+	var wage := Tune.wage(wave) - (1 if against == "tips" else 0)
+	var tips := mini(coins / 5, int(stamp("tips"))) if stamps.has("tips") else 0
+	coins += b.purse + wage + tips
+	tally.coins += b.purse + wage + tips
+	tally.signed += b.signed.size()
+	tally.denied += b.denied.size()
+	var news := []
+	var fell := []
+	for id: String in b.taken:
+		var at := Belts.find(belt, id)
+		if at >= 0:
+			belt.remove_at(at)
+			news.append({what = "stolen", id = id})
+	for id: String in b.delivered:
+		fell.append_array(_to_them(id, 2 if chaos >= 7 and wave >= 11 else 1))
+	for i in range(late.size() - 1, -1, -1):
+		late[i].waves -= 1
+		if late[i].waves <= 0:
+			fell.append_array(_to_them(late[i].id, late[i].lv))
+			late.remove_at(i)
+	for n: Dictionary in Belts.pass_wave(belt):
+		n.side = "you"
+		news.append(n)
+	for n: Dictionary in Belts.pass_wave(theirs):
+		n.side = "them"
+		news.append(n)
+	_chain(news)
+	receipt = {wave = wave, name = wave_name(), signed = b.signed.duplicate(), delivered = b.delivered.duplicate(), denied = b.denied.duplicate(),
+		fell = fell, kills = b.kills, lost = b.lost, purse = b.purse, wage = wage, tips = tips, news = news}
+	if wave >= Content.WAVES:
+		phase = "won"
+		return
+	if Content.BOSS_WAVES.has(wave):
+		places += 1
+		room += 10
+		receipt.place = true
+	wave += 1
+	for id: String in b.signed:
+		_mine(id)
+	_open_depot()
+
+
+## The Chain Letter changes sides after every wave.
+func _chain(news: Array) -> void:
+	var here := Belts.find(belt, "chain")
+	var there := Belts.find(theirs, "chain")
+	if here >= 0 and belt[here].age >= 1:
+		var p: Dictionary = belt[here]
+		belt.remove_at(here)
+		_to_them("chain", p.lv)
+		news.append({what = "chain", side = "them"})
+	elif there >= 0 and theirs[there].age >= 1:
+		var p: Dictionary = theirs[there]
+		theirs.remove_at(there)
+		_mine("chain", p.lv)
+		news.append({what = "chain", side = "you"})
+
+
+# --- saving -------------------------------------------------------------------------------------------------------------------------
+
+const KEEP := ["seed_", "wave", "captain", "stamps", "against", "chaos", "people", "coins", "belt", "places", "room", "theirs", "hand", "late", "meter",
+	"last_stand_used", "catalogue", "recipes", "guided", "phase", "shelf", "counter", "shuffles", "hired", "strap_sold", "receipt", "tally"]
+
+
+func to_dict() -> Dictionary:
+	var out := {}
+	for key: String in KEEP:
+		out[key] = get(key)
+	return out.duplicate(true)
+
+
+static func from_dict(d: Dictionary) -> Run:
+	var r := Run.new()
+	for key: String in KEEP:
+		if d.has(key):
+			r.set(key, _whole(d[key]))
+	return r
+
+
+## JSON turns every number into a decimal; whole ones go back to being whole.
+static func _whole(v: Variant) -> Variant:
+	if v is float and v == floorf(v) and absf(v) < 9e15:
+		return int(v)
+	if v is Array:
+		return v.map(_whole)
+	if v is Dictionary:
+		var out := {}
+		for k: Variant in v:
+			out[k] = _whole(v[k])
+		return out
+	return v
