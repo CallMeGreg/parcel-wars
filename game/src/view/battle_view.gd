@@ -389,7 +389,15 @@ func _draw_air(dt: float) -> void:
 	var b := battle
 	for c: Array in b.coins:
 		var y: float = 0.32 + (absf(sin(c[5] * 9.0)) * 0.9 * maxf(0.0, 1.0 - c[5] * 1.6))
-		_coins.put(c[0], y - 0.2, -c[1], 1.0, 1.0, c[5] * 7.0 + c[0])
+		var up := 0.0
+		if c[6] > 0.0:
+			# On its way to you: up from the road, and down again where the squad begins.
+			var left := Vector2(b.squad_x - c[0], c[1]).length() - b.squad_r
+			up = minf(c[6] * 0.14, 2.4) * clampf(left * 0.2, 0.0, 1.0)
+			y += up
+			if randf() < dt * 40.0:
+				bits.one(Bits.SPARK, Vector3(c[0], y, -c[1]), Vector3(randf_range(-0.4, 0.4), 0.4, 0.0), Paint.GOLD, 0.12, 0.35, 0.0)
+		_coins.put(c[0], y - 0.2, -c[1], 1.0 + up * 0.25, 1.0, c[5] * 7.0 + c[0] + c[6] * 0.3)
 		_shadows.lay(c[0] + 0.08, 0.03, -c[1], 0.5, 0.4)
 	_coins.flush()
 	for l: Dictionary in b.lobs:

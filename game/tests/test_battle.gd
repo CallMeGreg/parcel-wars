@@ -242,11 +242,8 @@ func test_a_boss_takes_the_gates_with_it() -> void:
 		b.boss.fall()
 		go(b, STEP)
 		same(b.props.filter(func(p: Battle.Prop) -> bool: return p.kind == Battle.Kind.GATE), [], "gates after boss %d" % w)
-		go(b, 1.5)
-		check(not b.done and b.coins.size() > 7, "its coins are still on the road after boss %d" % w)
-		go(b, 12.0)
-		check(b.won and b.purse > 7, "there was time to pick them up after boss %d: %d" % [w, b.purse])
-		check(b.people() <= had, "nobody else has joined after boss %d" % w)
+		go(b, 13.5)
+		check(b.won and b.people() <= had, "nobody else has joined after boss %d" % w)
 		b.boss = null
 
 
@@ -258,6 +255,42 @@ func test_a_boss_never_drops_its_coins_behind_you() -> void:
 	b.boss.fall()
 	check(b.coins.all(func(c: Array) -> bool: return c[1] > 3.0), "they can all be reached")
 	b.boss = null
+
+
+func test_the_coins_of_a_boss_fly_to_you() -> void:
+	for w: int in Content.BOSS_WAVES:
+		var r := Run.start({seed = 2, unlocked = Content.PARCELS.keys()})
+		r.wave = w
+		r.people = 20
+		var b := Battle.new(r.setup())
+		go(b, 4.0)
+		b.squad_x = 3.8
+		b.boss.x = -3.0
+		b.boss.d = 17.0
+		b.boss.fall()
+		var all := b.purse + b.coins.size()
+		b.add_parcel(-3.0, 40.0, "empty")  # it keeps the wave going, but not the coins
+		go(b, 2.5)
+		same([b.done, b.coins.size(), b.purse], [false, 0, all], "what boss %d leaves on the other side of the road is yours" % w)
+		b.boss = null
+
+
+func test_coins_that_are_left_fly_to_you() -> void:
+	for late: bool in [false, true]:
+		var b := Battle.new({wave = 6, people = 10, plan = {name = "", spawns = [], parcels = []}, seed = 5})
+		b.add_foe(Content.Foe.BRUTE, 0.0, 50.0)
+		for at: Vector2 in [Vector2(3.5, 1.8), Vector2(-3.5, 20.0), Vector2(3.5, 50.0)]:
+			b.drop_coin(at.x, at.y, 1)
+		go(b, 1.0)
+		same([b.purse, b.coins.size()], [0, 3], "as long as they fight, you have to walk into them")
+		b.fx[0] = -3.5
+		b.fd[0] = -3.0
+		b._fell(0, "shot")  # the last of them drops a fourth one behind you
+		go(b, 0.8)
+		if late:
+			b.add_foe(Content.Foe.GRUNT, 0.0, 50.0)  # their Better Offer can still send somebody
+		go(b, 1.5)
+		same([b.purse, b.coins.size(), b.won], [4, 0, not late], "then all of them come, from far away and from behind you")
 
 
 func test_mix_borrows_and_returns() -> void:
