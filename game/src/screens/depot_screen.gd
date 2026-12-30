@@ -189,6 +189,7 @@ func _build() -> void:
 	if not _go.pressed.is_connected(_leave):
 		_go.pressed.connect(_leave)
 		_go.sound = "go"
+		_service.glow = Paint.GREEN_LIGHT
 		_hire.pressed.connect(_do_hire)
 		_shuffle.pressed.connect(_do_shuffle)
 		_service.pressed.connect(_do_service)

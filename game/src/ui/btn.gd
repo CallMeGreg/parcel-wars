@@ -39,7 +39,12 @@ var badge := 0:
 var pulse := false:
 	set(v):
 		pulse = v
-		set_process(v)
+		set_process(v or glow.a > 0.0)
+		queue_redraw()
+var glow := Color.TRANSPARENT:  ## a soft light round it while it can be pressed, for what isn't always there
+	set(v):
+		glow = v
+		set_process(pulse or v.a > 0.0)
 		queue_redraw()
 var _down := false
 var _finger := -1
@@ -144,6 +149,14 @@ func _draw() -> void:
 	if pulse and not disabled:
 		var k := 0.5 + 0.5 * sin(_t * 5.0)
 		Kit.plate(self, Rect2(Vector2.ZERO, size).grow(3.0 + 3.0 * k), Color(1.0, 0.85, 0.3, 0.55 * k + 0.15), 15.0)
+	if glow.a > 0.0 and not disabled:
+		var k := 0.5 + 0.5 * sin(_t * 3.0)
+		var light := StyleBoxFlat.new()
+		light.bg_color = glow
+		light.set_corner_radius_all(12)
+		light.shadow_color = Color(glow, 0.5 + 0.4 * k)
+		light.shadow_size = 10
+		draw_style_box(light, Rect2(Vector2.ZERO, size).grow(1.0 + k))
 	var radius := minf(11.0, r.size.y * 0.5)
 	# Body with a lower lip, all inside one outline.
 	Kit.plate(self, Rect2(0, push, size.x, size.y - push), Paint.INK, radius + 1.0)

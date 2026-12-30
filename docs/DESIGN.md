@@ -79,7 +79,7 @@ calmly; the road is where you carry it out.
 - **Hire**: people for coins.
 - **Shuffle**: a new shelf, dearer each time. A red tag stays.
 - **Counter**: one service at a time: copy a parcel you have, take one away from your enemies, or add a slot to Your Upgrades. Now and then
-  at first; from Overnight on it is always open and serves up to three times, for more each time.
+  at first; from Overnight on it is always open and serves up to three times, for more each time. It glows green while you can pay for it.
 - **Selling** a parcel pays a fifth of its price, rounded down. Nobody else gets it.
 
 ### Why early choices are light and late ones are heavy
