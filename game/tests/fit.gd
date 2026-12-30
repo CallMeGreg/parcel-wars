@@ -16,7 +16,7 @@ const DEVICES := {
 	mac_small = [Vector2(960, 600), Vector4.ZERO],
 }
 const STATES := ["title", "title_run", "envelope", "depot_2", "depot_boss", "depot_last", "depot_double", "depot_counter", "depot_hand", "depot_pick", "depot_mix", "depot_more", "receipt", "receipt_boss",
-	"parcel", "parcel_mirror", "parcel_max", "yours", "yours_sticker", "settings", "settings_tilt", "pause", "catalogue", "album", "end", "picks", "news", "news_2", "news_3", "wave", "tour", "tour_2",
+	"parcel", "parcel_mirror", "parcel_max", "yours", "yours_sticker", "settings", "settings_tilt", "pause", "catalogue", "album", "end", "end_won", "picks", "news", "news_2", "news_3", "wave", "tour", "tour_2",
 	"tour_3", "tour_4", "tour_express"]
 
 var bad := 0
@@ -77,6 +77,8 @@ func _try(device: String, state: String) -> void:
 		_both_rows(device, main.screen as DepotScreen)
 	if state == "envelope":
 		await _turn_through(device, main.screen as EnvelopeScreen)
+	if state == "end_won":
+		await _winner(device, view, main)
 	view.queue_free()
 	await get_tree().process_frame
 
@@ -108,6 +110,30 @@ func _turn_through(device: String, screen: EnvelopeScreen) -> void:
 	if sizes.size() > 1:
 		bad += 1
 		print("%-9s the box about a captain changes its size: %s" % [device, sizes])
+
+
+## The card after a win is about the run that was won, not about whoever goes next. And a tablet can be turned while it is there.
+func _winner(device: String, view: SubViewport, main: Main) -> void:
+	var says := main.screen.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	for text: String in ["Wave 20 Cleared", Content.CAPTAINS[App.run.captain].name]:
+		if not says.has(text):
+			bad += 1
+			print("%-9s the winning screen does not say %s" % [device, text])
+	var stamps := {}
+	for s: StampTile in main.screen.find_children("*", "StampTile", true, false):
+		stamps[s.id] = s.lv
+	if stamps != App.run.stamps:
+		bad += 1
+		print("%-9s the winning screen shows the stamps %s, not %s" % [device, stamps, App.run.stamps])
+	var points := Vector2(DEVICES[device][0].y, DEVICES[device][0].x)
+	view.size = Vector2i((points / App.units(points)).round())
+	for i in 8:
+		await get_tree().process_frame
+	var found := {}
+	_look(main.screen, Rect2(Vector2.ZERO, view.size).grow(1.0), found, "")
+	for what: String in found:
+		bad += 1
+		print("%-9s end_won turned   %s" % [device, what])
 
 
 func _look(n: Node, safe: Rect2, found: Dictionary, path: String) -> void:
@@ -162,7 +188,7 @@ func _make(view: SubViewport, state: String) -> Main:
 	p.envelope = ["headcount", "sure_shot", "junk_mail"]
 	p.captain = "mix" if state == "depot_mix" else "moose"
 	p.picks = 1
-	var wave: int = {depot_2 = 2, depot_boss = 15, depot_last = 20, depot_double = 17, receipt_boss = 16, tour_express = 6}.get(state, 18)
+	var wave: int = {depot_2 = 2, depot_boss = 15, depot_last = 20, depot_double = 17, receipt_boss = 16, tour_express = 6, end_won = 20}.get(state, 18)
 	var run := Run.start({seed = 4, captain = p.captain, unlocked = Content.PARCELS.keys(), stamps = p.on_envelope()})
 	run.wave = wave
 	run.places = 8
@@ -203,7 +229,12 @@ func _make(view: SubViewport, state: String) -> Main:
 			fell = [Belts.parcel("ticking", 1), Belts.parcel("needles", 1)], kills = 388, lost = 49, purse = 27, wage = 12, tips = 4,
 			news = [{what = "stolen", id = "needles"}, {what = "burst", side = "you", ids = ["hats", "sticker"]}, {what = "chain", side = "them"}],
 			before = {belt = run.belt.duplicate(true), theirs = run.theirs.slice(0, 2)}, place = state == "receipt_boss", fresh = 12}
-	if state == "end" or state.begins_with("news"):
+	if state == "end_won":
+		# As much as there can be, and by somebody else than who is on the envelope now.
+		run.captain = "penny"
+		run.stamps = {headcount = 3, sure_shot = 3, spare_strap = 1, haggler = 2, overtime = 3, light_feet = 1}
+		Belts.put(run.belt, 9, "coffee", 5)
+	if state.begins_with("end") or state.begins_with("news"):
 		run.phase = "won" if state != "end" else "over"
 		p.best = 3
 		p.wins = 0
@@ -213,7 +244,7 @@ func _make(view: SubViewport, state: String) -> Main:
 	match state:
 		"title", "title_run": pass
 		"envelope": main._show(EnvelopeScreen.new(main))
-		"end": main._show(EndScreen.new(main))
+		"end", "end_won": main._show(EndScreen.new(main))
 		"picks": main._show(EndScreen.new(main, true))
 		"news", "news_2", "news_3":
 			main._show(EndScreen.new(main))

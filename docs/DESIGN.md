@@ -164,7 +164,7 @@ and faster.
   but a set of plans. Some are plain (start with more people), some are strategic (*Junk Mail*: an Empty Box fills two Enemy Upgrade
   slots).
 - **Captains.** Each has a starting parcel, a trait and a Special. They unlock by reaching milestones. The envelope shows the furthest wave
-  each of them has reached, and a green tick for whoever has beaten wave 20.
+  each of them has reached, and a green tick for whoever has beaten wave 20. The screen after a win shows who it was, and with which stamps.
 - **Catalogue.** Thirteen parcels at first, the rest arrive in small batches as you get further. Complexity is earned.
 - **Chaos levels.** Every win unlocks the next: one more rule against you, eight in all. On the sixth, each boss learns one more trick.
 
