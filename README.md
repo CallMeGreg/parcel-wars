@@ -12,6 +12,7 @@
 - Parcels come up the road side by side. What you sign for works for your whole squad at once. What you leave is flown to your enemies, and
   they turn up wearing it.
 - Between waves, the Depot shows Your Upgrades, the Enemy Upgrades and the next delivery, and sells parcels, people and favours.
+  Tap Reorder to drag upgrades along your belt, or select one and move it with the arrows. Tap Done to return to the usual Depot controls.
 - Twenty waves, a boss every fifth. The last one is made of everything you refused.
 - Most runs end early. Stamps, captains and new parcels stay.
 

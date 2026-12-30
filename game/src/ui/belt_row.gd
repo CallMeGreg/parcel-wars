@@ -4,6 +4,7 @@ extends Control
 ## out on the left.
 
 signal picked(index: int, tile: Tile)
+signal moved(from: int, to: int)
 
 var side := "you"
 var places := 4
@@ -11,6 +12,13 @@ var junk := 1
 var tile_size := 54.0
 var top := 6.0  ## room above the tiles; theirs needs more, for the tag on the next one to go
 var _tiles: Array[Tile] = []
+var _slides: Dictionary[Tile, Tween] = {}
+var _reordering := false
+var _selected := -1
+var _held := -1
+var _target := -1
+var _press_at := Vector2.ZERO
+var _grab_at := Vector2.ZERO
 
 
 static func make(side_: String, tile_size_ := 54.0) -> BeltRow:
@@ -28,7 +36,9 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	resized.connect(func() -> void: _arrange(false))
+	resized.connect(func() -> void:
+		_release()
+		_arrange(false))
 
 
 func _slots() -> int:
@@ -60,6 +70,8 @@ func _where(slot: float) -> Vector2:
 
 func _tile(p: Dictionary) -> Tile:
 	var t := Tile.make(p.id, p.lv, side, tile_size, func(tile: Tile) -> void: picked.emit(_tiles.find(tile), tile))
+	if _reordering:
+		t.mouse_filter = MOUSE_FILTER_IGNORE
 	t.custom_minimum_size = Vector2.ZERO  # many slots have smaller tiles
 	add_child(t)
 	return t
@@ -68,24 +80,40 @@ func _tile(p: Dictionary) -> Tile:
 func _arrange(animate := true) -> void:
 	var slot := 0.0
 	var s := minf(tile_size, _step() - 3.0)
-	for t in _tiles:
+	var order := _tiles
+	if _target >= 0:
+		order = _tiles.duplicate()
+		order.remove_at(_held)
+		order.insert(_target, _tiles[_held])
+	for t in order:
 		var wide := _wide(t)
 		var to := _where(slot + (wide - 1) * 0.5)
 		t.size = Vector2(s, s)
-		if animate and t.is_inside_tree():
-			var tw := t.create_tween()
-			tw.tween_property(t, "position", to, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-		else:
-			t.position = to
+		if _target < 0 or t != _tiles[_held]:
+			_stop_slide(t)
+			if animate and t.is_inside_tree() and not t.position.is_equal_approx(to):
+				var tw := t.create_tween()
+				_slides[t] = tw
+				tw.tween_property(t, "position", to, 0.16 if _reordering else 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+			else:
+				t.position = to
 		slot += wide
 	queue_redraw()
 
 
+func _stop_slide(t: Tile) -> void:
+	if _slides.has(t):
+		_slides[t].kill()
+		_slides.erase(t)
+
+
 ## Shows the parcels as they are, without movement.
 func set_parcels(parcels: Array, places_: int, junk_ := 1) -> void:
+	_release()
 	places = places_
 	junk = junk_
 	for t in _tiles:
+		_stop_slide(t)
 		t.queue_free()
 	_tiles.clear()
 	for p: Dictionary in parcels:
@@ -95,6 +123,7 @@ func set_parcels(parcels: Array, places_: int, junk_ := 1) -> void:
 
 ## Moves from what is shown to a new state: copies hop, newcomers slide in, those that are gone drop out.
 func become(parcels: Array, places_: int, junk_ := 1) -> void:
+	_release()
 	places = places_
 	junk = junk_
 	var old := {}
@@ -120,6 +149,7 @@ func become(parcels: Array, places_: int, junk_ := 1) -> void:
 
 
 func _drop(t: Tile) -> void:
+	_stop_slide(t)
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t.pivot_offset = t.size * 0.5
 	t.z_index = 5
@@ -135,6 +165,7 @@ func _drop(t: Tile) -> void:
 
 
 func mark(index: int) -> void:
+	_selected = index
 	for i in _tiles.size():
 		_tiles[i].chosen = i == index
 
@@ -144,14 +175,105 @@ func mark_all(on: bool) -> void:
 		t.chosen = on
 
 
+func set_reordering(on: bool) -> void:
+	if on == _reordering:
+		return
+	_release()
+	_reordering = on
+	mouse_filter = MOUSE_FILTER_STOP if on else MOUSE_FILTER_IGNORE
+	focus_mode = FOCUS_ALL if on else FOCUS_NONE
+	for t in _tiles:
+		t.mouse_filter = MOUSE_FILTER_IGNORE if on else MOUSE_FILTER_STOP
+	if not on:
+		mark(-1)
+	_arrange()
+
+
+func move_tile(from: int, to: int) -> void:
+	_release()
+	var t := _tiles[from]
+	_tiles.remove_at(from)
+	_tiles.insert(to, t)
+	mark(to)
+	_arrange()
+
+
+func _gui_input(e: InputEvent) -> void:
+	if not _reordering or _tiles.is_empty():
+		return
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()
+		if e.pressed:
+			for i in _tiles.size():
+				var t := _tiles[i]
+				if Rect2(t.position, t.size).has_point(e.position):
+					_held = i
+					_press_at = e.position
+					_grab_at = e.position - t.position
+					break
+		elif _held >= 0:
+			var from := _held
+			var inside := Rect2(Vector2.ZERO, size).has_point(e.position)
+			if _target >= 0:
+				var to := _destination(e.position)
+				_release()
+				if inside and to != from:
+					moved.emit(from, to)
+				else:
+					_arrange()
+			else:
+				_release()
+				if inside and _press_at.distance_to(e.position) < 10.0:
+					_pick(from)
+	elif e is InputEventMouseMotion and _held >= 0:
+		accept_event()
+		if _target < 0:
+			if _press_at.distance_to(e.position) < 10.0:
+				return
+			_stop_slide(_tiles[_held])
+			_tiles[_held].z_index = 6
+			_pick(_held)
+		var to := _destination(e.position)
+		if to != _target:
+			_target = to
+			_arrange()
+		_tiles[_held].position = e.position - _grab_at - Vector2(0, 10)
+	elif _held < 0 and (e.is_action_pressed("ui_left") or e.is_action_pressed("ui_right")):
+		accept_event()
+		var step := -1 if e.is_action_pressed("ui_left") else 1
+		_pick(clampi(_selected + step, 0, _tiles.size() - 1))
+
+
+func _pick(index: int) -> void:
+	App.play("tap")
+	picked.emit(index, _tiles[index])
+
+
+func _destination(at: Vector2) -> int:
+	return clampi(roundi((at.x - _grab_at.x - _where(0).x) / _step()), 0, _tiles.size() - 1)
+
+
+func _release() -> void:
+	if _target >= 0:
+		_tiles[_held].z_index = 0
+	_held = -1
+	_target = -1
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _held >= 0:
+		_release()
+		_arrange()
+
+
 func _draw() -> void:
 	var step := _step()
 	var s := minf(tile_size, step - 3.0)
 	for i in _slots():  # under the parcels as well: an Empty Box can cover more than one
 		var at := _where(i)
 		var box := StyleBoxFlat.new()
-		box.bg_color = Color(Paint.INK, 0.07)
-		box.border_color = Color(Paint.INK, 0.28)
+		box.bg_color = Color(Paint.YELLOW, 0.28) if i == _target else Color(Paint.INK, 0.07)
+		box.border_color = Paint.YELLOW if i == _target else Color(Paint.INK, 0.28)
 		box.set_border_width_all(2)
 		box.set_corner_radius_all(int(s * 0.16))
 		draw_style_box(box, Rect2(at + Vector2(2, 2), Vector2(s - 4, s - 4)))
