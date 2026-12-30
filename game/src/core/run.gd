@@ -357,11 +357,11 @@ func hire_price() -> int:
 
 
 func hire() -> bool:
-	if coins < hire_price() or people >= room:
+	if coins < hire_price() or people >= limit():
 		return false
 	coins -= hire_price()
 	hired += 1
-	people = mini(people + hire_count(), room)
+	people = mini(people + hire_count(), limit())
 	return true
 
 
@@ -445,6 +445,11 @@ func counted(side: String) -> Array:
 	return Belts.counted(belt, theirs, int(stamp("bubble_wrap"))) if side == "you" else Belts.counted(theirs, belt)
 
 
+## How many people the squad can have: its own room, and a Family Tent. `more` counts tents that are not on the belt yet.
+func limit(more := 0) -> int:
+	return room + int(Content.value("tent", "you", int(levels().get("tent", 0)) + more))
+
+
 # --- what it comes to ---------------------------------------------------------------------------------------------------------------
 
 ## What a parcel does for a side, and in brackets what that comes to as things are right now. `at` is its place on that side's belt; -1
@@ -497,6 +502,7 @@ func now(id: String, side: String, copies: int, at := -1) -> String:
 		"hats": return "(%d of %d)" % [roundi(people * (n if n <= 100.0 else n - 100.0) / 100.0), people]
 		"chain": return "(%d of %d)" % [mini(ceili(people * n / 100.0), people - 1), people]
 		"megaphone": return "(%d%% for all %d)" % [roundi(people * n), people]
+		"tent": return "(%d in all)" % limit(copies if at < 0 else 0)
 	return ""
 
 
@@ -578,7 +584,7 @@ func finish(b: Battle) -> void:
 	if Content.BOSS_WAVES.has(wave):
 		places += 1
 		room += 10
-		var fresh := clampi(maxi(BOSS_RECRUITS, ceili(room * 0.67) - people), 0, room - people)
+		var fresh := clampi(maxi(BOSS_RECRUITS, ceili(limit() * 0.67) - people), 0, maxi(limit() - people, 0))
 		people += fresh
 		receipt.place = true
 		receipt.fresh = fresh

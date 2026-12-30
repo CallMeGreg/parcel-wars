@@ -137,6 +137,29 @@ func test_a_parcel_has_one_stack() -> void:
 	same([short(r.belt), short(r.hand)], ["hats:1 gloves:1 flyers:1 ice:3", ""], "bought with some of it in your hands")
 
 
+func test_a_tent_makes_room() -> void:
+	var r := start()
+	r.wave = 6
+	r.coins = 200
+	r.room = 35
+	r.people = 35
+	check(not r.hire(), "the squad is full")
+	r.belt = belt("coffee tent:2")
+	same(r.limit(), 42, "a bigger squad")
+	check(r.hire(), "there is room again")
+	same(r.people, 39, "for four more")
+	r.belt = belt("coffee mirror")
+	r.theirs = belt("ice tent")
+	same(r.limit(), 39, "a tent in the mirror is a tent")
+	r.wave = 5
+	r.people = 39
+	r.belt = belt("coffee")
+	r.theirs = []
+	r.room = 25
+	r.finish(won(r))
+	same([r.room, r.people], [35, 39], "whoever is too many stays, but nobody else joins")
+
+
 ## What points at something else says what that is, and what it comes to.
 func test_brackets_say_what_it_comes_to() -> void:
 	var r := start({stamps = {bubble_wrap = 1, junk_mail = 1}})
@@ -144,7 +167,7 @@ func test_brackets_say_what_it_comes_to() -> void:
 	r.people = 27
 	r.room = 45
 	r.places = 8
-	r.belt = belt("weights:5 mirror coffee:3 sticker ticking ice")
+	r.belt = belt("weights:5 mirror coffee:3 sticker ticking tent")
 	r.belt[4].age = 1
 	r.theirs = belt("empty coffee")
 	var say := func(side: String, i: int) -> String:
@@ -153,9 +176,10 @@ func test_brackets_say_what_it_comes_to() -> void:
 	same(say.call("you", 0), "Your shots hit 78% harder.", "six dumbbells, thanks to Bubble Wrap")
 	same(say.call("you", 1), "1× of the newest Enemy Upgrade. (Now (3 + 2)× Coffee: You run and shoot 46% faster.)", "a mirror")
 	same(say.call("you", 3), "The parcel to its left counts 1 more. (Now (3 + 2)× Coffee: You run and shoot 46% faster.)", "a sticker")
-	same(say.call("you", 4), "You will want to be rid of it by then. (It goes off after 2 more waves, with Priority Sticker and Ice Pops.)", "a bomb")
+	same(say.call("you", 4), "You will want to be rid of it by then. (It goes off after 2 more waves, with Priority Sticker and Family Tent.)", "a bomb")
+	same(say.call("you", 5), "Your squad holds 4 more people (49 in all), and 4 join before every wave.", "a tent")
 	same(say.call("them", 0), "Enemies carry it around anyway. (Junk Mail: it takes up 2 slots.)", "a stamp that has to do with it")
-	same(r.effect("mirror", "them", 2), "2× of whatever is last in Your Upgrades. (Now 2× Ice Pops: Enemy hits slow you by 32% for a while.)", "a mirror they don't have yet")
+	same(r.effect("mirror", "them", 2), "2× of whatever is last in Your Upgrades. (Now 2× Family Tent: Every enemy crowd is 3 bigger.)", "a mirror they don't have yet")
 	same(r.effect("chain", "you", 1), "10% of your people (3 of 27), before every wave you hold it.", "people")
 	same(r.effect("megaphone", "you", 1), "Your shots hit 0.8% harder for each of your people (22% for all 27).", "all of them together")
 	r.theirs = belt("coffee empty")

@@ -59,6 +59,9 @@ const PARCELS := {
 	ice = {name = "Ice Pops", rule = "Hits slow you down.", price = 9, tier = 0, lean = "take",
 		you = [15, 23, 31, 38, 45], you_text = "Your shots slow enemies by {n}%.",
 		them = [15, 32, 48, 60, 70], them_text = "Enemy hits slow you by {n}% for a while."},
+	tent = {name = "Family Tent", rule = "Room for more.", price = 10, tier = 0, lean = "both",
+		you = [4, 7, 10, 13, 16], you_text = "Your squad holds {n} more people{now}, and {n} join before every wave.",
+		them = [1, 3, 5, 8, 11], them_text = "Every enemy crowd is {n} bigger."},
 
 	dolls = {name = "Nesting Dolls", rule = "When one falls, a smaller one pops out.", price = 11, tier = 1, lean = "both",
 		you = [28, 48, 66, 84, 100], you_text = "{n}% of your fallen leave a small one.",

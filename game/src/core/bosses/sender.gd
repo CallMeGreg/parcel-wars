@@ -31,7 +31,7 @@ func moves() -> Array:
 			"dynamite": out.append("barrels")
 			"marksman": out.append("lines")
 			"gloves", "weights", "bricks": out.append("slam")
-			"flyers", "offers": out.append("crowd")
+			"flyers", "offers", "tent": out.append("crowd")
 			"rubber", "sauce": out.append("rain")
 	return out
 

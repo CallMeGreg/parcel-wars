@@ -211,7 +211,7 @@ func _draw() -> void:
 func refresh(animate := true) -> void:
 	_coins.put(run.coins, not animate)
 	_people.people = run.people
-	_people.room = run.room
+	_people.room = run.limit()
 	_people.queue_redraw()
 	if animate:
 		their_belt.become(run.counted("them"), run.their_places(), run.junk())
@@ -223,9 +223,10 @@ func refresh(animate := true) -> void:
 	_show_next()
 	_show_shelf()
 	_show_tray()
-	_hire.text = "+%d people" % run.hire_count() if run.people < run.room else "Squad is full"
-	_hire.price = run.hire_price() if run.people < run.room else -1
-	_hire.disabled = run.people >= run.room or run.coins < run.hire_price()
+	var full := run.people >= run.limit()
+	_hire.text = "+%d people" % run.hire_count() if not full else "Squad is full"
+	_hire.price = run.hire_price() if not full else -1
+	_hire.disabled = full or run.coins < run.hire_price()
 	_shuffle.text = "Shuffle" if run.shuffle_price() > 0 else "Free shuffle"
 	_shuffle.price = run.shuffle_price() if run.shuffle_price() > 0 else -1
 	_shuffle.disabled = run.coins < run.shuffle_price() or run.wave <= 1

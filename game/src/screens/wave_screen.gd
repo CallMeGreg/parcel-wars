@@ -249,7 +249,7 @@ func _react(e: Array) -> void:
 			App.buzz("light")
 		Ev.JOIN:
 			_often("join", 0.05)
-			if e[4] == "gate":
+			if e[4] in ["gate", "tent"]:
 				hud.say("+%d" % e[1], _at(e[2], 0.0, 2.8), Paint.BLUE_LIGHT, 32.0)
 			else:
 				hud.say("+1", _at(e[2], e[3]), Paint.BLUE_LIGHT, 18.0)

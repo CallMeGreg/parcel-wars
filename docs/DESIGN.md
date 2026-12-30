@@ -37,8 +37,8 @@ it, and the lesson is never more than half a minute away.
 
 The number over the squad is health and firepower in one: one touch, one person. Firepower grows more slowly than the head count (with its
 0.55th power), so a big squad is wide and safe rather than simply unstoppable, and a small one is not doomed. The squad has room for 25
-people and ten more after each boss. Every two who come through a gate and don't fit leave a coin instead, so a blue gate is worth
-something to a full squad as well.
+people and ten more after each boss, and a *Family Tent* makes room for a few more. Every two who come through a gate and don't fit leave
+a coin instead, so a blue gate is worth something to a full squad as well.
 
 The **Special** is the one button. Kills fill it. It is a big, loud, short burst that belongs to your captain, and has a name of its own for
 each of them. In the code it is called chaos.
@@ -112,7 +112,7 @@ Catalogue.
 What points at something else says in brackets what that is right now: "1× of the newest Enemy Upgrade. (Now (3 + 1)× Coffee: You run and
 shoot 39% faster.)" A Mirror also shows it in its glass, in the Depot and on the road.
 
-- **Wanted by both**: Coffee, Hard Hats, Dumbbells, Now Hiring, Nesting Dolls, Bandages, Better Offer, Clover.
+- **Wanted by both**: Coffee, Hard Hats, Dumbbells, Now Hiring, Family Tent, Nesting Dolls, Bandages, Better Offer, Clover.
 - **Better for you**: Fireworks, Hot Sauce, Ice Pops, Boxing Gloves, Knitting Needles, Bouncy Balls.
 - **Good to leave**: Empty Box, Party Hats, Magnet, Goose.
 - **It depends**: Dynamite, Bricks, Jumbo Size, Megaphone.
@@ -165,7 +165,7 @@ and faster.
   slots).
 - **Captains.** Each has a starting parcel, a trait and a Special. They unlock by reaching milestones. The envelope shows the furthest wave
   each of them has reached, and a green tick for whoever has beaten wave 20.
-- **Catalogue.** A dozen parcels at first, the rest arrive in small batches as you get further. Complexity is earned.
+- **Catalogue.** Thirteen parcels at first, the rest arrive in small batches as you get further. Complexity is earned.
 - **Chaos levels.** Every win unlocks the next: one more rule against you, eight in all. On the sixth, each boss learns one more trick.
 
 ## Difficulty
