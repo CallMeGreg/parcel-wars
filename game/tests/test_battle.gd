@@ -162,6 +162,21 @@ func test_a_thief_brings_it_back_when_shot() -> void:
 	b.boss = null
 
 
+func test_a_thief_that_gets_away_brings_them_one_copy() -> void:
+	for chaos: int in [0, 7]:
+		var r := Run.start({seed = 2, unlocked = Content.PARCELS.keys()})
+		r.wave = 15
+		r.people = 30
+		r.chaos = chaos
+		r.belt = belt("weights:3")
+		var b := Battle.new(r.setup())
+		b.boss._thief()
+		b.fd[b.ftype.find(Content.Foe.THIEF)] = Battle.FAR - 6.0
+		go(b, 0.5)
+		same(short(b.theirs), "weights:%d" % (2 if chaos == 7 else 1), "what they have of your three at chaos level %d" % chaos)
+		b.boss = null
+
+
 func test_the_sender_gives_back_and_loses_it() -> void:
 	var r := Run.start({seed = 2, unlocked = Content.PARCELS.keys()})
 	r.wave = 20
