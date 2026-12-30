@@ -17,6 +17,7 @@ const MAX_FOES := 460
 const MAX_SHOTS := 420
 const MAX_PEOPLE := 110
 const COURIER_COINS := 1  ## in a courier you shoot down; Clay Pigeon adds to it
+const COIN_RUSH := 45.0  ## how much faster a coin that flies to you gets every second
 
 const CELL := 0.75
 const INV := 1.0 / CELL
@@ -167,7 +168,7 @@ var blast := PackedInt32Array()
 var bdrawn := PackedInt32Array()  ## 1 for a shot their Magnet has got hold of
 
 var props: Array[Prop] = []
-var coins: Array = []  ## [x, d, vx, vd, value, age]
+var coins: Array = []  ## [x, d, vx, vd, value, age, rush]; rush is how fast it flies to you, 0 while it lies on the road
 var lobs: Array = []  ## {x0, d0, x, d, t, time, r, take, rocket, bounce, track}
 var booms: Array = []  ## {t, x, d, r, dmg, people, source}
 var goose := {}
@@ -1382,16 +1383,27 @@ func _copter(p: Prop, dt: float) -> void:
 
 
 func drop_coin(x: float, d: float, value: int) -> void:
-	coins.append([x, d, rng.randf_range(-1.6, 1.6), rng.randf_range(-0.5, 2.0), value, 0.0])
+	coins.append([x, d, rng.randf_range(-1.6, 1.6), rng.randf_range(-0.5, 2.0), value, 0.0, 0.0])
 	say([Ev.COIN, x, d])
 
 
+## As long as they fight, you have to walk into a coin. Once the last of them has fallen, or the boss has, all that are left on the road
+## take off and fly to you.
 func _coins(dt: float, scroll: float) -> void:
 	var pull := you.has("magnet")
+	var over := boss.beaten if boss else end_t > 0.0
+	var rest := 0.9 if boss else 0.4  # how long a new one lies there first; a boss takes a while to come down
 	for i in range(coins.size() - 1, -1, -1):
 		var c: Array = coins[i]
+		var comes: bool = over or c[6] > 0.0
 		c[5] += dt
-		c[1] -= scroll
+		if comes and c[5] > rest + absf(c[2]) * 0.2:  # not all at once: the harder it was thrown, the later
+			c[6] += COIN_RUSH * dt
+			var way := Vector2(squad_x - c[0], -c[1]).limit_length(c[6] * dt)
+			c[0] += way.x
+			c[1] += way.y
+		else:
+			c[1] -= scroll
 		if c[5] < 0.4:
 			c[0] = clampf(c[0] + c[2] * dt, -HALF + 0.2, HALF - 0.2)
 			c[1] += c[3] * dt
@@ -1405,7 +1417,7 @@ func _coins(dt: float, scroll: float) -> void:
 			purse += c[4]
 			say([Ev.COIN_GOT, c[0], c[1], c[4]])
 			coins.remove_at(i)
-		elif c[1] < -4.0:
+		elif c[1] < -4.0 and not comes:
 			coins.remove_at(i)
 
 
@@ -1917,15 +1929,11 @@ func _finish(dt: float) -> void:
 			if p.kind in [Kind.PARCEL, Kind.COURIER] or (p.kind == Kind.GATE and p.d > -0.5):
 				over = false
 				break
-	if boss and not coins.is_empty():
-		over = false  # what a boss leaves behind can still be picked up
 	if not over:
 		end_t = 0.0
 		return
 	end_t += dt
-	if end_t > 1.1:
+	# A boss gets the time to come down, and the last coins the time to arrive.
+	if end_t > (2.0 if boss else 1.1) and coins.is_empty():
 		done = true
 		won = true
-		for c: Array in coins:
-			purse += c[4]
-		coins.clear()

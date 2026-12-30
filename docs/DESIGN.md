@@ -40,6 +40,9 @@ The number over the squad is health and firepower in one: one touch, one person.
 people and ten more after each boss, and a *Family Tent* makes room for a few more. Every two who come through a gate and don't fit leave
 a coin instead, so a blue gate is worth something to a full squad as well.
 
+As long as the horde fights, you have to walk into a coin, and what you pass is gone. Once the last enemy or the boss has fallen, every
+coin that is still on the road flies to the squad.
+
 The **Special** is the one button. Kills fill it. It is a big, loud, short burst that belongs to your captain, and has a name of its own for
 each of them. In the code it is called chaos.
 
@@ -152,9 +155,8 @@ Same people, other colour. Each has one trait and one answer.
 4. **Return to Sender** (20): built from the parcels you refused. Whatever your enemies have that day, it uses. Now and then it throws one
    of them back on the road: sign for it, and the boss is hurt, the parcel is yours and the trick that came with it is gone.
 
-When a boss falls, the gates that are still on the road fall with it, and its coins can be picked up before the wave ends. Then at least
-eight people join, and enough to fill two thirds of the squad, so nobody starts a new zone already beaten. A fight that drags on gets faster
-and faster.
+When a boss falls, the gates that are still on the road fall with it, and its coins fly to you. Then at least eight people join, and enough
+to fill two thirds of the squad, so nobody starts a new zone already beaten. A fight that drags on gets faster and faster.
 
 ## The month: meta progression
 
