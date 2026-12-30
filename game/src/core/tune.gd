@@ -27,8 +27,9 @@ static func pace(wave: int) -> float:
 
 
 static func parcel_hp(wave: int) -> float:
-	# In seconds of a good squad's fire. Opening all of them means letting the horde come.
-	return pace(wave) * (3.0 if wave == 2 else [2.3, 2.5, 4.4, 5.4][Content.zone(wave)])
+	# In seconds of a good squad's fire. Opening all of them means letting the horde come. From wave 10 on it is a tenth less, so that fewer
+	# of them need the Special.
+	return pace(wave) * (3.0 if wave == 2 else [2.3, 2.5, 4.4, 5.4][Content.zone(wave)]) * (0.9 if wave >= 10 else 1.0)
 
 
 static func courier_hp(wave: int) -> float:

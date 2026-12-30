@@ -32,11 +32,8 @@ func _init(id: String, lv: int, side := "", red := false, run: Run = null, at :=
 		var small := ""
 		if place.plus > 0:
 			small = ", ".join(place.from.keys().map(func(who: String) -> String: return "+%d from %s" % [place.from[who], _name(who)])) + ". "
-		if lv < Content.MOST and id not in ["empty", "ticking", "magnet"]:
-			small += "Another one makes it %s. " % Content.times(lv + 1, place.plus)
-		if small != "" or lv >= Content.MOST:
-			small += "A slot holds %s at most." % Content.times(Content.MOST)
-		if small != "":
+		if small != "" or lv >= Content.MOST or id not in ["empty", "ticking", "magnet"]:
+			small += "Stack up to %s." % Content.times(Content.MOST)
 			body.add_child(Kit.words(small, Kit.TEXT, 14, Color(Paint.INK, 0.6)))
 
 	# There is nothing to do here but read, so a tap anywhere puts it away; buttons keep their own taps.

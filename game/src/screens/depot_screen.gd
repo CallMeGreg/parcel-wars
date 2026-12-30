@@ -3,7 +3,7 @@ extends Control
 ## Between two waves. Top to bottom: what they have, what comes next, what is for sale, what you have.
 
 const SERVICE := {
-	raise = ["Copy", "One more of an upgrade you have."],
+	raise = ["Copy", "Pick one of Your Upgrades and create a copy of it."],
 	recall = ["Recall", "Takes away one of the Enemy Upgrades."],
 	strap = ["+1 slot", "One more slot for Your Upgrades, for good."],
 }
