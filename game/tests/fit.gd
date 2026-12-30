@@ -156,6 +156,8 @@ func _make(view: SubViewport, state: String) -> Main:
 	p.runs = 6
 	p.wins = 2
 	p.chaos_open = 2
+	p.records = {moose = 20, pip = 17}
+	p.beaten = {moose = 2}
 	p.stamps = {headcount = 2, sure_shot = 1, junk_mail = 1, haggler = 1, overtime = 1, light_feet = 3}
 	p.envelope = ["headcount", "sure_shot", "junk_mail"]
 	p.captain = "mix" if state == "depot_mix" else "moose"

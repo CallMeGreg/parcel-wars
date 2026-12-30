@@ -175,6 +175,23 @@ static func person(on: CanvasItem, at: Vector2, h: float, color := Paint.BLUE) -
 	on.draw_arc(at + Vector2(0, -h * 0.26), h * 0.27 - 1.0, PI, TAU, 12, color, h * 0.20, true)
 
 
+## Done, says somebody with a green felt pen: a tick in a ring. The ring does not quite meet, and the pen presses harder here and there.
+static func ticked_off(on: CanvasItem, at: Vector2, r: float) -> void:
+	var green := Color("12934a")
+	for i in 120:
+		var u := i / 119.0
+		var a := -2.4 + u * TAU * 1.09
+		var out := r * (1.05 - 0.11 * u + 0.025 * sin(a * 3.0))
+		on.draw_circle(at + Vector2(cos(a) * 1.03, sin(a) * 0.97) * out, r * (0.088 + 0.014 * sin(u * 9.0 + 1.0)), green, true, -1, true)
+	var from := Vector2(-0.47, 0.0)
+	var corner := Vector2(-0.13, 0.42)
+	var to := Vector2(0.78, -0.82)
+	for i in 80:
+		var u := i / 79.0
+		var p := from.lerp(corner, u / 0.3) if u < 0.3 else corner.bezier_interpolate(Vector2(0.10, 0.02), Vector2(0.42, -0.46), to, (u - 0.3) / 0.7)
+		on.draw_circle(at + p * r, r * (0.135 - 0.05 * u), green, true, -1, true)
+
+
 static func side_color(side: String) -> Color:
 	return Paint.BLUE if side == "you" else Paint.RED
 

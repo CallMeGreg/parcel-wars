@@ -6,6 +6,8 @@ const HOLES := 10  ## on the loyalty card
 const FIRST_PLACES := 3
 
 var best := 1  ## the furthest wave ever reached
+var records := {}  ## captain -> the furthest wave they have reached
+var beaten := {}  ## captain -> how often they have beaten wave 20
 var wins := 0
 var runs := 0
 var punches := 0
@@ -21,8 +23,8 @@ var tally := {kills = 0, lost = 0, waves = 0, denied = 0, sold = 0, empties = 0,
 var fastest := 0
 var offers := 0  ## counts stamp offers, so each is drawn anew and stays the same until it is taken
 
-const KEEP := ["best", "wins", "runs", "punches", "picks", "stamps", "envelope", "captain", "chaos", "chaos_open", "seen", "known", "tally",
-	"fastest", "offers"]
+const KEEP := ["best", "records", "beaten", "wins", "runs", "punches", "picks", "stamps", "envelope", "captain", "chaos", "chaos_open", "seen",
+	"known", "tally", "fastest", "offers"]
 
 
 func reached(need: Dictionary) -> bool:
@@ -67,10 +69,13 @@ func close(run: Run) -> Dictionary:
 	var before_best := best
 	var won := run.phase == "won"
 	var cleared := Content.WAVES if won else run.wave - 1
+	var furthest := run.wave if not won else Content.WAVES
 	runs += 1
-	best = maxi(best, run.wave if not won else Content.WAVES)
+	best = maxi(best, furthest)
+	records[run.captain] = maxi(records.get(run.captain, 0), furthest)
 	if won:
 		wins += 1
+		beaten[run.captain] = int(beaten.get(run.captain, 0)) + 1
 		if run.chaos >= chaos_open:
 			chaos_open = mini(chaos_open + 1, Content.CHAOS.size())
 	for key: String in tally:
@@ -161,4 +166,7 @@ static func from_dict(d: Dictionary) -> Profile:
 				p.tally.merge(v, true)
 			else:
 				p.set(key, v)
+	# Older saves only know the best of all captains. As long as there was only one, it is his.
+	if not d.has("records") and p.runs > 0 and p.captains().size() == 1:
+		p.records[p.captains()[0]] = p.best
 	return p

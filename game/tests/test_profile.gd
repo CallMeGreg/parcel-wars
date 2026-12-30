@@ -18,6 +18,27 @@ func test_the_loyalty_card() -> void:
 	same([p.punches, p.picks], [1, 3], "a whole run is two more")
 
 
+func test_every_captain_has_a_record() -> void:
+	var p := Profile.new()
+	var run := func(captain: String, wave: int) -> void:
+		var r := over(wave)
+		r.captain = captain
+		p.close(r)
+	run.call("pip", 9)
+	run.call("pip", 4)
+	run.call("moose", 20)
+	same([p.records, p.beaten], [{pip = 9, moose = 20}, {}], "the furthest wave of each, and reaching wave 20 is not beating it")
+	run.call("moose", 21)
+	run.call("moose", 6)
+	same([p.records, p.beaten], [{pip = 9, moose = 20}, {moose = 1}], "beaten once is beaten for good")
+
+
+func test_records_from_before_there_were_any() -> void:
+	var old := {best = 4, runs = 3, wins = 0}
+	same(Profile.from_dict(old).records, {pip = 4}, "as long as there was only Pip, the best is his")
+	same(Profile.from_dict({best = 17, runs = 30, wins = 0}).records, {}, "after that nobody knows whose it was")
+
+
 func test_stamps_say_what_they_come_to() -> void:
 	var p := Profile.new()
 	same(p.stamp_text("headcount", 1), "Start with 3 more people (6 in all).", "people")
