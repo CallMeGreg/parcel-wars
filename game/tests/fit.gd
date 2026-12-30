@@ -15,7 +15,7 @@ const DEVICES := {
 	mac = [Vector2(1280, 800), Vector4.ZERO],
 	mac_small = [Vector2(960, 600), Vector4.ZERO],
 }
-const STATES := ["title", "title_run", "envelope", "depot_2", "depot_boss", "depot_last", "depot_double", "depot_counter", "depot_hand", "depot_pick", "depot_mix", "depot_reorder", "receipt", "receipt_boss",
+const STATES := ["title", "title_run", "envelope", "depot_2", "depot_boss", "depot_last", "depot_double", "depot_counter", "depot_hand", "depot_pick", "depot_mix", "receipt", "receipt_boss",
 	"parcel", "yours", "settings", "settings_tilt", "pause", "catalogue", "album", "end", "picks", "news", "news_2", "news_3", "wave", "tour", "tour_2",
 	"tour_3", "tour_4", "tour_express"]
 
@@ -221,9 +221,6 @@ func _make(view: SubViewport, state: String) -> Main:
 				"depot_pick":
 					depot._picking = "raise"
 					depot.refresh()
-				"depot_reorder":
-					depot._toggle_reorder()
-					depot._picked_yours(4, depot.your_belt._tiles[4])
 				"settings", "settings_tilt": main.open_sheet(SettingsSheet.new(main))
 				"pause": main.open_sheet(PauseSheet.new(main))
 				"catalogue": main.open_sheet(CatalogueSheet.new(run.catalogue))

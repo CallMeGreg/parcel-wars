@@ -61,9 +61,9 @@ code the two rows are still called belts.
 
 - **Your Upgrades** start with 4 slots and gain one after each boss. You choose what stays. A new parcel goes into an empty slot; only when
   there is none does it have to be swapped for another. What you sign for with every slot taken works out of your hands until the wave is
-  over; then the Depot stays open until it has a slot. The order matters to a few parcels and stamps (*Priority Sticker* raises the one
-  before it, *Ticking Parcel* takes both neighbours with it, an enemy *Mirror* copies your last one, *Bubble Wrap* raises the first), so
-  they can be moved.
+  over; then the Depot stays open until it has a slot. Equipped upgrades can't be reordered directly, so think about which slot to fill
+  or replace. Order matters to a few parcels and stamps: *Priority Sticker* raises the one before it, *Ticking Parcel* takes both
+  neighbours with it, an enemy *Mirror* copies your last one, and *Bubble Wrap* raises the first.
 - **Enemy Upgrades** are a queue. When it is full, the newest parcel pushes the oldest off the end. A stack that grows counts as the newest
   again.
 

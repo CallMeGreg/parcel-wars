@@ -23,13 +23,6 @@ var _service := Btn.make("", "kraft", 18.0)
 var _tools := Kit.row(8)
 var _tray := Kit.column(4)
 var _go := Btn.make("", "blue", 27.0)
-var _reorder := Btn.make("Reorder", "paper", 16.0, _toggle_reorder)
-var _reorder_bar := Kit.row(6)
-var _reorder_label := Kit.label("", Kit.HEAD, 16)
-var _left := Btn.sign_("left", _shift_upgrade.bind(-1), 40.0)
-var _right := Btn.sign_("right", _shift_upgrade.bind(1), 40.0)
-var _reordering := false
-var _selected_upgrade := -1
 var _placing := -1  ## which parcel in your hands is looking for a place
 var _picking := ""  ## a service that wants one of the belts
 
@@ -126,7 +119,7 @@ var _wide := false
 func _build() -> void:
 	for c in get_children():
 		c.queue_free() if c is MarginContainer else null
-	for keep: Control in [their_belt, your_belt, _their_places, _people, _coins, _next, _shelf, _hire, _shuffle, _service, _tools, _tray, _go, _reorder, _reorder_bar]:
+	for keep: Control in [their_belt, your_belt, _their_places, _people, _coins, _next, _shelf, _hire, _shuffle, _service, _tools, _tray, _go]:
 		if keep.get_parent():
 			keep.get_parent().remove_child(keep)
 	_wide = size.x > size.y
@@ -151,18 +144,13 @@ func _build() -> void:
 	theirs.add_child(Kit.pad(tc, 10, 5, 10, 4))
 
 	var yours := Card.new(Paint.KRAFT, Paint.BLUE)
-	yours.strip_h = 40.0
 	var yc := Kit.column(4)
 	var yh := Kit.row()
 	yh.add_child(Kit.label("YOUR UPGRADES", Kit.HEAD, 19, Color.WHITE))
 	yh.add_child(Kit.space())
-	_reorder.custom_minimum_size = Vector2(76, 30)
-	yh.add_child(_reorder)
 	yh.add_child(_people)
-	yh.custom_minimum_size.y = 31.0
 	yc.add_child(yh)
 	yc.add_child(your_belt)
-	yc.add_child(_reorder_bar)
 	yours.add_child(Kit.pad(yc, 10, 5, 10, 4))
 
 	for b: Btn in [_hire, _shuffle, _service]:
@@ -207,11 +195,6 @@ func _build() -> void:
 		_service.pressed.connect(_do_service)
 		their_belt.picked.connect(_picked_theirs)
 		your_belt.picked.connect(_picked_yours)
-		your_belt.moved.connect(_move_upgrade)
-		_reorder_label.size_flags_horizontal = SIZE_EXPAND_FILL
-		_reorder_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		for control: Control in [_reorder_label, _left, _right]:
-			_reorder_bar.add_child(control)
 
 
 func _draw() -> void:
@@ -352,9 +335,7 @@ func _show_tray() -> void:
 	_tools.visible = not _tray.visible
 	if not _tray.visible:
 		_placing = -1
-		_sync_reorder()
 		return
-	_sync_reorder()
 	var card := Card.new(Paint.PAPER)
 	var row := Kit.row(8)
 	var text := "Swap it with?" if _placing >= 0 else ("Free slot for" if _has_slot() else "No room for")
@@ -417,8 +398,8 @@ func _do_service() -> void:
 				_changed()
 		else:
 			_picking = run.counter.what
-			_show_tray()
-			(your_belt if _picking == "raise" else their_belt).mark_all(true))
+			(your_belt if _picking == "raise" else their_belt).mark_all(true)
+			_show_tray())
 	b.price = run.counter.price
 	c.actions([Btn.make("Not now", "paper", 21.0, main.close_sheet), b])
 	main.open_sheet(c)
@@ -478,10 +459,6 @@ func _picked_theirs(i: int, t: Tile) -> void:
 
 
 func _picked_yours(i: int, t: Tile) -> void:
-	if _reordering:
-		_selected_upgrade = i
-		_sync_reorder()
-		return
 	if _picking == "raise":
 		_picking = ""
 		if run.use_counter(i):
@@ -496,7 +473,7 @@ func _picked_yours(i: int, t: Tile) -> void:
 	var card := ParcelCard.new(t.id, t.lv, "you")
 	card.actions([_sale(run.belt, i)])
 	if run.belt.size() > 1:
-		card.note("The order matters to a few parcels and stamps.")
+		card.note("Some parcels and stamps depend on belt order. Equipped upgrades can't be moved.")
 	main.open_sheet(card)
 
 
@@ -511,46 +488,6 @@ func _sale(pile: Array, i: int) -> Btn:
 		_changed())
 	b.price = run.worth(pile[i])
 	return b
-
-
-func _toggle_reorder() -> void:
-	_reordering = not _reordering
-	_selected_upgrade = 0 if _reordering and App.keys_used else -1
-	_sync_reorder()
-	if _reordering and App.keys_used:
-		your_belt.grab_focus()
-
-
-func _sync_reorder() -> void:
-	_reorder.visible = run.belt.size() > 1 and _placing < 0 and _picking == ""
-	if not _reorder.visible:
-		_reordering = false
-		_selected_upgrade = -1
-	_reorder.text = "Done" if _reordering else "Reorder"
-	_reorder.kind = "gold" if _reordering else "paper"
-	_reorder_bar.visible = _reordering
-	your_belt.set_reordering(_reordering)
-	if _reordering:
-		var i := _selected_upgrade
-		your_belt.mark(i)
-		_left.disabled = i <= 0
-		_right.disabled = i < 0 or i >= run.belt.size() - 1
-		_reorder_label.text = "Drag or tap an upgrade" if i < 0 else "%s · %d of %d" % [Content.PARCELS[run.belt[i].id].name, i + 1, run.belt.size()]
-
-
-func _shift_upgrade(by: int) -> void:
-	_move_upgrade(_selected_upgrade, _selected_upgrade + by)
-
-
-func _move_upgrade(from: int, to: int) -> void:
-	if not _reordering or from == to or from < 0 or to < 0 or from >= run.belt.size() or to >= run.belt.size():
-		return
-	run.move_parcel(from, to)
-	your_belt.move_tile(from, to)
-	_selected_upgrade = to
-	App.play("slot")
-	App.save_run()
-	_sync_reorder()
 
 
 func _has_slot() -> bool:
@@ -574,8 +511,8 @@ func _hand_info(_t: Tile, i: int) -> void:
 			_place(i, run.belt.size())
 			return
 		_placing = i
-		_show_tray()
-		your_belt.mark_all(true))])
+		your_belt.mark_all(true)
+		_show_tray())])
 	card.actions([_sale(run.hand, i)])
 	main.open_sheet(card)
 

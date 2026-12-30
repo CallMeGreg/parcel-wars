@@ -27,10 +27,7 @@ func _ready() -> void:
 		await _reel(view)
 		get_tree().quit()
 		return
-	if a.what == "screen":
-		await _screen(view)
-	else:
-		call("_" + a.what, view)
+	call("_" + a.what, view)
 	for i in int(a.get("frames", "8")):
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
@@ -202,29 +199,7 @@ func _battle(view: SubViewport) -> void:
 	print("people ", b.people(), " foes ", b.fn, " shots ", b.bn, " props ", b.props.size(), " time ", snappedf(b.time, 0.1), " done ", b.done)
 
 
-func _reorder(depot: DepotScreen) -> void:
-	depot._toggle_reorder()
-	for i in 4:
-		await get_tree().process_frame
-	var belt := depot.your_belt
-	var press := InputEventMouseButton.new()
-	press.button_index = MOUSE_BUTTON_LEFT
-	press.pressed = true
-	press.position = belt._tiles[2].get_rect().get_center()
-	belt._gui_input(press)
-	var drag := InputEventMouseMotion.new()
-	drag.position = belt._tiles[0].get_rect().get_center()
-	drag.button_mask = MOUSE_BUTTON_MASK_LEFT
-	belt._gui_input(drag)
-	if a.reorder == "moved":
-		var release := InputEventMouseButton.new()
-		release.button_index = MOUSE_BUTTON_LEFT
-		release.position = drag.position
-		belt._gui_input(release)
-
-
 ## A whole screen as on an iPhone 14: --screen=title|depot|receipt|parcel|envelope|end|picks|news|wave|settings|pause|catalogue|album
-## For the Depot's reorder flow, add --reorder=drag or --reorder=moved.
 func _screen(view: SubViewport) -> void:
 	var points := Vector2(float(a.get("w", "390")), float(a.get("h", "844")))
 	var k := App.units(points)
@@ -275,10 +250,7 @@ func _screen(view: SubViewport) -> void:
 	match what:
 		"title": pass
 		"lid": main.flaps.shut = float(a.get("shut", "1"))
-		"depot", "receipt":
-			main._show(DepotScreen.new(main))
-			if what == "depot" and a.has("reorder"):
-				await _reorder(main.screen as DepotScreen)
+		"depot", "receipt": main._show(DepotScreen.new(main))
 		"tour":
 			p.seen = {}
 			main._show(DepotScreen.new(main))

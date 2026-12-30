@@ -34,7 +34,6 @@ func _ready() -> void:
 	await _tilt()
 	await _sheets()
 	await _slots()
-	await _reorder()
 	await _three()
 	await _convoy()
 	print("drills: %d passed, %d failed" % [passed, failed])
@@ -197,11 +196,22 @@ func _slots() -> void:
 	main._show(DepotScreen.new(main))
 	await _wait(0.3)
 	var depot := main.screen as DepotScreen
+	var first := depot.your_belt._tiles[0]
+	var from := first.get_global_rect().get_center()
+	var to := depot.your_belt._tiles[1].get_global_rect().get_center()
+	_touch(0, from, true)
+	_drag(0, to, to - from)
+	_touch(0, to, false)
+	_expect(_ids(run.belt) == ["coffee", "hats"] and main.sheet == null, "dragging an equipped upgrade leaves the belt alone")
+	await _tap(first)
+	var arrows := main.sheet.find_children("*", "Btn", true, false).filter(func(b: Btn) -> bool: return b.glyph in ["left", "right"]) if main.sheet else []
+	_expect(main.sheet is ParcelCard and _button("Sell") != null and arrows.is_empty(), "equipped upgrade details offer Sell but no move controls")
+	main.close_sheet()
+	await _wait(0.3)
 	var held := func() -> Control: return depot._tray.find_children("*", "Tile", true, false)[-1]
 	await _tap(held.call())
 	await _tap(_button("Swap it in"))
 	_expect(_ids(run.belt) == ["coffee", "hats"] and depot._placing == 0, "a full belt asks which one has to go")
-	_expect(not depot._reorder.visible, "there is no reordering while choosing a slot for a parcel")
 	await _tap(depot.your_belt._tiles[1])
 	_expect(_ids(run.belt) == ["coffee", "ice"] and _ids(run.hand) == ["hats"], "and swaps the two")
 	await _tap(depot.your_belt._tiles[0])
@@ -211,59 +221,6 @@ func _slots() -> void:
 	await _tap(_button("Add to Your Upgrades"))
 	_expect(_ids(run.belt) == ["ice", "hats"] and run.hand.is_empty(), "it goes there right away")
 	_expect(not depot._go.disabled, "and the next wave can come")
-
-
-func _reorder() -> void:
-	var run := App.run
-	run.places = 5
-	run.belt = [Belts.parcel("coffee"), Belts.parcel("hats"), Belts.parcel("ice")]
-	var depot := main.screen as DepotScreen
-	depot.refresh(false)
-	await _wait(0.3)
-	var belt := depot.your_belt
-	await _tap(depot._reorder)
-	await _tap(belt._tiles[0])
-	await _tap(depot._right)
-	await _tap(depot._right)
-	_expect(_ids(run.belt) == ["hats", "ice", "coffee"] and belt._tiles[2].chosen and depot._right.disabled and main.sheet == null,
-		"two arrow presses move the same upgrade without leaving the belt")
-
-	var from := belt._tiles[2].get_global_rect().get_center()
-	var to := belt._tiles[0].get_global_rect().get_center()
-	_touch(0, from, true)
-	_drag(0, to, to - from)
-	await _wait(0.2)
-	_expect(_ids(run.belt) == ["hats", "ice", "coffee"] and belt._target == 0 and belt._tiles[0].get_global_rect().get_center().x > to.x,
-		"dragging previews the insertion without changing the saved order")
-	_touch(0, to, false)
-	await _wait(0.2)
-	_expect(_ids(run.belt) == ["coffee", "hats", "ice"] and belt._tiles[0].chosen and depot._left.disabled and main.sheet == null,
-		"one drop moves across multiple slots and keeps the same upgrade selected")
-
-	var outside := to - Vector2(0, 100)
-	_touch(0, to, true)
-	_drag(0, outside, outside - to)
-	_touch(0, outside, false)
-	await _wait(0.2)
-	_expect(_ids(run.belt) == ["coffee", "hats", "ice"] and belt._target == -1, "an outside drop cancels and clears the preview")
-
-	var end := belt.get_global_transform() * (belt._where(4) + belt._tiles[0].size * 0.5)
-	_touch(0, to, true)
-	_drag(0, end, end - to)
-	_touch(0, end, false, true)
-	await _wait(0.2)
-	_expect(_ids(run.belt) == ["coffee", "hats", "ice"] and belt._target == -1, "a system-canceled drop leaves the order alone")
-	_touch(0, to, true)
-	_drag(0, end, end - to)
-	_touch(0, end, false)
-	await _wait(0.2)
-	_expect(_ids(run.belt) == ["hats", "ice", "coffee"], "dropping over an empty slot moves to the end without a gap")
-
-	await _tap(depot._reorder)
-	await _tap(belt._tiles[2])
-	_expect(main.sheet is ParcelCard and _button("Sell") != null and not belt._tiles[2].chosen,
-		"Done restores regular detail and Sell taps and clears selection")
-	main.close_sheet()
 
 
 ## The tip about three parcels waits until there are three. Wave 11 can also be two deliveries of two.

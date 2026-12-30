@@ -289,14 +289,6 @@ func place(from: int, to: int) -> void:
 		hand.remove_at(from)
 
 
-func move_parcel(from: int, to: int) -> void:
-	if from == to or from >= belt.size():
-		return
-	var p: Dictionary = belt[from]
-	belt.remove_at(from)
-	belt.insert(clampi(to, 0, belt.size()), p)
-
-
 ## Pays, and the parcel is gone: they don't get it either.
 func sell(pile: Array, i: int) -> void:
 	coins += worth(pile[i])
