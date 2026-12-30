@@ -135,6 +135,10 @@ func test_a_parcel_has_one_stack() -> void:
 	r.shelf = [{id = "ice", lv = 1, price = 5, red = false, sold = false}]
 	r.buy(0)
 	same([short(r.belt), short(r.hand)], ["hats:1 gloves:1 flyers:1 ice:3", ""], "bought with some of it in your hands")
+	var old := r.to_dict()
+	old.merge({belt = belt("ice:4 hats ice:2"), hand = belt("hats:2")}, true)
+	r = Run.from_dict(old)
+	same([short(r.belt), short(r.hand)], ["ice:5 hats:3", ""], "older saves can have two")
 
 
 func test_a_tent_makes_room() -> void:
@@ -186,6 +190,39 @@ func test_brackets_say_what_it_comes_to() -> void:
 	same(r.effect("mirror", "you", 1), "1× of the newest Enemy Upgrade. (Now Empty Box, so nothing.)", "a mirror that shows nothing")
 	r.theirs = []
 	same(r.effect("mirror", "you", 1), "1× of the newest Enemy Upgrade. (There is none yet.)", "or nobody")
+
+
+## For a parcel that is still on the shelf or on its way, they say what it will come to. Five is the most, stickers don't simply add up, and
+## the enemy's newest goes to the end and may push something out.
+func test_brackets_know_what_will_be() -> void:
+	var r := start()
+	r.wave = 13
+	r.theirs = belt("hats sticker weights:2")
+	same(r.now("sticker", "them", 1).replace("\u00a0", " "), "(Now (2 + 2)× Dumbbells: Enemies are 70% tougher.)", "a second sticker moves on with the first")
+	r.places = 6
+	var g := RandomNumberGenerator.new()
+	g.seed = 5
+	var ids := ["mirror", "sticker", "tent", "coffee", "hats", "weights", "jumbo", "empty", "ticking", "chain"]
+	for i in 400:
+		r.stamps = {bubble_wrap = 3} if i % 4 == 0 else {}
+		r.belt = []
+		r.hand = []
+		r.theirs = []
+		for k in 5:
+			Belts.put(r.belt, 6, ids[g.randi() % ids.size()], g.randi_range(1, 5))
+			Belts.push(r.theirs, r.their_places(), ids[g.randi() % ids.size()], g.randi_range(1, 5))
+		var id: String = ids[i % 3]
+		var side: String = ["you", "them"][i % 2]
+		var lv := g.randi_range(1, 3)
+		var had := "%s gets %d %s with %s against %s" % [side, lv, id, short(r.belt), short(r.theirs)]
+		var says := r.now(id, side, lv)
+		if side == "you":
+			r._mine(id, lv)
+		else:
+			r._to_them(id, lv)
+		var at := Belts.find(r.belt if side == "you" else r.theirs, id)
+		var p: Dictionary = r.counted(side)[at]
+		same(says, r.now(id, side, p.lv + p.plus, at), had)
 
 
 func test_selling_pays_a_fifth_and_arms_nobody() -> void:

@@ -304,12 +304,14 @@ func place(from: int, to: int) -> void:
 	_tidy()
 
 
-## Copies of a parcel share a slot, so what your hands and the belt both have goes on its stack there.
+## Copies of a parcel share a slot, so whatever else there is of one goes on its first stack on the belt.
 func _tidy() -> void:
-	for i in range(hand.size() - 1, -1, -1):
-		if Belts.find(belt, hand[i].id) >= 0:
-			Belts.put(belt, places, hand[i].id, hand[i].lv)
-			hand.remove_at(i)
+	for pile: Array in [belt, hand]:
+		for i in range(pile.size() - 1, -1, -1):
+			var at := Belts.find(belt, pile[i].id)
+			if at >= 0 and not (at == i and is_same(pile, belt)):
+				Belts.put(belt, places, pile[i].id, pile[i].lv)
+				pile.remove_at(i)
 
 
 ## Pays, and the parcel is gone: they don't get it either.
@@ -445,15 +447,19 @@ func counted(side: String) -> Array:
 	return Belts.counted(belt, theirs, int(stamp("bubble_wrap"))) if side == "you" else Belts.counted(theirs, belt)
 
 
-## How many people the squad can have: its own room, and a Family Tent. `more` counts tents that are not on the belt yet.
-func limit(more := 0) -> int:
-	return room + int(Content.value("tent", "you", int(levels().get("tent", 0)) + more))
+## How many people the squad can have: its own room, and a Family Tent.
+func limit() -> int:
+	return _limit(levels())
+
+
+func _limit(has: Dictionary) -> int:
+	return room + int(Content.value("tent", "you", int(has.get("tent", 0))))
 
 
 # --- what it comes to ---------------------------------------------------------------------------------------------------------------
 
 ## What a parcel does for a side, and in brackets what that comes to as things are right now. `at` is its place on that side's belt; -1
-## for one that isn't there yet, which would be the newest.
+## for one that isn't there yet: then it is what it would come to with it.
 func effect(id: String, side: String, copies: int, at := -1) -> String:
 	return Content.effect(id, side, copies, now(id, side, copies, at))
 
@@ -462,29 +468,36 @@ func effect(id: String, side: String, copies: int, at := -1) -> String:
 func now(id: String, side: String, copies: int, at := -1) -> String:
 	var own: Array = belt if side == "you" else theirs
 	var other: Array = theirs if side == "you" else belt
+	var there := at >= 0
+	if not there:
+		own = own.duplicate(true)
+		if side == "them":
+			Belts.push(own, their_places(), id, copies, junk())
+		elif not Belts.put(own, places, id, copies):
+			if id == "sticker":
+				return ""  # it depends on what has to go for it
+			own.append(Belts.parcel(id, copies))
+		at = Belts.find(own, id)
+	var wrap := int(stamp("bubble_wrap")) if side == "you" else 0
+	var told := Belts.counted(own, other, wrap)
 	match id:
 		"mirror":
-			var shows := Belts.reflection(other)
+			var shows: String = told[at].of
 			if other.is_empty():
 				return "(There is none yet.)"
 			if shows == "":
 				return "(Now %s, so nothing.)" % Content.PARCELS[other[-1].id].name
-			return _now_is(shows, side, int((levels() if side == "you" else their_levels()).get(shows, 0)) + (copies if at < 0 else 0))
+			var twin := Belts.find(own, shows)
+			return _now_is(shows, side, told[twin].lv, told[twin].plus) if twin >= 0 else _now_is(shows, side, told[at].lv + told[at].plus)
 		"sticker":
-			var before := at - 1
-			if at < 0:
-				# A copy goes on the sticker that is there. A new one goes to the end, unless there is no slot for it.
-				before = Belts.find(own, "sticker") - 1 if Belts.find(own, "sticker") >= 0 else own.size() - 1
-				if side == "you" and Belts.find(own, "sticker") < 0 and own.size() >= places:
-					return ""
-			if before < 0:
+			if at == 0:
 				return "(Now nothing is there.)"
-			if own[before].id in ["empty", "ticking"]:
-				return "(Now %s, so nothing.)" % Content.PARCELS[own[before].id].name
-			var p: Dictionary = counted(side)[before]
-			return _now_is(p.id, side, p.lv + p.plus + (int(Content.value(id, side, copies)) if at < 0 else 0))
+			var before: Dictionary = told[at - 1]
+			if before.id in ["empty", "ticking"]:
+				return "(Now %s, so nothing.)" % Content.PARCELS[before.id].name
+			return _now_is(before.id, side, before.lv, before.plus)
 		"ticking":
-			if at < 0:
+			if not there:
 				return ""
 			var beside := [at - 1, at + 1].filter(func(i: int) -> bool: return i >= 0 and i < own.size())
 			var left := maxi(3 - int(own[at].age), 1)
@@ -502,20 +515,17 @@ func now(id: String, side: String, copies: int, at := -1) -> String:
 		"hats": return "(%d of %d)" % [roundi(people * (n if n <= 100.0 else n - 100.0) / 100.0), people]
 		"chain": return "(%d of %d)" % [mini(ceili(people * n / 100.0), people - 1), people]
 		"megaphone": return "(%d%% for all %d)" % [roundi(people * n), people]
-		"tent": return "(%d in all)" % limit(copies if at < 0 else 0)
+		"tent": return "(%d in all)" % _limit(Belts.effective(own, other, wrap))
 	return ""
 
 
-## "(Now 2× Coffee: You run and shoot 22% faster.)", with the copies of its own told apart from the others.
-func _now_is(id: String, side: String, copies: int) -> String:
-	var own: Array = belt if side == "you" else theirs
-	var at := Belts.find(own, id)
-	var lv: int = own[at].lv if at >= 0 else copies
-	var does := Content.effect(id, side, copies)
+## "(Now (2 + 1)× Coffee: You run and shoot 31% faster.)"
+func _now_is(id: String, side: String, lv: int, plus := 0) -> String:
+	var does := Content.effect(id, side, lv + plus)
 	if id == "mirror":
 		var shows := Belts.reflection(theirs if side == "you" else belt)
-		does = "%s %s." % [Content.times(copies), Content.PARCELS[shows].name] if shows != "" else "It shows nothing."
-	return "(Now %s %s: %s)" % [Content.times(lv, copies - lv), Content.PARCELS[id].name, does]
+		does = "%s %s." % [Content.times(lv + plus), Content.PARCELS[shows].name] if shows != "" else "It shows nothing."
+	return "(Now %s %s: %s)" % [Content.times(lv, plus), Content.PARCELS[id].name, does]
 
 
 ## Everything a Battle needs. Building it again gives the same wave, so a wave can be restarted.
@@ -628,6 +638,7 @@ static func from_dict(d: Dictionary) -> Run:
 	for key: String in KEEP:
 		if d.has(key):
 			r.set(key, _whole(d[key]))
+	r._tidy()  # older saves can have two stacks of a parcel
 	return r
 
 
