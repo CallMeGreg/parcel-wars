@@ -94,15 +94,16 @@ func _compose(test: bool) -> void:
 	var you := _shapes()
 	_shoulders(you, Paint.BLUE)
 	_pip(you)
-	_layer(you, Transform3D(Basis.IDENTITY, Vector3(-0.016, 0, 0)), left)
+	# Lower Pip and raise each rival so their eyes sit closer to the same height.
+	_layer(you, Transform3D(Basis.IDENTITY, Vector3(-0.016, -0.022 if test else -0.013, 0)), left)
 	var them := _shapes()
 	if test:
 		Items.goose_neck(them)
-		_layer(them, Transform3D(Basis.from_euler(Vector3(deg_to_rad(8.0), 0, 0)).scaled(Vector3.ONE * 1.66), Vector3(0, -0.74, -0.16)), right)
+		_layer(them, Transform3D(Basis.from_euler(Vector3(deg_to_rad(8.0), 0, 0)).scaled(Vector3.ONE * 1.66), Vector3(0, -0.709, -0.16)), right)
 	else:
 		_shoulders(them, Paint.RED)
 		_grunt(them)
-		_layer(them, Transform3D(Basis.IDENTITY, Vector3(0.016, 0, 0)), right)
+		_layer(them, Transform3D(Basis.IDENTITY, Vector3(0.016, 0.009, 0)), right)
 	_line(cut, 0.018)
 
 	var box := _shapes()
@@ -275,8 +276,9 @@ func _grunt(t: Toy) -> void:
 		t.ink = true
 		var horn := []
 		for k in 8:
-			var b := deg_to_rad(lerpf(-52.0, 38.0, k / 7.0))
-			horn.append(Vector3((0.050 + 0.205 * cos(b)) * s, 1.075 + 0.205 * sin(b) * (1.0 if b < 0.0 else 1.12), 0.012 * k / 7.0))
+			var along := k / 7.0
+			var b := deg_to_rad(lerpf(-52.0, 38.0, along))
+			horn.append(Vector3((0.050 + 0.205 * cos(b)) * s, 1.075 + 0.205 * sin(b) * (1.0 if b < 0.0 else 1.12) - 0.018 * along, 0.012 * along))
 		Items.rope(t, Items.curve(horn, 2), [0.086, 0.082, 0.074, 0.063, 0.050, 0.036, 0.021, 0.007], Paint.CREAM, 9)
 	Faces._put(t, Toy.round_rect(0.166, 0.068, 0.026, 10), Paint.INK, 0.0, 0.672, 0.006, 0.0, false, HOOD)
 	Faces._put(t, Toy.round_rect(0.142, 0.045, 0.015, 10), Paint.WHITE, 0.0, 0.672, 0.009, 0.0, true, HOOD)
