@@ -93,15 +93,15 @@ calmly; the road is where you carry it out.
 | Your Upgrades | room for everything | every pick replaces something |
 | Boss | a machine | every upgrade your enemies have |
 
-Bots can measure it. A good player with a full album clears wave 20 in 27% of all runs. The same player, choosing at random in one zone
+Bots can measure it. A good player with a full album clears wave 20 in 26% of all runs. The same player, choosing at random in one zone
 only:
 
 | Chooses at random in | Clears wave 20 |
 |---|---|
 | waves 1-5 | 22% |
-| waves 6-10 | 12% |
-| waves 11-15 | 8% |
-| waves 16-20 | 8% |
+| waves 6-10 | 11% |
+| waves 11-15 | 5% |
+| waves 16-20 | 4% |
 
 ## Parcels
 
@@ -176,10 +176,10 @@ take four points:
 | Who | Half the runs end by | Clears wave 20 |
 |---|---|---|
 | First run: slow hands, chooses at random | wave 6 | never |
-| Good hands, no stamps, looks only at its own upgrades | wave 7 | 1 in 200 |
-| Good hands, six stamps at their best, looks only at its own upgrades | wave 15 | 16% |
-| The same, and weighs what the enemy gets | wave 17 | 27% |
-| The same, but leaves the enemy what helps it most | wave 11 | 1% |
+| Good hands, no stamps, looks only at its own upgrades | wave 8 | 1 in 130 |
+| Good hands, six stamps at their best, looks only at its own upgrades | wave 15 | 14% |
+| The same, and weighs what the enemy gets | wave 16 | 26% |
+| The same, but leaves the enemy what helps it most | wave 12 | 2% |
 
 Most parcels are good for either side, so taking what is best for yourself already keeps it from the enemy. That is why thinking about both
 sides adds some ten points to thinking about your own, while getting it backwards costs nearly all of the wins.
