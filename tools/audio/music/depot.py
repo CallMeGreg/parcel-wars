@@ -44,7 +44,7 @@ def build():
     s.bus("vibes", -24.0, place=.12, send={"plate": -9, "hall": -12}, bands=(("high", 4000, -3.0),), loose=.007)
     s.bus("marimba", -26.5, place=-.25, send={"room": -11, "hall": -12}, loose=.006)
     s.bus("glock", -37.0, place=.4, send={"hall": -5}, loose=.008)
-    s.bus("brush", -34.5, place=.05, send={"room": -10, "plate": -18}, bands=(("high", 5000, -4.0),), late=.010, loose=.006)
+    s.bus("brush", -37.1, place=.05, send={"room": -10, "plate": -18}, bands=(("high", 5000, -4.0),), late=.010, loose=.006)
     s.bus("bd", -28.0, send={"room": -14}, loose=.005)
     s.bus("rim", -36.0, place=.22, send={"room": -9, "hall": -14}, bands=(("high", 4000, -4.0),), late=.006, loose=.005)
     s.bus("post", -36.0, send={"hall": -8}, loose=.002)
@@ -57,9 +57,6 @@ def build():
     s.play("glock", t.mallet, "r:8 E6:4 C7:4", bar=7, kind="glock", gain=.5)
     s.play("glock", t.mallet, "r:8 A6:4 F6:4", bar=19, kind="glock", gain=.5)
 
-    r = s.buses["brush"].r
-    for half in range(48):
-        s.sound("brush", d.brush(.42 if half % 2 else .5, r, sweep_=1.3), half // 2, half % 2 * 8, gain=.5)
     s.hit("brush", pool(d.brush, "depot-brush"), "....o.......o... ....o.......o.g.", times=12)
     s.hit("bd", bass_line("depot-bd", knock=.4), "x.........o..... x.......g.o.....", times=12)
     s.hit("rim", pool(d.rim, "depot-rim"), "............o... ................", bar=8, times=8)

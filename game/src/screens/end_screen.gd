@@ -73,8 +73,10 @@ func _result() -> void:
 		g.add_child(row)
 	c.add_child(g)
 	var belts := Kit.row(4, BoxContainer.ALIGNMENT_CENTER)
-	for p: Dictionary in run.belt:
-		belts.add_child(Tile.make(p.id, p.lv, "you", 38.0))
+	for p: Dictionary in run.counted("you"):
+		var t := Tile.make(p.id, p.lv, "you", 38.0)
+		t.tell(p)
+		belts.add_child(t)
 	c.add_child(belts)
 	card.add_child(Kit.pad(c, 16, 12, 16, 14))
 	_root.add_child(card)
@@ -124,7 +126,7 @@ func _picks() -> void:
 		hold.add_child(StampTile.make(id, lv, 96.0))
 		c.add_child(hold)
 		c.add_child(Kit.words(Content.STAMPS[id].name, Kit.HEAD, 23, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
-		var you := Kit.words(Content.stamp_text(id, lv), Kit.BOLD, 15, Paint.BLUE_DARK, HORIZONTAL_ALIGNMENT_CENTER)
+		var you := Kit.words(p.stamp_text(id, lv), Kit.BOLD, 15, Paint.BLUE_DARK, HORIZONTAL_ALIGNMENT_CENTER)
 		you.custom_minimum_size.y = 62
 		c.add_child(you)
 		var b := Btn.make("Keep", "blue", 23.0, func() -> void:

@@ -138,6 +138,40 @@ func test_hats_and_guards_take_a_hit() -> void:
 	same(b.people(), 1, "but not a fifth")
 
 
+func test_a_sixth_hat_is_a_second_one() -> void:
+	var b := road({people = 35, belt = belt("hats:5 sticker:4"), places = 3})
+	var twice := b.shat.slice(0, b.sn).count(2)
+	check(twice > 0 and b.shat.slice(0, b.sn).count(1) == b.sn - twice, "everybody has a hat, and %d have two" % twice)
+	var i := b.shat.find(2)
+	b._take(i, "touch")
+	b._take(i, "touch")
+	same([b.people(), b.shat[i]], [35, 0], "that is two hits nobody notices")
+
+
+func test_a_tent_brings_people_every_wave() -> void:
+	var b := road({people = 34, belt = belt("tent:2"), places = 3})
+	same([b.people(), b.room], [41, 42], "seven move in, and there is room for them")
+	b._sign_for("tent", 1)
+	same([b.people(), b.room], [44, 45], "a third tent in the middle of the wave brings only what is new")
+	b.taken["tent"] = true
+	b._change()
+	same([b.people(), b.room], [44, 35], "nobody has to leave when it is gone")
+	b._through_gate(b.add_gate(0.0, 0.0, 4))
+	same([b.people(), b.coins.size()], [44, 2], "but nobody else fits in")
+	b.taken.clear()
+	b._change()
+	same([b.people(), b.room], [44, 45], "and they don't come twice")
+	same(road({people = 35, belt = belt("tent"), places = 3}).people(), 39, "a full squad is full with more")
+
+
+func test_a_tent_makes_their_crowds_bigger() -> void:
+	var b := road({theirs = belt("tent:3"), their_places = 2})
+	b.spawn_group({type = Content.Foe.GRUNT, n = 10, x = 0.0, d = 50.0})
+	same(b.fn, 15, "five more in a crowd of ten")
+	b.spawn_group({type = Content.Foe.BRUTE, n = 1, x = 0.0, d = 40.0})
+	same(b.fn, 16, "a brute is no crowd")
+
+
 func test_jumbo_halves_and_doubles() -> void:
 	var b := road({people = 9})
 	b._sign_for("jumbo", 1)

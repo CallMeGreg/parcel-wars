@@ -16,6 +16,7 @@ const DRESSED := 24.0  ## whoever is closer than this has no time to put anythin
 const MAX_FOES := 460
 const MAX_SHOTS := 420
 const MAX_PEOPLE := 110
+const COURIER_COINS := 1  ## in a courier you shoot down; Clay Pigeon adds to it
 
 const CELL := 0.75
 const INV := 1.0 / CELL
@@ -100,6 +101,8 @@ var squad_r := 0.5
 var x_min := -HALF + 0.35
 var x_max := HALF - 0.35
 var room := 25  ## how many people the squad can hold; the rest leave coins
+var own_room := 25  ## the same without a Family Tent
+var housed := 0  ## people a Family Tent has brought along in this wave
 var sn := 0
 var sx := PackedFloat32Array()
 var sd := PackedFloat32Array()
@@ -220,6 +223,7 @@ var your_hats := 0.0
 var h_speed := 1.0
 var h_hp := 1.0
 var h_count := 1.0
+var h_extra := 0
 var h_hats := 0.0
 var h_dynamite := 0.0
 var h_party := 0.0
@@ -246,7 +250,7 @@ func _init(setup: Dictionary) -> void:
 	chaos_level = setup.get("chaos", 0)
 	meter = setup.get("meter", 0.0)
 	rng.seed = setup.get("seed", 1)
-	room = mini(setup.get("room", 25), MAX_PEOPLE)
+	own_room = setup.get("room", 25)
 	plan = setup.plan
 	base_hp = Tune.foe_hp(wave)
 	pace = Tune.pace(wave)
@@ -269,7 +273,9 @@ func _init(setup: Dictionary) -> void:
 	chaos_len = Content.CAPTAINS[captain].chaos
 	guard = (4 if captain == "moose" else 0) + int(stamp("box_fort")) * belt.filter(func(p: Dictionary) -> bool: return p.id == "empty").size()
 	muscle = int(mine("muscle"))
-	_join(int(setup.get("people", 3)), 0.0, 0.0, true)
+	housed = int(mine("tent"))
+	var here: int = setup.get("people", 3)
+	_join(maxi(mini(here + housed, room), here), 0.0, 0.0, true)
 	_spawns = plan.spawns.duplicate()
 	if plan.has("boss"):
 		boss = Boss.make(plan.boss, self)
@@ -292,8 +298,23 @@ func _new_goose(side: int, bites: int) -> void:
 
 # --- the belts ----------------------------------------------------------------------------------------------------------------------
 
+## What works for you: the belt without what a thief has got hold of, and what you hold in your hands.
+func _held() -> Array:
+	return belt.filter(func(p: Dictionary) -> bool: return not taken.has(p.id)) + spare
+
+
+## A side's parcels as their labels tell them, by name (see Belts.counted). During a Mix-Up what the enemy has comes on top of yours.
+func counted(side: String) -> Dictionary:
+	var out := {}
+	for p: Dictionary in Belts.counted(_held(), theirs, wrap) if side == "you" else Belts.counted(theirs, _held()):
+		if borrowed and side == "you":
+			p.plus = maxi(int(you.get(p.id, 0)) - p.lv, p.plus)
+		out[p.id] = p
+	return out
+
+
 func _add_up() -> void:
-	var held := belt.filter(func(p: Dictionary) -> bool: return not taken.has(p.id)) + spare
+	var held := _held()
 	you = Belts.effective(held, theirs, wrap)
 	them = Belts.effective(theirs, held)
 	if borrowed:
@@ -313,13 +334,22 @@ func _change(dress := true) -> void:
 	_add_up()
 	# Yours, at once.
 	if your_hats > h.hats:
-		var share: float = (your_hats - h.hats) / maxf(1.0 - h.hats, 0.01)
 		for i in sn:
-			if shat[i] == 0 and smini[i] == 0 and rng.randf() < share:
+			if smini[i] == 1:
+				continue
+			if shat[i] == 0 and _new(minf(h.hats, 1.0), minf(your_hats, 1.0)):
 				shat[i] = 1
+			if shat[i] == 1 and _new(maxf(h.hats - 1.0, 0.0), your_hats - 1.0):
+				shat[i] = 2
 	if body != h.body:
 		_rebody()
 	muscle = maxi(int(mine("muscle")) - muscle_used, 0)
+	var moving_in := int(mine("tent")) - housed
+	if moving_in > 0:
+		housed += moving_in
+		var came := _join(moving_in, squad_x, -1.0)
+		if came > 0:
+			say([Ev.JOIN, came, squad_x, 0.5, "tent"])
 	if you.has("goose") and not was.has("goose"):
 		_new_goose(0, int(mine("goose")))
 	if them.has("goose") and not were.has("goose"):
@@ -444,7 +474,8 @@ func tune() -> void:
 	reach = 27.0 * (1.0 + stamp("long_reach") / 100.0)
 	gate_bonus = mine("flyers") / 100.0
 	gate_plus = -1 if chaos_level >= 5 else 0
-	your_hats = mine("hats") / 100.0
+	your_hats = mine("hats") / 100.0  # above 1 some wear two
+	room = mini(own_room + int(mine("tent")), MAX_PEOPLE)
 	body = 2 if you.has("jumbo") else 1
 	if body == 2:
 		power *= 1.0 + mine("jumbo") / 100.0
@@ -459,6 +490,7 @@ func tune() -> void:
 	if them.has("jumbo"):
 		h_hp *= 1.0 + yours("jumbo") / 100.0
 		h_count *= 0.5
+	h_extra = int(yours("tent"))
 	h_hats = yours("hats") / 100.0
 	h_dynamite = yours("dynamite") / 100.0
 	h_party = yours("party") / 100.0
@@ -579,6 +611,8 @@ func add_copter() -> void:
 func spawn_group(s: Dictionary) -> void:
 	var type: int = s.type
 	var n: int = s.n
+	if type == Content.Foe.GRUNT:
+		n += h_extra
 	if type == Content.Foe.GRUNT or type == Content.Foe.RUNNER:
 		n = maxi(1, roundi(n * h_count))
 	var stats: Dictionary = Content.FOES[type]
@@ -643,9 +677,11 @@ func add_foe(type: int, x: float, d: float, minor := false) -> int:
 
 # --- the squad ----------------------------------------------------------------------------------------------------------------------
 
-## Adds people, as many as there is room for, and returns how many that were. With Jumbo Size one body holds two of them.
+## Adds people, as many as there is room for, and returns how many that were. With Jumbo Size one body holds two of them. Whoever is there
+## at the start stays, even if the room for them is gone.
 func _join(n: int, x := 0.0, d := 0.0, at_start := false) -> int:
-	n = clampi(n, 0, room - people())
+	if not at_start:
+		n = clampi(n, 0, maxi(room - people(), 0))
 	for k in n:
 		if body == 2 and sn > 0 and shp[sn - 1] == 1 and smini[sn - 1] == 0:
 			shp[sn - 1] = 2
@@ -662,7 +698,7 @@ func _join(n: int, x := 0.0, d := 0.0, at_start := false) -> int:
 		shp[i] = 1
 		smini[i] = 0
 		sfire[i] = 0.0
-		shat[i] = 1 if rng.randf() < your_hats else 0
+		shat[i] = _part(your_hats)
 	_measure()
 	return n
 
@@ -764,7 +800,7 @@ func _hit_person(i: int, how: String) -> bool:
 		say([Ev.BLOCKED, sx[i], sd[i]])
 		return false
 	if shat[i] > 0 and how != "gate":
-		shat[i] = 0
+		shat[i] -= 1
 		say([Ev.HAT_LOST, sx[i], sd[i]])
 		return false
 	if i == 0 and sn > 1:
@@ -788,14 +824,16 @@ func _hit_person(i: int, how: String) -> bool:
 		if you.has("party"):
 			for k in int(mine("party")):
 				drop_coin(x, d + 0.5, 1)
-		if rng.randf() < mine("dolls") / 100.0 and sn < MAX_PEOPLE:
-			var j := sn
-			_join(1, x, d)
-			if sn > j:
-				smini[j] = 1
-				shp[j] = 1
-				shat[j] = 0
-				say([Ev.DOLL, x, d, true])
+		var small := _part(mine("dolls") / 100.0)
+		if small > 0 and sn < MAX_PEOPLE:
+			for k in small:
+				var j := sn
+				_join(1, x, d)
+				if sn > j:
+					smini[j] = 1
+					shp[j] = 1
+					shat[j] = 0
+					say([Ev.DOLL, x, d, true])
 		elif rng.randf() < mine("bandage") / 100.0:
 			back.append(1.6)
 	for k in int(yours("offers")):
@@ -1164,7 +1202,7 @@ func _hit_prop(p: Prop, dmg: float) -> void:
 			if p.hp <= 0.0:
 				p.gone = true
 				denied.append(p.id)
-				for k in 1 + int(stamp("skeet")):
+				for k in COURIER_COINS + int(stamp("skeet")):
 					drop_coin(p.x, p.d, 1)
 				say([Ev.DENIED, p.x, p.d, p.id, p.uid])
 		Kind.COPTER:

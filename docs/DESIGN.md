@@ -37,8 +37,8 @@ it, and the lesson is never more than half a minute away.
 
 The number over the squad is health and firepower in one: one touch, one person. Firepower grows more slowly than the head count (with its
 0.55th power), so a big squad is wide and safe rather than simply unstoppable, and a small one is not doomed. The squad has room for 25
-people and ten more after each boss. Every two who come through a gate and don't fit leave a coin instead, so a blue gate is worth
-something to a full squad as well.
+people and ten more after each boss, and a *Family Tent* makes room for a few more. Every two who come through a gate and don't fit leave
+a coin instead, so a blue gate is worth something to a full squad as well.
 
 The **Special** is the one button. Kills fill it. It is a big, loud, short burst that belongs to your captain, and has a name of its own for
 each of them. In the code it is called chaos.
@@ -56,8 +56,9 @@ Twenty waves in four zones, a boss every fifth. Between waves you stand in the *
 
 ### Your Upgrades and Enemy Upgrades
 
-Both sides keep their parcels in a few slots. Copies of a parcel share a slot and add up, to five at most: `×3` is three coffees. In the
-code the two rows are still called belts.
+Both sides keep their parcels in a few slots. Copies of a parcel share a slot and add up, to five at most: `3×` is three coffees. A
+*Mirror*, a *Priority Sticker* and the *Bubble Wrap* stamp add to that, past five as well: `(5 + 1)×` works like six. In the code the two
+rows are still called belts.
 
 - **Your Upgrades** start with 4 slots and gain one after each boss. You choose what stays. A new parcel goes into an empty slot; only when
   there is none does it have to be swapped for another. What you sign for with every slot taken works out of your hands until the wave is
@@ -75,7 +76,7 @@ That queue is the heart of the late game. Leaving something harmless is not only
 Before every wave you see the **manifest**: the name of the wave and exactly which parcels are coming. The thinking happens here,
 calmly; the road is where you carry it out.
 
-- **Shelf**: three parcels for coins. From Express on, one can carry a **red tag**: buy it or they will.
+- **Shelf**: three parcels for coins, but never a sixth copy of one. From Express on, one can carry a **red tag**: buy it or they will.
 - **Hire**: people for coins.
 - **Shuffle**: a new shelf, dearer each time. A red tag stays.
 - **Counter**: one service at a time: copy a parcel you have, take one away from your enemies, or add a slot to Your Upgrades. Now and then
@@ -92,15 +93,15 @@ calmly; the road is where you carry it out.
 | Your Upgrades | room for everything | every pick replaces something |
 | Boss | a machine | every upgrade your enemies have |
 
-Bots can measure it. A good player with a full album clears wave 20 in 27% of all runs. The same player, choosing at random in one zone
+Bots can measure it. A good player with a full album clears wave 20 in 26% of all runs. The same player, choosing at random in one zone
 only:
 
 | Chooses at random in | Clears wave 20 |
 |---|---|
 | waves 1-5 | 22% |
-| waves 6-10 | 12% |
-| waves 11-15 | 8% |
-| waves 16-20 | 8% |
+| waves 6-10 | 11% |
+| waves 11-15 | 5% |
+| waves 16-20 | 4% |
 
 ## Parcels
 
@@ -108,7 +109,10 @@ One sentence each, true for whoever holds it. Each run draws a **catalogue** of 
 names keep coming back and can be planned around. The full list with numbers is in `game/src/core/content.gd` and in the in-game
 Catalogue.
 
-- **Wanted by both**: Coffee, Hard Hats, Dumbbells, Now Hiring, Nesting Dolls, Bandages, Better Offer, Clover.
+What points at something else says in brackets what that is right now: "1× of the newest Enemy Upgrade. (Now (3 + 1)× Coffee: You run and
+shoot 39% faster.)" A Mirror also shows it in its glass, in the Depot and on the road.
+
+- **Wanted by both**: Coffee, Hard Hats, Dumbbells, Now Hiring, Family Tent, Nesting Dolls, Bandages, Better Offer, Clover.
 - **Better for you**: Fireworks, Hot Sauce, Ice Pops, Boxing Gloves, Knitting Needles, Bouncy Balls.
 - **Good to leave**: Empty Box, Party Hats, Magnet, Goose.
 - **It depends**: Dynamite, Bricks, Jumbo Size, Megaphone.
@@ -159,8 +163,9 @@ and faster.
 - **Stamps** go on your envelope before a run. Places are limited, duplicates raise a stamp's level, so a collection is not a power bar
   but a set of plans. Some are plain (start with more people), some are strategic (*Junk Mail*: an Empty Box fills two Enemy Upgrade
   slots).
-- **Captains.** Each has a starting parcel, a trait and a Special. They unlock by reaching milestones.
-- **Catalogue.** A dozen parcels at first, the rest arrive in small batches as you get further. Complexity is earned.
+- **Captains.** Each has a starting parcel, a trait and a Special. They unlock by reaching milestones. The envelope shows the furthest wave
+  each of them has reached, and a green tick for whoever has beaten wave 20.
+- **Catalogue.** Thirteen parcels at first, the rest arrive in small batches as you get further. Complexity is earned.
 - **Chaos levels.** Every win unlocks the next: one more rule against you, eight in all. On the sixth, each boss learns one more trick.
 
 ## Difficulty
@@ -171,10 +176,10 @@ take four points:
 | Who | Half the runs end by | Clears wave 20 |
 |---|---|---|
 | First run: slow hands, chooses at random | wave 6 | never |
-| Good hands, no stamps, looks only at its own upgrades | wave 7 | 1 in 200 |
-| Good hands, six stamps at their best, looks only at its own upgrades | wave 15 | 16% |
-| The same, and weighs what the enemy gets | wave 17 | 27% |
-| The same, but leaves the enemy what helps it most | wave 11 | 1% |
+| Good hands, no stamps, looks only at its own upgrades | wave 8 | 1 in 130 |
+| Good hands, six stamps at their best, looks only at its own upgrades | wave 15 | 14% |
+| The same, and weighs what the enemy gets | wave 16 | 26% |
+| The same, but leaves the enemy what helps it most | wave 12 | 2% |
 
 Most parcels are good for either side, so taking what is best for yourself already keeps it from the enemy. That is why thinking about both
 sides adds some ten points to thinking about your own, while getting it backwards costs nearly all of the wins.

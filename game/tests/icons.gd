@@ -16,7 +16,7 @@ const LINES := 5.4  ## pixels of outline inside it
 ## How each one is seen: turned (a negative turn shows its lit side), from above, leaning.
 const ANGLES := {
 	coffee = [-18, 18, 0], hats = [-30, 16, 0], weights = [-17, 16, 0], flyers = [-14, 10, 0], dynamite = [-20, 20, 0], party = [-16, 14, 0],
-	empty = [-24, 28, 0], sauce = [-10, 14, 0], fireworks = [-12, 12, 0], bandage = [-12, 10, 0], gloves = [-14, 12, 0], ice = [-24, 14, 0],
+	empty = [-24, 28, 0], sauce = [-10, 14, 0], fireworks = [-12, 12, 0], bandage = [-12, 10, 0], gloves = [-14, 12, 0], ice = [-24, 14, 0], tent = [-22, 12, 0],
 	dolls = [-10, 12, 0], needles = [-10, 12, 0], marksman = [-36, 12, 0], magnet = [-20, 16, 0], muscle = [-8, 10, 0], clover = [-12, 12, 0],
 	jumbo = [-4, 16, 0], offers = [-14, 12, 0], rubber = [-10, 18, 0], chopper = [-56, 16, 0], bricks = [-26, 24, 0], goose = [-42, 12, 0],
 	sticker = [-14, 10, 0], mirror = [-14, 10, 0], megaphone = [-2, 12, 0], ticking = [-24, 20, 0], chain = [-14, 14, 0],

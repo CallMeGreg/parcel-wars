@@ -3,7 +3,7 @@ class_name Items
 ## side is painted, but the front (+z) is the one for the icon.
 
 const HAS := ["item_coffee", "item_hats", "item_weights", "item_flyers", "item_dynamite", "item_party", "item_empty", "item_sauce",
-	"item_fireworks", "item_bandage", "item_gloves", "item_ice", "item_dolls", "item_needles", "item_marksman", "item_magnet",
+	"item_fireworks", "item_bandage", "item_gloves", "item_ice", "item_tent", "item_dolls", "item_needles", "item_marksman", "item_magnet",
 	"item_muscle", "item_clover", "item_jumbo", "item_offers", "item_rubber", "item_chopper", "item_bricks", "item_goose",
 	"item_sticker", "item_mirror", "item_megaphone", "item_ticking", "item_chain"]
 
@@ -32,6 +32,7 @@ static func build(t: Toy, name: String) -> void:
 		"bandage": _bandage(t)
 		"gloves": _gloves(t)
 		"ice": _ice(t)
+		"tent": _tent(t)
 		"dolls": _dolls(t)
 		"needles": _needles(t)
 		"marksman": _marksman(t)
@@ -304,6 +305,37 @@ static func _ice(t: Toy) -> void:
 	t.gloss = 0.5
 	rope(t, PackedVector3Array([Vector3(0.17, -0.17, 0.02), Vector3(0.17, -0.25, 0.02), Vector3(0.17, -0.31, 0.02)]), [0.045, 0.04, 0.055], cold, 7)
 	t.gloss = 0.0
+	t.pop()
+
+
+static func _tent(t: Toy) -> void:
+	var cloth := Color("2f9e8f")
+	var lining := Color("8fdcc9")
+	t.push(Vector3(0, -0.04, 0), Vector3.ZERO, Vector3.ONE * 0.95)
+	# Two walls that lean on each other.
+	for s: float in [-1.0, 1.0]:
+		t.push(Vector3(0.27 * s, -0.02, 0), Vector3(0, 0, 34.0 * s))
+		block(t, Vector3.ZERO, Vector3(0.075, 0.98, 0.92), cloth, 0.03)
+		block(t, Vector3(0, -0.42, 0), Vector3(0.115, 0.13, 0.96), Paint.YELLOW, 0.03)
+		emblem(t, Toy.star(5, 0.21, 0.095), Paint.YELLOW, Vector3(0.0375 * s, 0.03, 0), Vector3(0, 90 * s, 0))
+		t.pop()
+	t.tube(Vector3(0, 0.375, -0.49), Vector3(0, 0.375, 0.49), 0.075, 0.075, cloth, 10, 0.03)
+	for side in 2:
+		t.push(Vector3.ZERO, Vector3(0, 180 * side, 0))
+		# It is dark in there, but nobody is alone.
+		slab(t, PackedVector2Array([Vector2(-0.52, -0.40), Vector2(0.52, -0.40), Vector2(0, 0.38)]), 0.05, LINE, 0.01, Vector3(0, 0, 0.36))
+		for eyes: Vector2 in [Vector2(0.0, 0.0), Vector2(-0.145, -0.225), Vector2(0.155, -0.255)]:
+			for x: float in [-0.066, 0.066]:
+				var at := Vector3(eyes.x + x, eyes.y, 0.387)
+				decal(t, disc(0.058, 0.074, 12), Paint.WHITE, at, Vector3.ZERO, true)
+				decal(t, disc(0.027, 0.038, 10), LINE, at + Vector3(0.012, -0.010, 0.002))
+		# The door, thrown open.
+		for s: float in [-1.0, 1.0]:
+			slab(t, PackedVector2Array([Vector2(0.0, 0.36), Vector2(0.55 * s, -0.41), Vector2(0.42 * s, -0.41), Vector2(0.34 * s, -0.17), Vector2(0.10 * s, 0.15)]), 0.05,
+					lining, 0.016, Vector3(0, 0, 0.415), Vector3.ZERO)
+		t.pop()
+	t.tube(Vector3(0, 0.40, 0.0), Vector3(0, 0.78, 0.0), 0.028, 0.028, Paint.WOOD, 8)
+	slab(t, PackedVector2Array([Vector2(0.02, 0.0), Vector2(0.33, -0.10), Vector2(0.02, -0.21)]), 0.045, Paint.ORANGE, 0.014, Vector3(0, 0.76, 0.0), Vector3(0, 18, 0))
 	t.pop()
 
 

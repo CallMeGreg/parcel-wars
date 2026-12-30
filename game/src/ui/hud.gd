@@ -9,6 +9,8 @@ const FLIGHT := 0.62  ## seconds a parcel takes from the road to its belt
 class Slot:
 	var id := ""
 	var lv := 1
+	var plus := 0
+	var of := ""  ## what a Mirror shows
 	var at := 0.0
 	var pop := 0.0
 	var wait := 0.0  ## until what flies here has landed
@@ -32,6 +34,8 @@ var held := 0
 var _slots := {you = [], them = [], spare = []}
 var _flights: Array = []  ## {id, side, from, t}
 var _drops: Array = []  ## {id, at, v, t}: what fell off a belt
+var _told := {}  ## what the labels on both belts say, worked out again whenever the battle has added them up
+var _told_at := {}
 
 
 func _init() -> void:
@@ -104,7 +108,7 @@ func _process(dt: float) -> void:
 # --- what can be said ---------------------------------------------------------------------------------------------------------------
 
 func ribbon(top_line: String, id: String, side: String, copies := 1) -> void:
-	_ribbons.append({top = top_line, name = Content.PARCELS[id].name + (" ×%d" % copies if copies > 1 else ""), id = id, side = side, t = 0.0})
+	_ribbons.append({top = top_line, name = Content.PARCELS[id].name + (" " + Content.times(copies) if copies > 1 else ""), id = id, side = side, t = 0.0})
 
 
 func say(text: String, at: Vector2, color := Color.WHITE, font_size := 26.0, up := -90.0) -> void:
@@ -205,6 +209,9 @@ func fly(id: String, side: String, from: Vector2) -> void:
 
 ## Keeps the shown parcels up with the real belts.
 func _follow(dt: float) -> void:
+	if not is_same(_told_at, battle.you):
+		_told_at = battle.you
+		_told = {you = battle.counted("you"), them = battle.counted("them")}
 	for side: String in _slots:
 		var real: Array = {you = battle.belt, them = battle.theirs, spare = battle.spare}[side]
 		var shown: Array = _slots[side]
@@ -226,12 +233,17 @@ func _follow(dt: float) -> void:
 				s.lv = p.lv
 				s.pop = 1.0
 				shown.append(s)
+			var told: Dictionary = _told["them" if side == "them" else "you"].get(p.id, {})  # empty for what a thief has taken
+			var plus: int = told.get("plus", 0)
+			var of: String = told.get("of", "")
 			if s.wait > 0.0:
 				s.wait -= dt
 				if s.wait <= 0.0:
 					s.pop = 1.0
-			elif s.lv != p.lv:
+			elif s.lv != p.lv or s.plus != plus or s.of != of:
 				s.lv = p.lv
+				s.plus = plus
+				s.of = of
 				s.pop = 1.0
 			s.at = lerpf(s.at, i, 1.0 - exp(-11.0 * dt))
 			s.pop = move_toward(s.pop, 0.0, dt * 2.6)
@@ -330,9 +342,9 @@ func _draw_tile(s: Slot, c: Rect2, gone: bool) -> void:
 	if s.pop > 0.0:
 		c = c.grow(9.0 * s.pop * s.pop)
 	Kit.plate(self, c, (Paint.KRAFT_LIGHT if not gone else Color(Paint.RED, 0.8)).lerp(Color.WHITE, s.pop), 6)
-	draw_texture_rect(Kit.icon(s.id), c.grow(-1), false, Color(1, 1, 1, 0.25 if gone else 1.0))
-	if s.lv > 1:
-		Kit.copies(self, Vector2(c.end.x, c.position.y), c.size.x, s.lv)
+	Kit.parcel(self, s.id, c.grow(-1), s.of, Color(1, 1, 1, 0.25 if gone else 1.0))
+	if s.lv + s.plus > 1:
+		Kit.copies(self, Vector2(c.end.x, c.position.y), c.size.x, s.lv, s.plus)
 
 
 func _draw_boss() -> void:

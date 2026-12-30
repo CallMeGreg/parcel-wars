@@ -199,7 +199,8 @@ func _battle(view: SubViewport) -> void:
 	print("people ", b.people(), " foes ", b.fn, " shots ", b.bn, " props ", b.props.size(), " time ", snappedf(b.time, 0.1), " done ", b.done)
 
 
-## A whole screen as on an iPhone 14: --screen=title|depot|receipt|parcel|envelope|end|picks|news|wave|settings|pause|catalogue|album
+## A whole screen as on an iPhone 14: --screen=title|depot|receipt|parcel|yours|theirs|envelope|end|picks|news|wave|settings|pause|catalogue|album
+## --you=hats:5,sticker --them=... are the belts, --shelf=... what is for sale, --at=1 which parcel of the shelf or a belt is looked at.
 func _screen(view: SubViewport) -> void:
 	var points := Vector2(float(a.get("w", "390")), float(a.get("h", "844")))
 	var k := App.units(points)
@@ -214,6 +215,8 @@ func _screen(view: SubViewport) -> void:
 	p.stamps = {headcount = 2, sure_shot = 1, junk_mail = 1, haggler = 1, overtime = 1, light_feet = 3}
 	p.envelope = ["headcount", "sure_shot", "junk_mail"]
 	p.captain = a.get("captain", "pip")
+	p.records = {pip = 20, moose = 14, dash = 9, mix = 20}
+	p.beaten = {pip = 2, mix = 1}
 	p.picks = 1
 	p.wins = int(a.get("wins", "0"))
 	p.chaos_open = p.wins
@@ -229,6 +232,12 @@ func _screen(view: SubViewport) -> void:
 	for id: String in ["weights", "party", "coffee", "empty"]:
 		Belts.push(run.theirs, run.their_places(), id, 1, run.junk())
 	run._open_depot()
+	if a.has("you"):
+		run.belt = _parcels(a.you)
+	if a.has("them"):
+		run.theirs = _parcels(a.them)
+	if a.has("shelf"):
+		run.shelf = _parcels(a.shelf).map(func(p: Dictionary) -> Dictionary: return {id = p.id, lv = p.lv, price = run.price(p.id, p.lv), red = false, sold = false})
 	if a.has("counter"):
 		run.counter = {what = a.counter, price = 12, sold = false}
 	if a.has("hand"):
@@ -257,10 +266,12 @@ func _screen(view: SubViewport) -> void:
 			(main.screen as DepotScreen)._explain()
 		"parcel":
 			main._show(DepotScreen.new(main))
-			(main.screen as DepotScreen)._shelf_info(null, 1)
-		"yours":
+			(main.screen as DepotScreen)._shelf_info(null, int(a.get("at", "1")))
+		"yours", "theirs":
 			main._show(DepotScreen.new(main))
-			(main.screen as DepotScreen)._picked_yours(1, (main.screen as DepotScreen).your_belt._tiles[1])
+			var depot := main.screen as DepotScreen
+			var row := depot.your_belt if what == "yours" else depot.their_belt
+			row.picked.emit(int(a.get("at", "1")), row._tiles[int(a.get("at", "1"))])
 		"envelope": main._show(EnvelopeScreen.new(main))
 		"end": main._show(EndScreen.new(main))
 		"picks": main._show(EndScreen.new(main, true))
@@ -269,10 +280,6 @@ func _screen(view: SubViewport) -> void:
 			App.profile.picks = 0
 			(main.screen as EndScreen)._next()
 		"wave":
-			if a.has("you"):
-				run.belt = _parcels(a.you)
-			if a.has("them"):
-				run.theirs = _parcels(a.them)
 			if a.has("people"):
 				run.people = int(a.people)
 			if a.has("recipe"):

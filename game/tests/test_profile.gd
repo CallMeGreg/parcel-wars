@@ -18,6 +18,43 @@ func test_the_loyalty_card() -> void:
 	same([p.punches, p.picks], [1, 3], "a whole run is two more")
 
 
+func test_every_captain_has_a_record() -> void:
+	var p := Profile.new()
+	var run := func(captain: String, wave: int) -> void:
+		var r := over(wave)
+		r.captain = captain
+		p.close(r)
+	run.call("pip", 9)
+	run.call("pip", 4)
+	run.call("moose", 20)
+	same([p.records, p.beaten], [{pip = 9, moose = 20}, {}], "the furthest wave of each, and reaching wave 20 is not beating it")
+	run.call("moose", 21)
+	run.call("moose", 6)
+	same([p.records, p.beaten], [{pip = 9, moose = 20}, {moose = 1}], "beaten once is beaten for good")
+
+
+func test_records_from_before_there_were_any() -> void:
+	var old := {best = 4, runs = 3, wins = 0}
+	same(Profile.from_dict(old).records, {pip = 4}, "as long as there was only Pip, the best is his")
+	same(Profile.from_dict({best = 17, runs = 30, wins = 0}).records, {}, "after that nobody knows whose it was")
+
+
+func test_stamps_say_what_they_come_to() -> void:
+	var p := Profile.new()
+	same(p.stamp_text("headcount", 1), "Start with 3 more people (6 in all).", "people")
+	same(p.stamp_text("bubble_wrap", 1), "The first of Your Upgrades (Coffee, to begin with) counts 1 more.", "the first upgrade")
+	p.captain = "penny"
+	same(p.stamp_text("allowance", 2), "Start with 14 extra coins (34 in all).", "coins, with Penny's own")
+	for id: String in Content.STAMPS:
+		if id in ["headcount", "allowance"]:
+			var r := Run.start({seed = 5, captain = "penny", stamps = {id: 2}})
+			check(p.stamp_text(id, 2).contains("(%d in all)" % (r.people if id == "headcount" else r.coins)), "%s says what the run starts with" % id)
+	same(p.stamp_text("skeet", 2), "Couriers fall twice as fast and drop 2 extra coins (3 in all).", "what a courier drops")
+	var b := Battle.new({wave = 6, plan = {name = "", spawns = [], parcels = []}, belt = belt("empty:3"), stamps = {skeet = 2, box_fort = 1}})
+	b._hit_prop(b.add_prop(Battle.Kind.COURIER, 0.0, 5.0, 0.7, 0.6, 1.0), 5.0)
+	same([b.coins.size(), b.guard], [3, 5], "and it does; and a stack of Empty Boxes counts once")
+
+
 func test_a_stamp_to_keep() -> void:
 	var p := Profile.new()
 	p.picks = 1

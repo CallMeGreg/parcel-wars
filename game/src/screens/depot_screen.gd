@@ -211,21 +211,22 @@ func _draw() -> void:
 func refresh(animate := true) -> void:
 	_coins.put(run.coins, not animate)
 	_people.people = run.people
-	_people.room = run.room
+	_people.room = run.limit()
 	_people.queue_redraw()
 	if animate:
-		their_belt.become(run.theirs, run.their_places(), run.junk())
-		your_belt.become(run.belt, run.places)
+		their_belt.become(run.counted("them"), run.their_places(), run.junk())
+		your_belt.become(run.counted("you"), run.places)
 	else:
-		their_belt.set_parcels(run.theirs, run.their_places(), run.junk())
-		your_belt.set_parcels(run.belt, run.places)
+		their_belt.set_parcels(run.counted("them"), run.their_places(), run.junk())
+		your_belt.set_parcels(run.counted("you"), run.places)
 	_their_places.text = "%d of %d slots" % [Belts.used(run.theirs, run.junk()), run.their_places()]
 	_show_next()
 	_show_shelf()
 	_show_tray()
-	_hire.text = "+%d people" % run.hire_count() if run.people < run.room else "Squad is full"
-	_hire.price = run.hire_price() if run.people < run.room else -1
-	_hire.disabled = run.people >= run.room or run.coins < run.hire_price()
+	var full := run.people >= run.limit()
+	_hire.text = "+%d people" % run.hire_count() if not full else "Squad is full"
+	_hire.price = run.hire_price() if not full else -1
+	_hire.disabled = full or run.coins < run.hire_price()
 	_shuffle.text = "Shuffle" if run.shuffle_price() > 0 else "Free shuffle"
 	_shuffle.price = run.shuffle_price() if run.shuffle_price() > 0 else -1
 	_shuffle.disabled = run.coins < run.shuffle_price() or run.wave <= 1
@@ -233,7 +234,7 @@ func refresh(animate := true) -> void:
 	if _service.visible:
 		_service.text = SERVICE[run.counter.what][0]
 		_service.price = run.counter.price
-		_service.disabled = run.coins < run.counter.price
+		_service.disabled = run.coins < run.counter.price or not run.counter_helps()
 	_go.text = "To wave %d" % run.wave
 	_go.disabled = not run.ready_to_go()
 	_go.pulse = run.ready_to_go() and run.coins < 4
@@ -286,8 +287,8 @@ func _spelled_out(id: String, lv: int) -> Control:
 	var c := Kit.column(-1, BoxContainer.ALIGNMENT_CENTER)
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c.add_child(Kit.label(Content.PARCELS[id].name, Kit.HEAD, 19))
-	c.add_child(Kit.words("You: " + Content.effect(id, "you", lv), Kit.BOLD, 14, Paint.BLUE_DARK))
-	c.add_child(Kit.words("Enemy: " + Content.effect(id, "them", lv), Kit.BOLD, 14, Paint.RED_DARK))
+	c.add_child(Kit.words("You: " + run.effect(id, "you", lv), Kit.BOLD, 14, Paint.BLUE_DARK))
+	c.add_child(Kit.words("Enemy: " + run.effect(id, "them", lv), Kit.BOLD, 14, Paint.RED_DARK))
 	row.add_child(c)
 	return row
 
@@ -311,19 +312,26 @@ func _show_shelf() -> void:
 		card.modulate.a = 0.35 if o.sold else 1.0
 		var c := Kit.column(2)
 		var t := Tile.make(o.id, o.lv, "", 66.0, _shelf_info.bind(i))
-		t.red = o.red and not o.sold
+		t.red = run.on_hold(o)
 		c.add_child(t)
 		c.add_child(Kit.label(Content.PARCELS[o.id].name, Kit.SUB, 16, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
 		var b := Btn.make("", "gold" if not o.sold else "paper", 20.0, _buy.bind(i))
+		b.disabled = not run.can_buy(i)
 		if o.sold:
 			b.text = "Sold"
-			b.disabled = true
 		else:
-			b.price = o.price
-			b.disabled = run.coins < o.price
+			_tag(b, i)
 		c.add_child(b)
 		card.add_child(Kit.pad(c, 7, 9, 7, 9))
 		_shelf.add_child(card)
+
+
+## What a parcel on the shelf costs, or that you have as many as there can be.
+func _tag(b: Btn, i: int) -> void:
+	if run.maxed(run.shelf[i].id):
+		b.text = "Max (%s)" % Content.times(Content.MOST)
+	else:
+		b.price = run.shelf[i].price
 
 
 ## Whatever has to be decided first, above your belt: a parcel without a place, or which one a service is for. The other offers step
@@ -398,7 +406,10 @@ func _do_service() -> void:
 				_changed()
 		else:
 			_picking = run.counter.what
-			(your_belt if _picking == "raise" else their_belt).mark_all(true)
+			if _picking == "raise":
+				your_belt.mark_some(run.can_copy)
+			else:
+				their_belt.mark_all(true)
 			_show_tray())
 	b.price = run.counter.price
 	c.actions([Btn.make("Not now", "paper", 21.0, main.close_sheet), b])
@@ -423,22 +434,26 @@ class ParcelNote:
 
 
 func _info(t: Tile, id: String) -> void:
-	main.open_sheet(ParcelCard.new(id, t.lv))
+	main.open_sheet(ParcelCard.new(id, t.lv, "", false, run))
 
 
 func _shelf_info(_t: Tile, i: int) -> void:
 	var o: Dictionary = run.shelf[i]
 	var at := Belts.find(run.belt, o.id)
-	var card := ParcelCard.new(o.id, o.lv, "", o.red and not o.sold)
+	var card := ParcelCard.new(o.id, o.lv, "", run.on_hold(o), run)
 	if not o.sold:
 		var b := Btn.make("Buy", "gold", 22.0, func() -> void:
 			main.close_sheet()
 			_buy(i))
-		b.price = o.price
-		b.disabled = run.coins < o.price
+		_tag(b, i)
+		b.disabled = not run.can_buy(i)
 		card.actions([b])
-		if at >= 0 and run.belt[at].lv < Content.MOST:
-			card.note("You have this. It would become ×%d." % mini(run.belt[at].lv + o.lv, Content.MOST))
+		if run.maxed(o.id):
+			card.note("You have this %s already." % Content.times(Content.MOST))
+		elif at >= 0:
+			var lv := mini(run.belt[at].lv + o.lv, Content.MOST)
+			var plus: int = run.counted("you")[at].plus
+			card.note("You have this. It would become %s: %s" % [Content.times(lv, plus), Content.effect(o.id, "you", lv + plus)])
 		elif Belts.find(run.theirs, o.id) >= 0:
 			card.note("The enemy has one too.")
 	main.open_sheet(card)
@@ -451,7 +466,7 @@ func _picked_theirs(i: int, t: Tile) -> void:
 			App.play("denied")
 		_changed()
 		return
-	var card := ParcelCard.new(t.id, t.lv, "them")
+	var card := ParcelCard.new(t.id, t.lv, "them", false, run, i)
 	var full := Belts.used(run.theirs, run.junk()) >= run.their_places()
 	if full:
 		card.note("The next parcel the enemy gets pushes this one out." if i == 0 else ("%d more parcels until this one is pushed out." % (i + 1)))
@@ -460,17 +475,18 @@ func _picked_theirs(i: int, t: Tile) -> void:
 
 func _picked_yours(i: int, t: Tile) -> void:
 	if _picking == "raise":
+		if not run.can_copy(i):
+			App.play("no")
+			return
 		_picking = ""
 		if run.use_counter(i):
 			App.play("reward")
-		else:
-			App.play("no")
 		_changed()
 		return
 	if _placing >= 0:
 		_place(_placing, i)
 		return
-	var card := ParcelCard.new(t.id, t.lv, "you")
+	var card := ParcelCard.new(t.id, t.lv, "you", false, run, i)
 	card.actions([_sale(run.belt, i)])
 	if run.belt.size() > 1:
 		card.note("Some parcels and stamps depend on belt order. Equipped upgrades can't be moved.")
@@ -504,7 +520,7 @@ func _place(from: int, to: int) -> void:
 
 func _hand_info(_t: Tile, i: int) -> void:
 	var p: Dictionary = run.hand[i]
-	var card := ParcelCard.new(p.id, p.lv, "you")
+	var card := ParcelCard.new(p.id, p.lv, "you", false, run)
 	card.actions([Btn.make("Add to Your Upgrades" if _has_slot() else "Swap it in", "blue", 21.0, func() -> void:
 		main.close_sheet()
 		if _has_slot():
@@ -521,8 +537,7 @@ func _leave() -> void:
 	if not run.ready_to_go():
 		App.play("no")
 		return
-	var red := run.shelf.filter(func(o: Dictionary) -> bool: return o.red and not o.sold)
-	if red.is_empty():
+	if not run.shelf.any(run.on_hold):
 		main.wave()
 		return
 	# They pick up what they had on hold; let it be seen before the lid closes.
@@ -539,8 +554,8 @@ func _leave() -> void:
 func _arrive() -> void:
 	var before: Dictionary = run.receipt.get("before", {})
 	if not before.is_empty():
-		their_belt.set_parcels(before.theirs, run.their_places(), run.junk())
-		your_belt.set_parcels(before.belt, run.places)
+		their_belt.set_parcels(Belts.counted(before.theirs, before.belt), run.their_places(), run.junk())
+		your_belt.set_parcels(Belts.counted(before.belt, before.theirs, int(run.stamp("bubble_wrap"))), run.places)
 	var r := ReceiptSheet.new(run)
 	r.closed.connect(func() -> void:
 		run.receipt.read = true
@@ -568,7 +583,7 @@ func _explain() -> void:
 		stops = [[_tray, "Your Upgrades are full. Swap this one in, or sell it."]]
 	elif Belts.used(run.theirs, run.junk()) >= run.their_places() and not run.receipt.get("fell", []).is_empty() and p.first("queue"):
 		stops = [[their_belt, "The enemy has no free slot. The next parcel they get pushes out their oldest one. Even an Empty Box."]]
-	elif run.shelf.any(func(o: Dictionary) -> bool: return o.red and not o.sold) and p.first("red"):
+	elif run.shelf.any(run.on_hold) and p.first("red"):
 		stops = [[_shelf, "A red tag: the enemy wants this one. If you don't buy it, they will."]]
 	elif _service.visible and p.first("service"):
 		stops = [[_service, "Some Depots will offer an extra buff or enemy debuff for sale."]]

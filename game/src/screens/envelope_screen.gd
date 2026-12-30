@@ -179,8 +179,8 @@ class Letter:
 		row.position = Vector2(size.x - row.size.x - 14, 14)
 		var left := Btn.sign_("back", owner_.turn.bind(-1), 38.0, "kraft")
 		var right := Btn.sign_("next", owner_.turn.bind(1), 38.0, "kraft")
-		left.position = Vector2(10, 92)
-		right.position = Vector2(156, 92)
+		left.position = Vector2(10, 80)
+		right.position = Vector2(156, 80)
 		add_child(left)
 		add_child(right)
 
@@ -198,7 +198,12 @@ class Letter:
 			draw_colored_polygon(PackedVector2Array([Vector2(x + 6, r.end.y - 11), Vector2(x + 20, r.end.y - 11), Vector2(x + 14, r.end.y - 4), Vector2(x, r.end.y - 4)]), c)
 			x += 25.0
 			k += 1
-		draw_texture_rect(Kit.icon("captain_" + p.captain), Rect2(24, 32, 156, 156), false, Color.WHITE if open else Color(0.1, 0.12, 0.25, 0.75))
+		draw_texture_rect(Kit.icon("captain_" + p.captain), Rect2(24, 20, 156, 156), false, Color.WHITE if open else Color(0.1, 0.12, 0.25, 0.75))
+		if open:
+			var record: int = p.records.get(p.captain, 0)
+			Kit.write(self, "Record: wave %d" % record if record > 0 else "No record yet", Kit.HEAD, 18.0, Vector2(102, 188), Paint.INK if record > 0 else Color(Paint.INK, 0.5))
+			if p.beaten.has(p.captain):
+				Kit.ticked_off(self, Vector2(33, 33), 18.0)
 		var ax := 208.0
 		Kit.write(self, info.name if open else "???", Kit.HEAD, 37.0, Vector2(ax, 151), Paint.INK, HORIZONTAL_ALIGNMENT_LEFT)
 		Kit.write(self, info.title if open else "", Kit.SUB, 18.0, Vector2(ax, 178), Color(Paint.INK, 0.75), HORIZONTAL_ALIGNMENT_LEFT)

@@ -8,6 +8,7 @@ const START_PLACES := 4
 const START_ROOM := 25
 const START_PEOPLE := 3
 const START_COINS := 5
+const PENNY_COINS := 15  ## what Penny brings along on top
 const BOSS_RECRUITS := 8  ## who joins after a boss has fallen; more if the squad is less than two thirds full
 const RESALE := 20  ## percent of its price that a parcel sells for
 
@@ -49,7 +50,7 @@ static func start(setup: Dictionary) -> Run:
 	r.chaos = setup.get("chaos", 0)
 	r.guided = setup.get("guided", false)
 	r.people = START_PEOPLE + int(r.stamp("headcount"))
-	r.coins = START_COINS + int(r.stamp("allowance")) + (15 if r.captain == "penny" else 0)
+	r.coins = purse_of(r.captain) + int(r.stamp("allowance"))
 	r.places = START_PLACES + (1 if r.stamps.has("spare_strap") else 0)
 	r._draw_catalogue(setup.get("unlocked", _tier_ids(0)))
 	r._draw_recipes()
@@ -58,6 +59,11 @@ static func start(setup: Dictionary) -> Run:
 		r._to_them(r._pick(r.stream("gift", 1), r._stock(1), []))
 	r._open_depot()
 	return r
+
+
+## The coins a captain sets out with, before any stamp.
+static func purse_of(captain_: String) -> int:
+	return START_COINS + (PENNY_COINS if captain_ == "penny" else 0)
 
 
 static func _tier_ids(tier: int) -> Array:
@@ -237,8 +243,9 @@ func _stock_shelf() -> void:
 	var g := stream("shelf%d" % shuffles)
 	var zone := Content.zone(wave)
 	var ids := []
+	var full := catalogue.filter(maxed)
 	for i in 3:
-		var id := _pick(g, _stock(wave), ids + (["empty"] if g.randf() < 0.6 else []))
+		var id := _pick(g, _stock(wave), ids + full + (["empty"] if g.randf() < 0.6 else []))
 		ids.append(id)
 		var lv: int = 1 + (1 if g.randf() < [0.0, 0.0, 0.25, 0.6][zone] else 0)
 		shelf.append({id = id, lv = lv, price = 0, red = false, sold = false})
@@ -254,8 +261,18 @@ func _stock_shelf() -> void:
 		o.price = price(o.id, o.lv, o.red)
 
 
+## You have as many copies of it as a slot can hold. The shop has nothing to add to that.
+func maxed(id: String) -> bool:
+	return [belt, hand].any(func(pile: Array) -> bool: return pile.any(func(p: Dictionary) -> bool: return p.id == id and p.lv >= Content.MOST))
+
+
+## They have it on hold: buy it, or they will. That lapses when you can't buy it any more because you have the most there can be.
+func on_hold(o: Dictionary) -> bool:
+	return o.red and not o.sold and not maxed(o.id)
+
+
 func can_buy(i: int) -> bool:
-	return i < shelf.size() and not shelf[i].sold and coins >= shelf[i].price
+	return i < shelf.size() and not shelf[i].sold and coins >= shelf[i].price and not maxed(shelf[i].id)
 
 
 func buy(i: int) -> bool:
@@ -271,11 +288,8 @@ func buy(i: int) -> bool:
 ## A parcel becomes yours: onto the belt if it fits, else into your hands.
 func _mine(id: String, lv := 1) -> void:
 	if not Belts.put(belt, places, id, lv):
-		var at := Belts.find(hand, id)
-		if at >= 0:
-			hand[at].lv = mini(int(hand[at].lv) + lv, Content.MOST)
-		else:
-			hand.append(Belts.parcel(id, lv))
+		Belts.put(hand, 99, id, lv)
+	_tidy()
 
 
 ## Swaps a parcel in your hands with one on the belt, or puts it on a free place.
@@ -287,6 +301,17 @@ func place(from: int, to: int) -> void:
 	elif belt.size() < places:
 		belt.append(p)
 		hand.remove_at(from)
+	_tidy()
+
+
+## Copies of a parcel share a slot, so whatever else there is of one goes on its first stack on the belt.
+func _tidy() -> void:
+	for pile: Array in [belt, hand]:
+		for i in range(pile.size() - 1, -1, -1):
+			var at := Belts.find(belt, pile[i].id)
+			if at >= 0 and not (at == i and is_same(pile, belt)):
+				Belts.put(belt, places, pile[i].id, pile[i].lv)
+				pile.remove_at(i)
 
 
 ## Pays, and the parcel is gone: they don't get it either.
@@ -306,7 +331,7 @@ func shuffle_shelf() -> bool:
 	if coins < shuffle_price() or wave <= 1:
 		return false
 	coins -= shuffle_price()
-	var red := shelf.filter(func(o: Dictionary) -> bool: return o.red and not o.sold)
+	var red := shelf.filter(on_hold)
 	shuffles += 1
 	_stock_shelf()
 	# A red tag stays until it is bought. You can't shuffle your way out of it.
@@ -334,12 +359,24 @@ func hire_price() -> int:
 
 
 func hire() -> bool:
-	if coins < hire_price() or people >= room:
+	if coins < hire_price() or people >= limit():
 		return false
 	coins -= hire_price()
 	hired += 1
-	people = mini(people + hire_count(), room)
+	people = mini(people + hire_count(), limit())
 	return true
+
+
+func can_copy(i: int) -> bool:
+	return i < belt.size() and belt[i].lv < Content.MOST and belt[i].id != "empty"
+
+
+## Is there anything on the belts that the service at the counter could be used on?
+func counter_helps() -> bool:
+	match counter.get("what", ""):
+		"raise": return range(belt.size()).any(can_copy)
+		"recall": return not theirs.is_empty()
+	return not counter.is_empty()
 
 
 ## raise: target is an index on your belt. recall: on theirs. strap: ignored.
@@ -348,7 +385,7 @@ func use_counter(target := 0) -> bool:
 		return false
 	match counter.what:
 		"raise":
-			if target >= belt.size() or belt[target].lv >= Content.MOST or belt[target].id == "empty":
+			if not can_copy(target):
 				return false
 			belt[target].lv += 1
 		"recall":
@@ -381,7 +418,7 @@ func ready_to_go() -> bool:
 ## They pick up what they had on hold and you did not buy. Fine Print keeps them waiting for it.
 func hand_over() -> void:
 	for o: Dictionary in shelf:
-		if o.red and not o.sold:
+		if on_hold(o):
 			if stamps.has("fine_print"):
 				late.append({id = o.id, lv = o.lv, waves = int(stamp("fine_print"))})
 			else:
@@ -403,6 +440,92 @@ func levels() -> Dictionary:
 
 func their_levels() -> Dictionary:
 	return Belts.effective(theirs, belt)
+
+
+## The belt of either side as its labels tell it (see Belts.counted).
+func counted(side: String) -> Array:
+	return Belts.counted(belt, theirs, int(stamp("bubble_wrap"))) if side == "you" else Belts.counted(theirs, belt)
+
+
+## How many people the squad can have: its own room, and a Family Tent.
+func limit() -> int:
+	return _limit(levels())
+
+
+func _limit(has: Dictionary) -> int:
+	return room + int(Content.value("tent", "you", int(has.get("tent", 0))))
+
+
+# --- what it comes to ---------------------------------------------------------------------------------------------------------------
+
+## What a parcel does for a side, and in brackets what that comes to as things are right now. `at` is its place on that side's belt; -1
+## for one that isn't there yet: then it is what it would come to with it.
+func effect(id: String, side: String, copies: int, at := -1) -> String:
+	return Content.effect(id, side, copies, now(id, side, copies, at))
+
+
+## The brackets: whatever a parcel points at, by name and with its number. "" for a parcel that says everything itself.
+func now(id: String, side: String, copies: int, at := -1) -> String:
+	var own: Array = belt if side == "you" else theirs
+	var other: Array = theirs if side == "you" else belt
+	var there := at >= 0
+	if not there:
+		own = own.duplicate(true)
+		if side == "them":
+			Belts.push(own, their_places(), id, copies, junk())
+		elif not Belts.put(own, places, id, copies):
+			if id == "sticker":
+				return ""  # it depends on what has to go for it
+			own.append(Belts.parcel(id, copies))
+		at = Belts.find(own, id)
+	var wrap := int(stamp("bubble_wrap")) if side == "you" else 0
+	var told := Belts.counted(own, other, wrap)
+	match id:
+		"mirror":
+			var shows: String = told[at].of
+			if other.is_empty():
+				return "(There is none yet.)"
+			if shows == "":
+				return "(Now %s, so nothing.)" % Content.PARCELS[other[-1].id].name
+			var twin := Belts.find(own, shows)
+			return _now_is(shows, side, told[twin].lv, told[twin].plus) if twin >= 0 else _now_is(shows, side, told[at].lv + told[at].plus)
+		"sticker":
+			if at == 0:
+				return "(Now nothing is there.)"
+			var before: Dictionary = told[at - 1]
+			if before.id in ["empty", "ticking"]:
+				return "(Now %s, so nothing.)" % Content.PARCELS[before.id].name
+			return _now_is(before.id, side, before.lv, before.plus)
+		"ticking":
+			if not there:
+				return ""
+			var beside := [at - 1, at + 1].filter(func(i: int) -> bool: return i >= 0 and i < own.size())
+			var left := maxi(3 - int(own[at].age), 1)
+			return "(It goes off after %s%s.)" % ["the next wave" if left == 1 else "%d more waves" % left,
+				", with " + " and ".join(beside.map(func(i: int) -> String: return Content.PARCELS[own[i].id].name)) if not beside.is_empty() else ""]
+		"empty":
+			if side == "you" and stamps.has("box_fort"):
+				return "(Box Fort: it stops %d hits a wave.)" % int(stamp("box_fort"))
+			if side == "them" and junk() > 1:
+				return "(Junk Mail: it takes up %d slots.)" % junk()
+	if side == "them":
+		return ""
+	var n := Content.value(id, side, copies)
+	match id:
+		"hats": return "(%d of %d)" % [roundi(people * (n if n <= 100.0 else n - 100.0) / 100.0), people]
+		"chain": return "(%d of %d)" % [mini(ceili(people * n / 100.0), people - 1), people]
+		"megaphone": return "(%d%% for all %d)" % [roundi(people * n), people]
+		"tent": return "(%d in all)" % _limit(Belts.effective(own, other, wrap))
+	return ""
+
+
+## "(Now (2 + 1)× Coffee: You run and shoot 31% faster.)"
+func _now_is(id: String, side: String, lv: int, plus := 0) -> String:
+	var does := Content.effect(id, side, lv + plus)
+	if id == "mirror":
+		var shows := Belts.reflection(theirs if side == "you" else belt)
+		does = "%s %s." % [Content.times(lv + plus), Content.PARCELS[shows].name] if shows != "" else "It shows nothing."
+	return "(Now %s %s: %s)" % [Content.times(lv, plus), Content.PARCELS[id].name, does]
 
 
 ## Everything a Battle needs. Building it again gives the same wave, so a wave can be restarted.
@@ -471,7 +594,7 @@ func finish(b: Battle) -> void:
 	if Content.BOSS_WAVES.has(wave):
 		places += 1
 		room += 10
-		var fresh := clampi(maxi(BOSS_RECRUITS, ceili(room * 0.67) - people), 0, room - people)
+		var fresh := clampi(maxi(BOSS_RECRUITS, ceili(limit() * 0.67) - people), 0, maxi(limit() - people, 0))
 		people += fresh
 		receipt.place = true
 		receipt.fresh = fresh
@@ -515,6 +638,7 @@ static func from_dict(d: Dictionary) -> Run:
 	for key: String in KEEP:
 		if d.has(key):
 			r.set(key, _whole(d[key]))
+	r._tidy()  # older saves can have two stacks of a parcel
 	return r
 
 

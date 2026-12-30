@@ -6,6 +6,8 @@ signal tapped(tile: Tile)
 
 var id := ""
 var lv := 1
+var plus := 0  ## copies on top of its own, from a sticker, a Mirror or Bubble Wrap
+var of := ""  ## what a Mirror shows
 var side := ""  ## you, them, or nothing in particular
 var red := false  ## they want this one
 var dim := false:
@@ -55,6 +57,16 @@ func _gui_input(e: InputEvent) -> void:
 				tapped.emit(self)
 
 
+## Shows what a belt says about its place (see Belts.counted). True if that is something new.
+func tell(p: Dictionary) -> bool:
+	var had := [lv, plus, of]
+	lv = p.lv
+	plus = p.get("plus", 0)
+	of = p.get("of", "")
+	queue_redraw()
+	return had != [lv, plus, of]
+
+
 ## A small hop, for something that has just arrived or changed.
 func hop() -> void:
 	var t := create_tween()
@@ -80,9 +92,9 @@ func _draw() -> void:
 		Kit.plate(self, Rect2(inner.position.x + 1, inner.end.y - s * 0.09, inner.size.x - 2, s * 0.09), Kit.side_color(side), s * 0.04)
 	if id != "":
 		var i := r.grow(-s * 0.085)
-		draw_texture_rect(Kit.icon(id), Rect2(i.position + Vector2(0, -s * 0.01), i.size), false, Color(1, 1, 1, 0.5 if dim else 1.0))
-	if lv > 1:
-		Kit.copies(self, Vector2(r.end.x, r.position.y), s, lv)
+		Kit.parcel(self, id, Rect2(i.position + Vector2(0, -s * 0.01), i.size), of, Color(1, 1, 1, 0.5 if dim else 1.0))
+	if lv + plus > 1:
+		Kit.copies(self, Vector2(r.end.x, r.position.y), s, lv, plus)
 	if red:
 		var c := Vector2(r.position.x + s * 0.10, r.position.y + s * 0.08)
 		draw_set_transform(at + c, -0.22)

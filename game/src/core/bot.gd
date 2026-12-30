@@ -12,7 +12,7 @@ extends RefCounted
 ## you are better off when they have it.
 const VALUE := {
 	coffee = [9, 14], hats = [8, 13], weights = [7, 19], flyers = [15, 16], dynamite = [13, -3], party = [1, -4], empty = [0, 0],
-	sauce = [6, 8], fireworks = [14, 8], bandage = [6, 11], gloves = [6, 5], ice = [5, 10], dolls = [9, 18], needles = [6, 10],
+	sauce = [6, 8], fireworks = [14, 8], bandage = [6, 11], gloves = [6, 5], ice = [5, 10], tent = [10, 9], dolls = [9, 18], needles = [6, 10],
 	marksman = [5, 10], magnet = [-2, -10], muscle = [11, 7], clover = [5, 8], jumbo = [5, 26], offers = [17, 6], rubber = [5, 5],
 	chopper = [13, 14], bricks = [6, 12], goose = [8, -8], sticker = [5, 6], mirror = [7, 8], megaphone = [11, 11], ticking = [-5, -8],
 	chain = [-8, -6],
@@ -238,7 +238,7 @@ func shop(run_: Run) -> void:
 		var best_v := 0.0
 		for i in run.shelf.size():
 			var o: Dictionary = run.shelf[i]
-			if o.sold or o.price > run.coins:
+			if not run.can_buy(i):
 				continue
 			var v := _gain(run, o.id, o.lv)
 			if mind == "both" and o.red:
@@ -256,7 +256,7 @@ func shop(run_: Run) -> void:
 			break
 	for turn in 3:
 		_use_counter(run)
-	while run.people < run.room * 0.7 and run.hire_price() <= run.coins * 0.6 and run.hired < 4:
+	while run.people < run.limit() * 0.7 and run.hire_price() <= run.coins * 0.6 and run.hired < 4:
 		run.hire()
 
 
