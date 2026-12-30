@@ -357,27 +357,17 @@ def coin_got(r, i):
 
 # --- the goose ---------------------------------------------------------------------------------------------------------
 
-def goose(points, r, rough=.35):
-    """points: (seconds, Hz, level). A goose starts low, breaks into its upper register, and does not apologise."""
-    n = secs(points[-1][0])
-    f = curve(n, *[(a, b) for a, b, _ in points], log=True) * (1 + .012 * lp(r.standard_normal(n), 30) / .035)
-    level = lp(curve(n, *[(a, c) for a, _, c in points]), 120, 1)
-    x = throat(f, level, r, [(1080, 0, 330), (2250, -2, 520), (3300, -9, 800)], bright=4200, slope=.15, rough=rough, rate=88, breath=.10)
-    return saturate(x * 1.4, 1.5, .25)
-
-
-@effect("honk", 3, role="big", level=-11.5, most=1, pitch=.05)
+@effect("honk", 3, role="small", level=-19.3, most=1, pitch=.05)
 def honk(r, i):
-    if i == 0:
-        x = goose(((0, 330, 0), (.014, 350, .75), (.062, 370, .7), (.074, 560, 1), (.17, 545, 1), (.24, 470, .7), (.29, 400, 0)), r)
-    elif i == 1:
-        a = goose(((0, 340, 0), (.012, 360, .8), (.040, 380, .7), (.050, 540, 1), (.10, 530, .9), (.145, 450, 0)), r)
-        b = goose(((0, 350, 0), (.012, 380, .8), (.045, 400, .7), (.055, 600, 1), (.15, 575, 1), (.21, 480, .6), (.25, 400, 0)), r)
-        x = mix((0, .85 * a), (.165, b))
-    else:
-        x = goose(((0, 300, 0), (.016, 315, .8), (.10, 335, .75), (.112, 520, 1), (.20, 540, 1), (.215, 400, .9), (.25, 410, .85),
-            (.262, 560, 1), (.34, 520, .8), (.42, 380, 0)), r, .5)
-    return fade(glue(x, .08, .25), .001, .03)
+    """Rubber goose: a quick squeeze and a little air escaping."""
+    length = (.104, .092, .119)[i]
+    n = secs(length)
+    u = np.arange(n) / (SR * length)
+    f = (492, 512, 458)[i] + 192 * np.exp(-.5 * ((u - .33) / .20) ** 2) - 100 * u
+    ph = phase(f)
+    reed = np.sin(ph) + .22 * np.sin(2 * ph + .6) + .055 * np.sin(3 * ph)
+    air = bp(r.uniform(-1, 1, n), 450, 1800)
+    return fade((reed + .48 * air) * (1 - .25 * u), .013, .044)
 
 
 # --- machines and moments ----------------------------------------------------------------------------------------------
