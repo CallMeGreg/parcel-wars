@@ -72,8 +72,8 @@ func step(dt: float) -> void:
 	body.d = d
 
 
-## Takes a parcel off your belt. Shot down, the thief drops it and it is yours again; if it gets away, it is theirs. (From chaos level 6
-## on there are two of them at a time.)
+## Takes a parcel off your belt. Shot down, the thief drops it and it is yours again; if it gets away, they get one copy of it, however
+## many you had. (From chaos level 6 on there are two of them at a time.)
 func _thief() -> void:
 	var b := battle
 	var can := b.belt.filter(func(p: Dictionary) -> bool: return p.id != "empty" and not b.taken.has(p.id))
@@ -90,5 +90,6 @@ func _thief() -> void:
 	b.fstate[j] = 1
 	var p := b.add_prop(Battle.Kind.PARCEL, b.fx[j], 1.5, 0.8, 0.5, 1.0)
 	p.id = id_
+	p.value = 1
 	p.holder = b.fuid[j]
 	b.say([Battle.Ev.BOSS, "thief", b.squad_x, 1.5, id_])
