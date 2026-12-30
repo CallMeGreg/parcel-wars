@@ -89,6 +89,17 @@ func close(run: Run) -> Dictionary:
 		chaos = chaos_open if won else 0}
 
 
+## What a stamp does, and in brackets what that comes to with the captain who goes next.
+func stamp_text(id: String, level: int) -> String:
+	var now := ""
+	match id:
+		"headcount": now = "(%d in all)" % (Run.START_PEOPLE + int(Content.stamp_value(id, level)))
+		"allowance": now = "(%d in all)" % (Run.purse_of(captain) + int(Content.stamp_value(id, level)))
+		"skeet": now = "(%d in all)" % (Battle.COURIER_COINS + int(Content.stamp_value(id, level)))
+		"bubble_wrap": now = "(%s, to begin with)" % Content.PARCELS[Content.CAPTAINS[captain].parcel].name
+	return Content.stamp_text(id, level, now)
+
+
 ## How many stamps or levels are still to be had.
 func room_for_stamps() -> int:
 	var n := 0

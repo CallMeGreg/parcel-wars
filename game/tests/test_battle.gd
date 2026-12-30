@@ -138,6 +138,16 @@ func test_hats_and_guards_take_a_hit() -> void:
 	same(b.people(), 1, "but not a fifth")
 
 
+func test_a_sixth_hat_is_a_second_one() -> void:
+	var b := road({people = 35, belt = belt("hats:5 sticker:4"), places = 3})
+	var twice := b.shat.slice(0, b.sn).count(2)
+	check(twice > 0 and b.shat.slice(0, b.sn).count(1) == b.sn - twice, "everybody has a hat, and %d have two" % twice)
+	var i := b.shat.find(2)
+	b._take(i, "touch")
+	b._take(i, "touch")
+	same([b.people(), b.shat[i]], [35, 0], "that is two hits nobody notices")
+
+
 func test_jumbo_halves_and_doubles() -> void:
 	var b := road({people = 9})
 	b._sign_for("jumbo", 1)

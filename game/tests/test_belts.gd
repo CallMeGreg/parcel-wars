@@ -37,6 +37,25 @@ func test_effects_between_neighbours() -> void:
 	same(Belts.effective(belt("coffee hats"), [], 2), {coffee = 3, hats = 1}, "Bubble Wrap lifts the first parcel")
 
 
+## A slot holds five copies. What a mirror, a sticker or Bubble Wrap adds comes on top, and the label shows both.
+func test_more_than_five_with_a_little_help() -> void:
+	var label := func(yours: String, others := "", wrap := 0) -> Array:
+		return Belts.counted(belt(yours), belt(others), wrap).map(func(p: Dictionary) -> String: return Content.times(p.lv, p.plus).replace("\u00a0", " ") + p.of)
+	same(label.call("coffee:5 mirror", "coffee"), ["(5 + 1)×", "1×coffee"], "a mirror adds to five of the same")
+	same(label.call("coffee:3 mirror", "coffee:4"), ["(3 + 1)×", "1×coffee"], "and to three")
+	same(label.call("coffee:5 sticker", ""), ["(5 + 1)×", "1×"], "a sticker")
+	same(label.call("coffee:5 hats", "", 1), ["(5 + 1)×", "1×"], "Bubble Wrap")
+	same(label.call("coffee:5 sticker:4 mirror:2", "coffee", 2), ["(5 + 7)×", "4×", "2×coffee"], "all of them")
+	same(label.call("mirror sticker coffee", "coffee"), ["(1 + 1)×coffee", "1×", "(1 + 2)×"], "a mirror with a sticker counts for two")
+	same(label.call("mirror hats", "ice empty"), ["1×", "1×"], "a mirror that shows nothing")
+	same(Belts.effective(belt("coffee:5 mirror"), belt("coffee")), {coffee = 6}, "six it is")
+	for id: String in Content.PARCELS:
+		for side: String in ["you", "them"]:
+			var steps: Array = Content.PARCELS[id][side]
+			var full: bool = steps[-1] == steps[-2] or Content.LIMITS[side].get(id, INF) == steps[-1]
+			check(full or Content.value(id, side, 6) != Content.value(id, side, 5), "a sixth %s does something for %s" % [id, side])
+
+
 func test_ticking_parcel_takes_its_neighbours() -> void:
 	var b := belt("coffee ticking hats ice")
 	same(Belts.pass_wave(b), [], "wave 1")
@@ -60,4 +79,6 @@ func test_numbers_past_the_last_copy_keep_their_meaning() -> void:
 				var b := Content.value(id, side, n)
 				check(b <= a if falling else b >= a, "%s for %s turns round at %d" % [id, side, n])
 			if falling:
-				check(Content.value(id, side, 9) >= minf(float(steps[-1]), 1.0), "%s for %s stays above nothing" % [id, side])
+				check(Content.LIMITS[side].get(id, 0.0) > 0.0 and Content.value(id, side, 40) == Content.LIMITS[side][id], "%s for %s stays above nothing" % [id, side])
+			elif Content.LIMITS[side].has(id):
+				same(Content.value(id, side, 40), float(Content.LIMITS[side][id]), "%s for %s stops somewhere" % [id, side])

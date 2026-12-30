@@ -149,6 +149,15 @@ static func icon(id: String) -> Texture2D:
 	return _icons[id]
 
 
+## A parcel's picture. A Mirror has in its glass what it shows, `of`, the other way round.
+static func parcel(on: CanvasItem, id: String, r: Rect2, of := "", tint := Color.WHITE) -> void:
+	on.draw_texture_rect(icon(id), r, false, tint)
+	if of != "":
+		var s := r.size * 0.50
+		# A width below zero turns the picture round.
+		on.draw_texture_rect(icon(of), Rect2(r.position + r.size * Vector2(0.465, 0.473) - s * 0.5, Vector2(-s.x, s.y)), false, tint)
+
+
 ## The gold coin that stands for money everywhere.
 static func coin(on: CanvasItem, at: Vector2, r: float) -> void:
 	on.draw_circle(at, r, Paint.INK, true, -1, true)
@@ -170,10 +179,17 @@ static func side_color(side: String) -> Color:
 	return Paint.BLUE if side == "you" else Paint.RED
 
 
-## "×3" on a yellow tag, for a stack of parcels. `corner` is the top right of the tile it sits on, `s` the tile's size.
-static func copies(c: CanvasItem, corner: Vector2, s: float, n: int) -> void:
+## "3×" on a yellow tag, for a stack of parcels, or "(3 + 1)×" if something adds to it. `corner` is the top right of the tile it sits on,
+## `s` the tile's size.
+static func copies(c: CanvasItem, corner: Vector2, s: float, n: int, plus := 0) -> void:
 	var h := maxf(s * 0.30, 11.0)
-	var r := Rect2(corner.x - h * 1.45 + s * 0.06, corner.y - s * 0.06, h * 1.45, h)
+	var text := Content.times(n, plus)
+	var w := HEAD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(h * 0.86)).x + h * 0.55
+	if w > s * 1.06:  # small tiles have no room for the spaces
+		w -= HEAD.get_string_size("\u00a0\u00a0", HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(h * 0.86)).x
+		text = text.replace("\u00a0", "")
+	w = maxf(w, h * 1.45)
+	var r := Rect2(corner.x - w + s * 0.06, corner.y - s * 0.06, w, h)
 	plate(c, r, Paint.INK, h * 0.36)
 	plate(c, r.grow(-maxf(h * 0.09, 1.0)), Paint.YELLOW, h * 0.28)
-	write(c, "×%d" % n, HEAD, h * 0.86, r.get_center(), Paint.INK)
+	write(c, text, HEAD, h * 0.86, r.get_center(), Paint.INK)

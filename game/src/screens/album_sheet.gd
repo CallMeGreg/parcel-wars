@@ -68,7 +68,7 @@ func _open(t: StampTile) -> void:
 	var c := Kit.column(2, BoxContainer.ALIGNMENT_CENTER)
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c.add_child(Kit.words(Content.STAMPS[t.id].name, Kit.HEAD, 26))
-	c.add_child(Kit.words(Content.stamp_text(t.id, t.lv), Kit.BOLD, 17))
+	c.add_child(Kit.words(p.stamp_text(t.id, t.lv), Kit.BOLD, 17))
 	row.add_child(c)
 	s.body.add_child(row)
 	var full := p.envelope.size() >= p.stamp_places()

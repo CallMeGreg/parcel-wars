@@ -63,7 +63,7 @@ func _init(stage_: Stage) -> void:
 	_muscle = _crowd("muscle", 1)
 	for id: String in WEAR:
 		_wear[id] = _crowd("wear_" + id, 320)
-		_wear_you[id] = _crowd("wear_" + id, Battle.MAX_PEOPLE)
+		_wear_you[id] = _crowd("wear_" + id, Battle.MAX_PEOPLE * (2 if id == "hats" else 1))
 	_shadows = Crowd.new(Crowd.ground_quad(), 700, "blob", -2)
 	add_child(_shadows)
 	var streak := PlaneMesh.new()
@@ -334,7 +334,10 @@ func _draw_squad(dt: float) -> void:
 						continue
 				"dynamite":
 					continue  # the satchel is in the way
-			(_wear_you[id] as Crowd).put(x, y, z, size * (1.12 if i == 0 else 1.0), tall, lean + PI, phase, flash, burn, hop)
+			var k := size * (1.12 if i == 0 else 1.0)
+			(_wear_you[id] as Crowd).put(x, y, z, k, tall, lean + PI, phase, flash, burn, hop)
+			if id == "hats" and b.shat[i] > 1:
+				(_wear_you[id] as Crowd).put(x, y + 0.19 * k * tall, z, k, tall, lean + PI, phase, flash, burn, hop)
 	_captain.flush()
 	_people.flush()
 	_flashes.flush()

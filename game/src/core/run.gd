@@ -8,6 +8,7 @@ const START_PLACES := 4
 const START_ROOM := 25
 const START_PEOPLE := 3
 const START_COINS := 5
+const PENNY_COINS := 15  ## what Penny brings along on top
 const BOSS_RECRUITS := 8  ## who joins after a boss has fallen; more if the squad is less than two thirds full
 const RESALE := 20  ## percent of its price that a parcel sells for
 
@@ -49,7 +50,7 @@ static func start(setup: Dictionary) -> Run:
 	r.chaos = setup.get("chaos", 0)
 	r.guided = setup.get("guided", false)
 	r.people = START_PEOPLE + int(r.stamp("headcount"))
-	r.coins = START_COINS + int(r.stamp("allowance")) + (15 if r.captain == "penny" else 0)
+	r.coins = purse_of(r.captain) + int(r.stamp("allowance"))
 	r.places = START_PLACES + (1 if r.stamps.has("spare_strap") else 0)
 	r._draw_catalogue(setup.get("unlocked", _tier_ids(0)))
 	r._draw_recipes()
@@ -58,6 +59,11 @@ static func start(setup: Dictionary) -> Run:
 		r._to_them(r._pick(r.stream("gift", 1), r._stock(1), []))
 	r._open_depot()
 	return r
+
+
+## The coins a captain sets out with, before any stamp.
+static func purse_of(captain_: String) -> int:
+	return START_COINS + (PENNY_COINS if captain_ == "penny" else 0)
 
 
 static func _tier_ids(tier: int) -> Array:
@@ -403,6 +409,78 @@ func levels() -> Dictionary:
 
 func their_levels() -> Dictionary:
 	return Belts.effective(theirs, belt)
+
+
+## The belt of either side as its labels tell it (see Belts.counted).
+func counted(side: String) -> Array:
+	return Belts.counted(belt, theirs, int(stamp("bubble_wrap"))) if side == "you" else Belts.counted(theirs, belt)
+
+
+# --- what it comes to ---------------------------------------------------------------------------------------------------------------
+
+## What a parcel does for a side, and in brackets what that comes to as things are right now. `at` is its place on that side's belt; -1
+## for one that isn't there yet, which would be the newest.
+func effect(id: String, side: String, copies: int, at := -1) -> String:
+	return Content.effect(id, side, copies, now(id, side, copies, at))
+
+
+## The brackets: whatever a parcel points at, by name and with its number. "" for a parcel that says everything itself.
+func now(id: String, side: String, copies: int, at := -1) -> String:
+	var own: Array = belt if side == "you" else theirs
+	var other: Array = theirs if side == "you" else belt
+	match id:
+		"mirror":
+			var shows := Belts.reflection(other)
+			if other.is_empty():
+				return "(There is none yet.)"
+			if shows == "":
+				return "(Now %s, so nothing.)" % Content.PARCELS[other[-1].id].name
+			return _now_is(shows, side, int((levels() if side == "you" else their_levels()).get(shows, 0)) + (copies if at < 0 else 0))
+		"sticker":
+			var before := at - 1
+			if at < 0:
+				# A copy goes on the sticker that is there. A new one goes to the end, unless there is no slot for it.
+				before = Belts.find(own, "sticker") - 1 if Belts.find(own, "sticker") >= 0 else own.size() - 1
+				if side == "you" and Belts.find(own, "sticker") < 0 and own.size() >= places:
+					return ""
+			if before < 0:
+				return "(Now nothing is there.)"
+			if own[before].id in ["empty", "ticking"]:
+				return "(Now %s, so nothing.)" % Content.PARCELS[own[before].id].name
+			var p: Dictionary = counted(side)[before]
+			return _now_is(p.id, side, p.lv + p.plus + (int(Content.value(id, side, copies)) if at < 0 else 0))
+		"ticking":
+			if at < 0:
+				return ""
+			var beside := [at - 1, at + 1].filter(func(i: int) -> bool: return i >= 0 and i < own.size())
+			var left := maxi(3 - int(own[at].age), 1)
+			return "(It goes off after %s%s.)" % ["the next wave" if left == 1 else "%d more waves" % left,
+				", with " + " and ".join(beside.map(func(i: int) -> String: return Content.PARCELS[own[i].id].name)) if not beside.is_empty() else ""]
+		"empty":
+			if side == "you" and stamps.has("box_fort"):
+				return "(Box Fort: it stops %d hits a wave.)" % int(stamp("box_fort"))
+			if side == "them" and junk() > 1:
+				return "(Junk Mail: it takes up %d slots.)" % junk()
+	if side == "them":
+		return ""
+	var n := Content.value(id, side, copies)
+	match id:
+		"hats": return "(%d of %d)" % [roundi(people * (n if n <= 100.0 else n - 100.0) / 100.0), people]
+		"chain": return "(%d of %d)" % [mini(ceili(people * n / 100.0), people - 1), people]
+		"megaphone": return "(%d%% for all %d)" % [roundi(people * n), people]
+	return ""
+
+
+## "(Now 2× Coffee: You run and shoot 22% faster.)", with the copies of its own told apart from the others.
+func _now_is(id: String, side: String, copies: int) -> String:
+	var own: Array = belt if side == "you" else theirs
+	var at := Belts.find(own, id)
+	var lv: int = own[at].lv if at >= 0 else copies
+	var does := Content.effect(id, side, copies)
+	if id == "mirror":
+		var shows := Belts.reflection(theirs if side == "you" else belt)
+		does = "%s %s." % [Content.times(copies), Content.PARCELS[shows].name] if shows != "" else "It shows nothing."
+	return "(Now %s %s: %s)" % [Content.times(lv, copies - lv), Content.PARCELS[id].name, does]
 
 
 ## Everything a Battle needs. Building it again gives the same wave, so a wave can be restarted.

@@ -214,11 +214,11 @@ func refresh(animate := true) -> void:
 	_people.room = run.room
 	_people.queue_redraw()
 	if animate:
-		their_belt.become(run.theirs, run.their_places(), run.junk())
-		your_belt.become(run.belt, run.places)
+		their_belt.become(run.counted("them"), run.their_places(), run.junk())
+		your_belt.become(run.counted("you"), run.places)
 	else:
-		their_belt.set_parcels(run.theirs, run.their_places(), run.junk())
-		your_belt.set_parcels(run.belt, run.places)
+		their_belt.set_parcels(run.counted("them"), run.their_places(), run.junk())
+		your_belt.set_parcels(run.counted("you"), run.places)
 	_their_places.text = "%d of %d slots" % [Belts.used(run.theirs, run.junk()), run.their_places()]
 	_show_next()
 	_show_shelf()
@@ -286,8 +286,8 @@ func _spelled_out(id: String, lv: int) -> Control:
 	var c := Kit.column(-1, BoxContainer.ALIGNMENT_CENTER)
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c.add_child(Kit.label(Content.PARCELS[id].name, Kit.HEAD, 19))
-	c.add_child(Kit.words("You: " + Content.effect(id, "you", lv), Kit.BOLD, 14, Paint.BLUE_DARK))
-	c.add_child(Kit.words("Enemy: " + Content.effect(id, "them", lv), Kit.BOLD, 14, Paint.RED_DARK))
+	c.add_child(Kit.words("You: " + run.effect(id, "you", lv), Kit.BOLD, 14, Paint.BLUE_DARK))
+	c.add_child(Kit.words("Enemy: " + run.effect(id, "them", lv), Kit.BOLD, 14, Paint.RED_DARK))
 	row.add_child(c)
 	return row
 
@@ -423,13 +423,13 @@ class ParcelNote:
 
 
 func _info(t: Tile, id: String) -> void:
-	main.open_sheet(ParcelCard.new(id, t.lv))
+	main.open_sheet(ParcelCard.new(id, t.lv, "", false, run))
 
 
 func _shelf_info(_t: Tile, i: int) -> void:
 	var o: Dictionary = run.shelf[i]
 	var at := Belts.find(run.belt, o.id)
-	var card := ParcelCard.new(o.id, o.lv, "", o.red and not o.sold)
+	var card := ParcelCard.new(o.id, o.lv, "", o.red and not o.sold, run)
 	if not o.sold:
 		var b := Btn.make("Buy", "gold", 22.0, func() -> void:
 			main.close_sheet()
@@ -438,7 +438,9 @@ func _shelf_info(_t: Tile, i: int) -> void:
 		b.disabled = run.coins < o.price
 		card.actions([b])
 		if at >= 0 and run.belt[at].lv < Content.MOST:
-			card.note("You have this. It would become ×%d." % mini(run.belt[at].lv + o.lv, Content.MOST))
+			var lv := mini(run.belt[at].lv + o.lv, Content.MOST)
+			var plus: int = run.counted("you")[at].plus
+			card.note("You have this. It would become %s: %s" % [Content.times(lv, plus), Content.effect(o.id, "you", lv + plus)])
 		elif Belts.find(run.theirs, o.id) >= 0:
 			card.note("The enemy has one too.")
 	main.open_sheet(card)
@@ -451,7 +453,7 @@ func _picked_theirs(i: int, t: Tile) -> void:
 			App.play("denied")
 		_changed()
 		return
-	var card := ParcelCard.new(t.id, t.lv, "them")
+	var card := ParcelCard.new(t.id, t.lv, "them", false, run, i)
 	var full := Belts.used(run.theirs, run.junk()) >= run.their_places()
 	if full:
 		card.note("The next parcel the enemy gets pushes this one out." if i == 0 else ("%d more parcels until this one is pushed out." % (i + 1)))
@@ -470,7 +472,7 @@ func _picked_yours(i: int, t: Tile) -> void:
 	if _placing >= 0:
 		_place(_placing, i)
 		return
-	var card := ParcelCard.new(t.id, t.lv, "you")
+	var card := ParcelCard.new(t.id, t.lv, "you", false, run, i)
 	card.actions([_sale(run.belt, i)])
 	if run.belt.size() > 1:
 		card.note("Some parcels and stamps depend on belt order. Equipped upgrades can't be moved.")
@@ -504,7 +506,7 @@ func _place(from: int, to: int) -> void:
 
 func _hand_info(_t: Tile, i: int) -> void:
 	var p: Dictionary = run.hand[i]
-	var card := ParcelCard.new(p.id, p.lv, "you")
+	var card := ParcelCard.new(p.id, p.lv, "you", false, run)
 	card.actions([Btn.make("Add to Your Upgrades" if _has_slot() else "Swap it in", "blue", 21.0, func() -> void:
 		main.close_sheet()
 		if _has_slot():
@@ -539,8 +541,8 @@ func _leave() -> void:
 func _arrive() -> void:
 	var before: Dictionary = run.receipt.get("before", {})
 	if not before.is_empty():
-		their_belt.set_parcels(before.theirs, run.their_places(), run.junk())
-		your_belt.set_parcels(before.belt, run.places)
+		their_belt.set_parcels(Belts.counted(before.theirs, before.belt), run.their_places(), run.junk())
+		your_belt.set_parcels(Belts.counted(before.belt, before.theirs, int(run.stamp("bubble_wrap"))), run.places)
 	var r := ReceiptSheet.new(run)
 	r.closed.connect(func() -> void:
 		run.receipt.read = true

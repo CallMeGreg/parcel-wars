@@ -3,10 +3,11 @@ class_name Content
 ## its label says.
 ##
 ## A parcel has one `rule`, true for whoever holds it, and a number for each side that grows with every copy stacked on the same place
-## of a belt. "{n}" in a text is that number, and "{one|many}" follows it. Where the code says `lv`, it means how many copies there are.
+## of a belt. "{n}" in a text is that number ("{nth}" the same as 1st, 2nd ...), and "{one|many}" follows it. "{now}" is where the brackets
+## go that say what it comes to at the moment (see Run.now). Where the code says `lv`, it means how many copies there are.
 
 const WAVES := 20
-const MOST := 5  ## copies on one place
+const MOST := 5  ## copies on one place; mirrors, stickers and Bubble Wrap come on top
 const BOSS_WAVES := {5: "forklift", 10: "convoy", 15: "carrier", 20: "sender"}
 
 ## places: how many parcels fit on their belt. stack: how many copies are in a parcel on the road.
@@ -25,7 +26,8 @@ const PARCELS := {
 		you = [12, 22, 31, 39, 46], you_text = "You run and shoot {n}% faster.",
 		them = [5, 14, 26, 37, 48], them_text = "Enemies march and throw {n}% faster."},
 	hats = {name = "Hard Hats", rule = "The first hit doesn't count.", price = 10, tier = 0, lean = "both",
-		you = [30, 50, 68, 84, 100], you_text = "{n}% of your people wear one. Fresh every wave.",
+		you = [30, 50, 68, 84, 100], you_text = "{n}% of your people wear one{now}. Fresh every wave.",
+		you_over = "Everyone wears one, and {n}% wear two{now}. Fresh every wave.",
 		them = [20, 48, 74, 92, 100], them_text = "{n}% of enemies wear one."},
 	weights = {name = "Dumbbells", rule = "Everyone is stronger.", price = 9, tier = 0, lean = "both",
 		you = [16, 31, 45, 58, 70], you_text = "Your shots hit {n}% harder.",
@@ -46,7 +48,7 @@ const PARCELS := {
 		you = [15, 24, 33, 42, 50], you_text = "{n}% of your shots set enemies on fire.",
 		them = [20, 46, 72, 92, 100], them_text = "{n}% of enemy hits set someone else on fire too."},
 	fireworks = {name = "Fireworks", rule = "Every now and then, a rocket.", price = 10, tier = 0, lean = "take",
-		you = [14, 10, 8, 6, 5], you_text = "Every {n}th shot is a rocket.",
+		you = [14, 10, 8, 6, 5], you_text = "Every {nth} shot is a rocket.",
 		them = [1, 2, 4, 6, 8], them_text = "{n} more {pitcher|pitchers} a wave, with rockets."},
 	bandage = {name = "Bandages", rule = "Some get back up.", price = 9, tier = 0, lean = "both",
 		you = [15, 25, 34, 43, 52], you_text = "{n}% of your fallen get back up.",
@@ -60,6 +62,7 @@ const PARCELS := {
 
 	dolls = {name = "Nesting Dolls", rule = "When one falls, a smaller one pops out.", price = 11, tier = 1, lean = "both",
 		you = [28, 48, 66, 84, 100], you_text = "{n}% of your fallen leave a small one.",
+		you_over = "Everyone who falls leaves a small one, and {n}% leave two.",
 		them = [20, 48, 74, 92, 100], them_text = "{n}% of enemies leave a small one."},
 	needles = {name = "Knitting Needles", rule = "Goes through one more.", price = 11, tier = 1, lean = "take",
 		you = [1, 2, 3, 4, 5], you_text = "Your shots go through {n} more.",
@@ -102,18 +105,24 @@ const PARCELS := {
 		you = [1, 2, 2, 3, 3], you_text = "The parcel to its left counts {n} more.",
 		them = [1, 2, 2, 3, 3], them_text = "What the enemy got just before it counts {n} more."},
 	mirror = {name = "Mirror", rule = "Copies the other side's newest upgrade.", price = 9, tier = 5, lean = "depends",
-		you = [1, 2, 3, 4, 5], you_text = "×{n} of the newest Enemy Upgrade.",
-		them = [1, 2, 3, 4, 5], them_text = "×{n} of whatever is last in Your Upgrades."},
+		you = [1, 2, 3, 4, 5], you_text = "{n}× of the newest Enemy Upgrade.",
+		them = [1, 2, 3, 4, 5], them_text = "{n}× of whatever is last in Your Upgrades."},
 
 	megaphone = {name = "Megaphone", rule = "Stronger in numbers.", price = 10, tier = 6, lean = "depends",
-		you = [0.8, 1.25, 1.7, 2.1, 2.5], you_text = "Your shots hit {n}% harder for each of your people.",
+		you = [0.8, 1.25, 1.7, 2.1, 2.5], you_text = "Your shots hit {n}% harder for each of your people{now}.",
 		them = [12, 32, 54, 76, 96], them_text = "The thicker the crowd, the tougher: up to {n}%."},
 	ticking = {name = "Ticking Parcel", rule = "After 3 waves it takes its neighbours with it.", price = 4, tier = 6, lean = "leave",
 		you = [0, 0, 0, 0, 0], you_text = "You will want to be rid of it by then.",
 		them = [0, 0, 0, 0, 0], them_text = "Costs the enemy two more upgrades, if they still have it by then."},
 	chain = {name = "Chain Letter", rule = "Costs a tenth of the crowd every wave, then changes sides.", price = 3, tier = 6, lean = "leave",
-		you = [10, 13, 16, 19, 22], you_text = "{n}% of your people, before every wave you hold it.",
+		you = [10, 13, 16, 19, 22], you_text = "{n}% of your people{now}, before every wave you hold it.",
 		them = [10, 13, 16, 19, 22], them_text = "{n}% fewer enemies in every wave they hold it."},
+}
+
+## Where a number stops when it is lifted past the last copy: nobody can blow up twice, and whoever is slowed still has to get somewhere.
+const LIMITS := {
+	you = {hats = 200, dynamite = 100, sauce = 100, bandage = 100, dolls = 200, clover = 100, ice = 90, fireworks = 2, marksman = 0.3},
+	them = {hats = 100, dynamite = 100, party = 100, sauce = 100, bandage = 100, dolls = 100, needles = 100, magnet = 100, clover = 90, ice = 90, chopper = 0.6},
 }
 
 ## What arrives in the catalogue, and when. `need` is a wave reached, or wins.
@@ -191,14 +200,14 @@ const CAPTAINS := {
 
 ## Stamps: what they say, and their number `you` per level.
 const STAMPS := {
-	headcount = {name = "Headcount", you = [3, 5, 8], text = "Start with {n} more people."},
-	allowance = {name = "Pocket Money", you = [8, 14, 22], text = "Start with {n} extra coins."},
+	headcount = {name = "Headcount", you = [3, 5, 8], text = "Start with {n} more people{now}."},
+	allowance = {name = "Pocket Money", you = [8, 14, 22], text = "Start with {n} extra coins{now}."},
 	sure_shot = {name = "Sure Shot", you = [8, 14, 20], text = "Your shots hit {n}% harder."},
 	light_feet = {name = "Light Feet", you = [10, 17, 24], text = "Run {n}% faster."},
 	quick_hands = {name = "Quick Hands", you = [7, 12, 17], text = "Shoot {n}% faster."},
 	welcome = {name = "Warm Welcome", you = [50, 100, 150], text = "The first gate of every wave brings {n}% more."},
 	opener = {name = "Letter Opener", you = [18, 30, 42], text = "Parcels are {n}% easier to open."},
-	skeet = {name = "Clay Pigeon", you = [1, 2, 3], text = "Couriers fall twice as fast and drop {n} {coin|coins}."},
+	skeet = {name = "Clay Pigeon", you = [1, 2, 3], text = "Couriers fall twice as fast and drop {n} extra {coin|coins}{now}."},
 	regular = {name = "Regular Customer", you = [1, 2, 3], text = "The first {|{n} }{shuffle|shuffles} in every Depot {is|are} free."},
 	haggler = {name = "Haggler", you = [8, 14, 20], text = "The Depot is {n}% cheaper."},
 	overtime = {name = "Overtime", you = [18, 32, 46], text = "Your Special fills {n}% faster."},
@@ -211,8 +220,8 @@ const STAMPS := {
 	fine_print = {name = "Fine Print", you = [1, 2, 3], text = "A red-tagged parcel you don't buy reaches the enemy {n} {wave|waves} late."},
 	spare_strap = {name = "Spare Strap", you = [1, 1, 1], text = "One more slot for Your Upgrades."},
 	inside_man = {name = "Inside Man", you = [35, 55, 80], text = "The counter opens {n}% more often."},
-	bubble_wrap = {name = "Bubble Wrap", you = [1, 1, 2], text = "The first of Your Upgrades counts {n} more."},
-	box_fort = {name = "Box Fort", you = [5, 8, 12], text = "Each Empty Box in Your Upgrades stops {n} hits a wave."},
+	bubble_wrap = {name = "Bubble Wrap", you = [1, 1, 2], text = "The first of Your Upgrades{now} counts {n} more."},
+	box_fort = {name = "Box Fort", you = [5, 8, 12], text = "An Empty Box in Your Upgrades stops {n} hits a wave (a stack counts once)."},
 	recycling = {name = "Recycling", you = [30, 35, 40], text = "Parcels sell for {n}% of their price, not 20%."},
 	red_tape = {name = "Red Tape", you = [30, 45, 60], text = "Red-tagged parcels are {n}% cheaper."},
 }
@@ -234,24 +243,41 @@ static func zone(wave: int) -> int:
 	return clampi((wave - 1) / 5, 0, ZONES.size() - 1)
 
 
-## The number that many copies stand for. Stickers can lift a parcel past the last one, where growth slows down.
+## The number that many copies stand for. Mirrors, stickers and Bubble Wrap can lift a parcel past the last one. There it grows more
+## slowly, but whole numbers are rounded in favour of whoever holds it, so that the sixth copy always does something.
 static func value(id: String, side: String, copies: int) -> float:
 	var steps: Array = PARCELS[id][side]
 	if copies <= 0:
 		return 0.0
 	if copies <= steps.size():
 		return float(steps[copies - 1])
+	if id == "mirror":
+		return float(copies)
 	var last := float(steps[-1])
-	return maxf(last + (last - float(steps[-2])) * 0.6 * float(copies - steps.size()), minf(last, 1.0))
+	var step := (last - float(steps[-2])) * 0.6
+	var v := last + step * float(copies - steps.size())
+	if steps.all(func(n: Variant) -> bool: return n is int):
+		v = ceilf(v - 0.001) if step > 0.0 else floorf(v + 0.001)
+	var stop: float = LIMITS[side].get(id, v)
+	return minf(v, stop) if step >= 0.0 else maxf(v, stop)
 
 
 static func number(value_: float) -> String:
 	return str(int(value_)) if is_equal_approx(value_, roundf(value_)) else "%.1f" % value_
 
 
-## Fills in "{n}", and chooses from "{one|many}".
+## How many copies there are, for a label: "3×", or "(3 + 1)×" when something adds to them. No line breaks in the middle of it.
+static func times(copies: int, plus := 0) -> String:
+	return "(%d\u00a0+\u00a0%d)×" % [copies, plus] if plus > 0 else "%d×" % copies
+
+
+static func ordinal(n: int) -> String:
+	return "%d%s" % [n, {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th") if n % 100 / 10 != 1 else "th"]
+
+
+## Fills in "{n}" and "{nth}", and chooses from "{one|many}".
 static func filled(text: String, n: float) -> String:
-	text = text.replace("{n}", number(n))
+	text = text.replace("{n}", number(n)).replace("{nth}", ordinal(int(n)))
 	var from := text.find("{")
 	while from >= 0:
 		var to := text.find("}", from)
@@ -260,10 +286,27 @@ static func filled(text: String, n: float) -> String:
 	return text
 
 
-static func effect(id: String, side: String, copies: int) -> String:
-	return filled(PARCELS[id][side + "_text"], value(id, side, copies))
+## What many copies do. `now` is what that comes to at the moment, in brackets; without a place of its own in the text it goes to the end.
+static func effect(id: String, side: String, copies: int, now := "") -> String:
+	var info: Dictionary = PARCELS[id]
+	var text: String = info[side + "_text"]
+	var n := value(id, side, copies)
+	if n > 100.0 and info.has(side + "_over"):
+		text = info[side + "_over"]
+		n -= 100.0
+	return filled(_with(text, now), n)
 
 
-static func stamp_text(id: String, level: int) -> String:
+static func _with(text: String, now: String) -> String:
+	if now != "":
+		now = " " + now
+	return text.replace("{now}", now) if text.contains("{now}") else text + now
+
+
+static func stamp_value(id: String, level: int) -> float:
 	var steps: Array = STAMPS[id].you
-	return filled(STAMPS[id].text, float(steps[clampi(level, 1, steps.size()) - 1]))
+	return float(steps[clampi(level, 1, steps.size()) - 1])
+
+
+static func stamp_text(id: String, level: int, now := "") -> String:
+	return filled(_with(STAMPS[id].text, now), stamp_value(id, level))

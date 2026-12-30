@@ -149,7 +149,7 @@ func _update(p: Battle.Prop, n: Node3D, dt: float) -> void:
 				view.shadow(p.x + 0.22, -p.d - 0.2, 2.6, 1.9, true)
 				view.digits.write(str(ceili(p.hp)), n.position + Vector3(0, 0.56, 0.62), 0.62)
 				if p.value > 1:
-					view.digits.write("x%d" % p.value, n.position + Vector3(0.78, 2.35, 0.5), 0.5, Paint.YELLOW, view.stage.camera.basis)
+					view.digits.write("%dx" % p.value, n.position + Vector3(0.78, 2.35, 0.5), 0.5, Paint.YELLOW, view.stage.camera.basis)
 		K.BARREL:
 			var barrel := n.get_node("Barrel") as MeshInstance3D
 			_shine(barrel, p)

@@ -15,8 +15,8 @@ const DEVICES := {
 	mac = [Vector2(1280, 800), Vector4.ZERO],
 	mac_small = [Vector2(960, 600), Vector4.ZERO],
 }
-const STATES := ["title", "title_run", "envelope", "depot_2", "depot_boss", "depot_last", "depot_double", "depot_counter", "depot_hand", "depot_pick", "depot_mix", "receipt", "receipt_boss",
-	"parcel", "yours", "settings", "settings_tilt", "pause", "catalogue", "album", "end", "picks", "news", "news_2", "news_3", "wave", "tour", "tour_2",
+const STATES := ["title", "title_run", "envelope", "depot_2", "depot_boss", "depot_last", "depot_double", "depot_counter", "depot_hand", "depot_pick", "depot_mix", "depot_more", "receipt", "receipt_boss",
+	"parcel", "parcel_mirror", "yours", "yours_sticker", "settings", "settings_tilt", "pause", "catalogue", "album", "end", "picks", "news", "news_2", "news_3", "wave", "tour", "tour_2",
 	"tour_3", "tour_4", "tour_express"]
 
 var bad := 0
@@ -177,6 +177,19 @@ func _make(view: SubViewport, state: String) -> Main:
 		Belts.push(run.theirs, 5, id, 3)
 	run._open_depot()
 	run.counter = {what = "strap", price = 38, sold = false} if state != "depot_2" else {}
+	if state in ["depot_more", "parcel_mirror", "yours_sticker"]:
+		# The longest texts there are: something points at Jumbo Size on either side.
+		run.stamps.bubble_wrap = 3
+		run.belt = []
+		for id: String in ["hats", "mirror", "ticking", "gloves", "dolls", "chopper", "jumbo", "sticker"]:
+			Belts.put(run.belt, 8, id, 5)
+		run.theirs = []
+		for id: String in ["mirror", "sticker", "jumbo"]:
+			Belts.push(run.theirs, 5, id, 5)
+		run.shelf[1] = {id = "mirror", lv = 2, price = 19, red = true, sold = false}
+		run.belt[1].lv = 2
+	if state == "parcel_mirror":
+		run.belt.pop_back()
 	if state == "depot_hand":
 		run.hand = [Belts.parcel("marksman", 2), Belts.parcel("sticker", 2)]
 	App.run = run if state != "title" else null
@@ -216,8 +229,9 @@ func _make(view: SubViewport, state: String) -> Main:
 					for id: String in ["depot", "hand", "queue", "red", "service"]:
 						p.seen[id] = true
 					depot._explain()
-				"parcel": depot._shelf_info(null, 1)
+				"parcel", "parcel_mirror": depot._shelf_info(null, 1)
 				"yours": depot._picked_yours(1, depot.your_belt._tiles[1])
+				"yours_sticker": depot._picked_yours(7, depot.your_belt._tiles[7])
 				"depot_pick":
 					depot._picking = "raise"
 					depot.refresh()

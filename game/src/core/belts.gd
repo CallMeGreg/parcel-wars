@@ -52,23 +52,51 @@ static func push(belt: Array, places: int, id: String, lv := 1, junk := 1) -> Ar
 	return dropped
 
 
+## What a Mirror shows: the newest parcel on the other belt, or "" when there is none or it is one that can't be copied.
+static func reflection(other: Array) -> String:
+	return "" if other.is_empty() or other[-1].id in ["mirror", "sticker", "empty", "ticking", "chain"] else other[-1].id
+
+
+## What comes on top of the copies on one place, {who: how many}: Bubble Wrap round the first one, and a sticker behind it.
+static func extras(belt: Array, i: int, wrap := 0) -> Dictionary:
+	var out := {}
+	if i == 0 and wrap > 0 and belt[i].id not in ["empty", "sticker"]:
+		out.bubble_wrap = wrap
+	if i + 1 < belt.size() and belt[i + 1].id == "sticker":
+		out.sticker = int(Content.value("sticker", "you", belt[i + 1].lv))
+	return out
+
+
+## The belt as its labels tell it, place by place: {id, lv, plus, from, of}. A place holds five copies of its own at most; `plus` comes
+## on top of them, `from` says who adds what, and `of` is what a Mirror shows. Its copies count for that parcel.
+static func counted(belt: Array, other: Array, wrap := 0) -> Array:
+	var shows := reflection(other)
+	var out := []
+	for i in belt.size():
+		out.append({id = belt[i].id, lv = int(belt[i].lv), from = extras(belt, i, wrap), of = shows if belt[i].id == "mirror" else ""})
+	var glass := find(belt, "mirror")
+	var twin := find(belt, shows)
+	for p: Dictionary in out:
+		p.plus = _sum(p.from)
+	if glass >= 0 and twin >= 0:
+		out[twin].from.mirror = out[glass].lv + out[glass].plus
+		out[twin].plus += out[twin].from.mirror
+	return out
+
+
 ## What the belt amounts to: {id: copies}, with stickers, mirrors and a bubble-wrapped first parcel worked out.
 static func effective(belt: Array, other: Array, wrap := 0) -> Dictionary:
 	var levels := {}
-	for i in belt.size():
-		var p: Dictionary = belt[i]
-		var lv: int = p.lv
-		if i == 0 and p.id != "empty":
-			lv += wrap
-		if i + 1 < belt.size() and belt[i + 1].id == "sticker":
-			lv += int(Content.value("sticker", "you", belt[i + 1].lv))
-		if p.id == "mirror":
-			if other.is_empty() or other[-1].id in ["mirror", "sticker", "empty", "ticking", "chain"]:
-				continue
-			levels[other[-1].id] = int(levels.get(other[-1].id, 0)) + lv
-		elif p.id != "sticker":
-			levels[p.id] = int(levels.get(p.id, 0)) + lv
+	for p: Dictionary in counted(belt, other, wrap):
+		var id: String = p.of if p.id == "mirror" else p.id
+		if id in ["", "sticker"] or (p.id == "mirror" and find(belt, id) >= 0):
+			continue  # what a Mirror adds to a parcel you have is in that one's own count
+		levels[id] = int(levels.get(id, 0)) + p.lv + p.plus
 	return levels
+
+
+static func _sum(from: Dictionary) -> int:
+	return from.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
 
 
 ## One wave has passed. Returns what happened to the belt: [{what = "burst", ids}] when a Ticking Parcel went off.

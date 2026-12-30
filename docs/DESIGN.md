@@ -56,8 +56,9 @@ Twenty waves in four zones, a boss every fifth. Between waves you stand in the *
 
 ### Your Upgrades and Enemy Upgrades
 
-Both sides keep their parcels in a few slots. Copies of a parcel share a slot and add up, to five at most: `×3` is three coffees. In the
-code the two rows are still called belts.
+Both sides keep their parcels in a few slots. Copies of a parcel share a slot and add up, to five at most: `3×` is three coffees. A
+*Mirror*, a *Priority Sticker* and the *Bubble Wrap* stamp add to that, past five as well: `(5 + 1)×` works like six. In the code the two
+rows are still called belts.
 
 - **Your Upgrades** start with 4 slots and gain one after each boss. You choose what stays. A new parcel goes into an empty slot; only when
   there is none does it have to be swapped for another. What you sign for with every slot taken works out of your hands until the wave is
@@ -107,6 +108,9 @@ only:
 One sentence each, true for whoever holds it. Each run draws a **catalogue** of about a dozen from the unlocked pool, so the same
 names keep coming back and can be planned around. The full list with numbers is in `game/src/core/content.gd` and in the in-game
 Catalogue.
+
+What points at something else says in brackets what that is right now: "1× of the newest Enemy Upgrade. (Now (3 + 1)× Coffee: You run and
+shoot 39% faster.)" A Mirror also shows it in its glass, in the Depot and on the road.
 
 - **Wanted by both**: Coffee, Hard Hats, Dumbbells, Now Hiring, Nesting Dolls, Bandages, Better Offer, Clover.
 - **Better for you**: Fireworks, Hot Sauce, Ice Pops, Boxing Gloves, Knitting Needles, Bouncy Balls.
