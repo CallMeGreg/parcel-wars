@@ -76,7 +76,7 @@ That queue is the heart of the late game. Leaving something harmless is not only
 Before every wave you see the **manifest**: the name of the wave and exactly which parcels are coming. The thinking happens here,
 calmly; the road is where you carry it out.
 
-- **Shelf**: three parcels for coins. From Express on, one can carry a **red tag**: buy it or they will.
+- **Shelf**: three parcels for coins, but never a sixth copy of one. From Express on, one can carry a **red tag**: buy it or they will.
 - **Hire**: people for coins.
 - **Shuffle**: a new shelf, dearer each time. A red tag stays.
 - **Counter**: one service at a time: copy a parcel you have, take one away from your enemies, or add a slot to Your Upgrades. Now and then

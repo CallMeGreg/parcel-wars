@@ -243,8 +243,9 @@ func _stock_shelf() -> void:
 	var g := stream("shelf%d" % shuffles)
 	var zone := Content.zone(wave)
 	var ids := []
+	var full := catalogue.filter(maxed)
 	for i in 3:
-		var id := _pick(g, _stock(wave), ids + (["empty"] if g.randf() < 0.6 else []))
+		var id := _pick(g, _stock(wave), ids + full + (["empty"] if g.randf() < 0.6 else []))
 		ids.append(id)
 		var lv: int = 1 + (1 if g.randf() < [0.0, 0.0, 0.25, 0.6][zone] else 0)
 		shelf.append({id = id, lv = lv, price = 0, red = false, sold = false})
@@ -260,8 +261,18 @@ func _stock_shelf() -> void:
 		o.price = price(o.id, o.lv, o.red)
 
 
+## You have as many copies of it as a slot can hold. The shop has nothing to add to that.
+func maxed(id: String) -> bool:
+	return [belt, hand].any(func(pile: Array) -> bool: return pile.any(func(p: Dictionary) -> bool: return p.id == id and p.lv >= Content.MOST))
+
+
+## They have it on hold: buy it, or they will. That lapses when you can't buy it any more because you have the most there can be.
+func on_hold(o: Dictionary) -> bool:
+	return o.red and not o.sold and not maxed(o.id)
+
+
 func can_buy(i: int) -> bool:
-	return i < shelf.size() and not shelf[i].sold and coins >= shelf[i].price
+	return i < shelf.size() and not shelf[i].sold and coins >= shelf[i].price and not maxed(shelf[i].id)
 
 
 func buy(i: int) -> bool:
@@ -277,11 +288,8 @@ func buy(i: int) -> bool:
 ## A parcel becomes yours: onto the belt if it fits, else into your hands.
 func _mine(id: String, lv := 1) -> void:
 	if not Belts.put(belt, places, id, lv):
-		var at := Belts.find(hand, id)
-		if at >= 0:
-			hand[at].lv = mini(int(hand[at].lv) + lv, Content.MOST)
-		else:
-			hand.append(Belts.parcel(id, lv))
+		Belts.put(hand, 99, id, lv)
+	_tidy()
 
 
 ## Swaps a parcel in your hands with one on the belt, or puts it on a free place.
@@ -293,6 +301,15 @@ func place(from: int, to: int) -> void:
 	elif belt.size() < places:
 		belt.append(p)
 		hand.remove_at(from)
+	_tidy()
+
+
+## Copies of a parcel share a slot, so what your hands and the belt both have goes on its stack there.
+func _tidy() -> void:
+	for i in range(hand.size() - 1, -1, -1):
+		if Belts.find(belt, hand[i].id) >= 0:
+			Belts.put(belt, places, hand[i].id, hand[i].lv)
+			hand.remove_at(i)
 
 
 ## Pays, and the parcel is gone: they don't get it either.
@@ -312,7 +329,7 @@ func shuffle_shelf() -> bool:
 	if coins < shuffle_price() or wave <= 1:
 		return false
 	coins -= shuffle_price()
-	var red := shelf.filter(func(o: Dictionary) -> bool: return o.red and not o.sold)
+	var red := shelf.filter(on_hold)
 	shuffles += 1
 	_stock_shelf()
 	# A red tag stays until it is bought. You can't shuffle your way out of it.
@@ -348,13 +365,25 @@ func hire() -> bool:
 	return true
 
 
+func can_copy(i: int) -> bool:
+	return i < belt.size() and belt[i].lv < Content.MOST and belt[i].id != "empty"
+
+
+## Is there anything on the belts that the service at the counter could be used on?
+func counter_helps() -> bool:
+	match counter.get("what", ""):
+		"raise": return range(belt.size()).any(can_copy)
+		"recall": return not theirs.is_empty()
+	return not counter.is_empty()
+
+
 ## raise: target is an index on your belt. recall: on theirs. strap: ignored.
 func use_counter(target := 0) -> bool:
 	if counter.is_empty() or coins < counter.price:
 		return false
 	match counter.what:
 		"raise":
-			if target >= belt.size() or belt[target].lv >= Content.MOST or belt[target].id == "empty":
+			if not can_copy(target):
 				return false
 			belt[target].lv += 1
 		"recall":
@@ -387,7 +416,7 @@ func ready_to_go() -> bool:
 ## They pick up what they had on hold and you did not buy. Fine Print keeps them waiting for it.
 func hand_over() -> void:
 	for o: Dictionary in shelf:
-		if o.red and not o.sold:
+		if on_hold(o):
 			if stamps.has("fine_print"):
 				late.append({id = o.id, lv = o.lv, waves = int(stamp("fine_print"))})
 			else:

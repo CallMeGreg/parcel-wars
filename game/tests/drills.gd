@@ -1,6 +1,7 @@
 extends Node
 ## Plays a wave with fingers and with tilt, the way a phone reports them: through the same events and sensors, not through shortcuts.
-## Then finds a place in the Depot for a parcel that has none, looks at what the Depot explains, and beats the Convoy.
+## Then finds a place in the Depot for a parcel that has none, tries to get more than five of one, looks at what the Depot explains, and
+## beats the Convoy.
 ##
 ##   Godot --headless --path game --fixed-fps 60 res://tests/drills.tscn
 
@@ -34,6 +35,7 @@ func _ready() -> void:
 	await _tilt()
 	await _sheets()
 	await _slots()
+	await _five()
 	await _three()
 	await _convoy()
 	print("drills: %d passed, %d failed" % [passed, failed])
@@ -221,6 +223,36 @@ func _slots() -> void:
 	await _tap(_button("Add to Your Upgrades"))
 	_expect(_ids(run.belt) == ["ice", "hats"] and run.hand.is_empty(), "it goes there right away")
 	_expect(not depot._go.disabled, "and the next wave can come")
+
+
+## Five of a parcel are all there can be: neither the shelf nor the counter takes money for a sixth.
+func _five() -> void:
+	var run := App.run
+	run.wave = 6
+	run.coins = 99
+	run.belt = [Belts.parcel("coffee", 5), Belts.parcel("hats", 2)]
+	run.hand = []
+	run._open_depot()
+	run.shelf = ["coffee", "hats"].map(func(id: String) -> Dictionary: return {id = id, lv = 1, price = 5, red = false, sold = false})
+	run.counter = {what = "raise", price = 7, sold = false}
+	main._show(DepotScreen.new(main))
+	await _wait(0.3)
+	var depot := main.screen as DepotScreen
+	var buttons := depot._shelf.find_children("*", "Btn", true, false)
+	_expect(buttons[0].disabled and buttons[0].text == "Max (5×)" and not buttons[1].disabled, "five of a parcel are marked as the most there can be")
+	await _tap(buttons[0])
+	await _tap(depot._shelf.find_children("*", "Tile", true, false)[0])
+	await _tap(_button("Max (5×)"))
+	_expect(run.coins == 99 and not run.shelf[0].sold and run.belt[0].lv == 5, "and can't be bought, neither on the shelf nor from the card")
+	main.close_sheet()
+	await _wait(0.2)
+	await _tap(depot._service)
+	await _tap(_button("Do it"))
+	_expect(depot.your_belt._tiles.map(func(t: Tile) -> bool: return t.chosen) == [false, true], "Copy lights what can be copied")
+	await _tap(depot.your_belt._tiles[0])
+	_expect(run.coins == 99 and depot._picking == "raise", "a sixth copy is not to be had, and it keeps asking")
+	await _tap(depot.your_belt._tiles[1])
+	_expect(run.coins == 92 and run.belt[1].lv == 3, "the other one can be copied")
 
 
 ## The tip about three parcels waits until there are three. Wave 11 can also be two deliveries of two.

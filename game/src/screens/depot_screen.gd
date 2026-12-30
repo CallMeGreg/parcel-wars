@@ -233,7 +233,7 @@ func refresh(animate := true) -> void:
 	if _service.visible:
 		_service.text = SERVICE[run.counter.what][0]
 		_service.price = run.counter.price
-		_service.disabled = run.coins < run.counter.price
+		_service.disabled = run.coins < run.counter.price or not run.counter_helps()
 	_go.text = "To wave %d" % run.wave
 	_go.disabled = not run.ready_to_go()
 	_go.pulse = run.ready_to_go() and run.coins < 4
@@ -311,19 +311,26 @@ func _show_shelf() -> void:
 		card.modulate.a = 0.35 if o.sold else 1.0
 		var c := Kit.column(2)
 		var t := Tile.make(o.id, o.lv, "", 66.0, _shelf_info.bind(i))
-		t.red = o.red and not o.sold
+		t.red = run.on_hold(o)
 		c.add_child(t)
 		c.add_child(Kit.label(Content.PARCELS[o.id].name, Kit.SUB, 16, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
 		var b := Btn.make("", "gold" if not o.sold else "paper", 20.0, _buy.bind(i))
+		b.disabled = not run.can_buy(i)
 		if o.sold:
 			b.text = "Sold"
-			b.disabled = true
 		else:
-			b.price = o.price
-			b.disabled = run.coins < o.price
+			_tag(b, i)
 		c.add_child(b)
 		card.add_child(Kit.pad(c, 7, 9, 7, 9))
 		_shelf.add_child(card)
+
+
+## What a parcel on the shelf costs, or that you have as many as there can be.
+func _tag(b: Btn, i: int) -> void:
+	if run.maxed(run.shelf[i].id):
+		b.text = "Max (%s)" % Content.times(Content.MOST)
+	else:
+		b.price = run.shelf[i].price
 
 
 ## Whatever has to be decided first, above your belt: a parcel without a place, or which one a service is for. The other offers step
@@ -398,7 +405,10 @@ func _do_service() -> void:
 				_changed()
 		else:
 			_picking = run.counter.what
-			(your_belt if _picking == "raise" else their_belt).mark_all(true)
+			if _picking == "raise":
+				your_belt.mark_some(run.can_copy)
+			else:
+				their_belt.mark_all(true)
 			_show_tray())
 	b.price = run.counter.price
 	c.actions([Btn.make("Not now", "paper", 21.0, main.close_sheet), b])
@@ -429,15 +439,17 @@ func _info(t: Tile, id: String) -> void:
 func _shelf_info(_t: Tile, i: int) -> void:
 	var o: Dictionary = run.shelf[i]
 	var at := Belts.find(run.belt, o.id)
-	var card := ParcelCard.new(o.id, o.lv, "", o.red and not o.sold, run)
+	var card := ParcelCard.new(o.id, o.lv, "", run.on_hold(o), run)
 	if not o.sold:
 		var b := Btn.make("Buy", "gold", 22.0, func() -> void:
 			main.close_sheet()
 			_buy(i))
-		b.price = o.price
-		b.disabled = run.coins < o.price
+		_tag(b, i)
+		b.disabled = not run.can_buy(i)
 		card.actions([b])
-		if at >= 0 and run.belt[at].lv < Content.MOST:
+		if run.maxed(o.id):
+			card.note("You have this %s already." % Content.times(Content.MOST))
+		elif at >= 0:
 			var lv := mini(run.belt[at].lv + o.lv, Content.MOST)
 			var plus: int = run.counted("you")[at].plus
 			card.note("You have this. It would become %s: %s" % [Content.times(lv, plus), Content.effect(o.id, "you", lv + plus)])
@@ -462,11 +474,12 @@ func _picked_theirs(i: int, t: Tile) -> void:
 
 func _picked_yours(i: int, t: Tile) -> void:
 	if _picking == "raise":
+		if not run.can_copy(i):
+			App.play("no")
+			return
 		_picking = ""
 		if run.use_counter(i):
 			App.play("reward")
-		else:
-			App.play("no")
 		_changed()
 		return
 	if _placing >= 0:
@@ -523,8 +536,7 @@ func _leave() -> void:
 	if not run.ready_to_go():
 		App.play("no")
 		return
-	var red := run.shelf.filter(func(o: Dictionary) -> bool: return o.red and not o.sold)
-	if red.is_empty():
+	if not run.shelf.any(run.on_hold):
 		main.wave()
 		return
 	# They pick up what they had on hold; let it be seen before the lid closes.
@@ -570,7 +582,7 @@ func _explain() -> void:
 		stops = [[_tray, "Your Upgrades are full. Swap this one in, or sell it."]]
 	elif Belts.used(run.theirs, run.junk()) >= run.their_places() and not run.receipt.get("fell", []).is_empty() and p.first("queue"):
 		stops = [[their_belt, "The enemy has no free slot. The next parcel they get pushes out their oldest one. Even an Empty Box."]]
-	elif run.shelf.any(func(o: Dictionary) -> bool: return o.red and not o.sold) and p.first("red"):
+	elif run.shelf.any(run.on_hold) and p.first("red"):
 		stops = [[_shelf, "A red tag: the enemy wants this one. If you don't buy it, they will."]]
 	elif _service.visible and p.first("service"):
 		stops = [[_service, "Some Depots will offer an extra buff or enemy debuff for sale."]]

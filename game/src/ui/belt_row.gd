@@ -140,8 +140,12 @@ func mark(index: int) -> void:
 
 
 func mark_all(on: bool) -> void:
-	for t in _tiles:
-		t.chosen = on
+	mark_some(func(_i: int) -> bool: return on)
+
+
+func mark_some(which: Callable) -> void:
+	for i in _tiles.size():
+		_tiles[i].chosen = which.call(i)
 
 
 func _draw() -> void:

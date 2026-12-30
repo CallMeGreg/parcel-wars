@@ -16,7 +16,7 @@ const DEVICES := {
 	mac_small = [Vector2(960, 600), Vector4.ZERO],
 }
 const STATES := ["title", "title_run", "envelope", "depot_2", "depot_boss", "depot_last", "depot_double", "depot_counter", "depot_hand", "depot_pick", "depot_mix", "depot_more", "receipt", "receipt_boss",
-	"parcel", "parcel_mirror", "yours", "yours_sticker", "settings", "settings_tilt", "pause", "catalogue", "album", "end", "picks", "news", "news_2", "news_3", "wave", "tour", "tour_2",
+	"parcel", "parcel_mirror", "parcel_max", "yours", "yours_sticker", "settings", "settings_tilt", "pause", "catalogue", "album", "end", "picks", "news", "news_2", "news_3", "wave", "tour", "tour_2",
 	"tour_3", "tour_4", "tour_express"]
 
 var bad := 0
@@ -190,6 +190,9 @@ func _make(view: SubViewport, state: String) -> Main:
 		run.belt[1].lv = 2
 	if state == "parcel_mirror":
 		run.belt.pop_back()
+	if state == "parcel_max":
+		run.belt[2].lv = Content.MOST
+		run.shelf[1] = {id = run.belt[2].id, lv = 2, price = 19, red = false, sold = false}
 	if state == "depot_hand":
 		run.hand = [Belts.parcel("marksman", 2), Belts.parcel("sticker", 2)]
 	App.run = run if state != "title" else null
@@ -229,7 +232,7 @@ func _make(view: SubViewport, state: String) -> Main:
 					for id: String in ["depot", "hand", "queue", "red", "service"]:
 						p.seen[id] = true
 					depot._explain()
-				"parcel", "parcel_mirror": depot._shelf_info(null, 1)
+				"parcel", "parcel_mirror", "parcel_max": depot._shelf_info(null, 1)
 				"yours": depot._picked_yours(1, depot.your_belt._tiles[1])
 				"yours_sticker": depot._picked_yours(7, depot.your_belt._tiles[7])
 				"depot_pick":

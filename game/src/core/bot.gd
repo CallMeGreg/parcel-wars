@@ -238,7 +238,7 @@ func shop(run_: Run) -> void:
 		var best_v := 0.0
 		for i in run.shelf.size():
 			var o: Dictionary = run.shelf[i]
-			if o.sold or o.price > run.coins:
+			if not run.can_buy(i):
 				continue
 			var v := _gain(run, o.id, o.lv)
 			if mind == "both" and o.red:

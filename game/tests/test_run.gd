@@ -83,6 +83,60 @@ func test_a_full_belt_has_to_be_sorted_out() -> void:
 	check(not r.buy(0), "what is sold is sold")
 
 
+func test_the_shop_does_not_sell_a_sixth() -> void:
+	var r := start()
+	r.wave = 6
+	r.coins = 200
+	r.belt = belt("coffee:5 hats:4 sticker")
+	r.shelf = [{id = "coffee", lv = 1, price = 5, red = false, sold = false}, {id = "hats", lv = 2, price = 5, red = false, sold = false},
+			{id = "ice", lv = 1, price = 5, red = false, sold = false}]
+	check(r.maxed("coffee") and not r.can_buy(0) and not r.buy(0), "five coffees are all a slot can hold")
+	same([r.coins, r.shelf[0].sold, short(r.belt)], [200, false, "coffee:5 hats:4 sticker:1"], "nothing is paid and nothing changes hands")
+	check(r.buy(1), "four hats are not five, whatever a sticker adds to them")
+	check(r.maxed("hats"), "now they are")
+	r.belt = belt("gloves flyers weights dolls")
+	r.hand = belt("ice:5")
+	check(not r.can_buy(2), "what waits in your hands counts too")
+
+
+func test_the_shelf_has_nothing_you_cannot_use() -> void:
+	for s in 40:
+		var r := start({seed = s, chaos = 3})
+		r.wave = 12
+		r.coins = 999
+		r.belt = r.catalogue.slice(0, 5).map(func(id: String) -> Dictionary: return Belts.parcel(id, Content.MOST))
+		r._open_depot()
+		for k in 6:
+			check(range(r.shelf.size()).all(r.can_buy), "seed %d has %s for somebody with %s" % [s, r.shelf.map(func(o: Dictionary) -> String: return o.id), short(r.belt)])
+			r.shuffle_shelf()
+
+
+func test_the_counter_copies_only_what_has_room() -> void:
+	var r := start()
+	r.coins = 200
+	r.belt = belt("coffee:5 empty hats:4")
+	r.counter = {what = "raise", price = 5, sold = false}
+	same(range(4).map(r.can_copy), [false, false, true, false], "neither five of something nor nothing")
+	check(r.counter_helps() and not r.use_counter(0) and r.coins == 200, "a sixth coffee is not for sale here either")
+	r.belt = belt("coffee:5 empty")
+	check(not r.counter_helps(), "then there is nothing to copy")
+	r.counter = {what = "recall", price = 5, sold = false}
+	check(not r.counter_helps(), "and nothing to take away from somebody who has nothing")
+
+
+## Two stacks of the same parcel would be a way round the limit.
+func test_a_parcel_has_one_stack() -> void:
+	var r := start()
+	r.wave = 6
+	r.coins = 200
+	r.belt = belt("coffee hats gloves flyers")
+	r.hand = belt("ice:2")
+	r.sell(r.belt, 0)
+	r.shelf = [{id = "ice", lv = 1, price = 5, red = false, sold = false}]
+	r.buy(0)
+	same([short(r.belt), short(r.hand)], ["hats:1 gloves:1 flyers:1 ice:3", ""], "bought with some of it in your hands")
+
+
 ## What points at something else says what that is, and what it comes to.
 func test_brackets_say_what_it_comes_to() -> void:
 	var r := start({stamps = {bubble_wrap = 1, junk_mail = 1}})
@@ -149,6 +203,20 @@ func test_red_tags() -> void:
 	r.buy(0)
 	r.leave()
 	same(r.theirs, [], "bought, it is not")
+
+
+func test_a_red_tag_lapses_when_you_have_five() -> void:
+	var r := start()
+	r.wave = 12
+	r.coins = 100
+	r.belt = belt("dolls:4")
+	r.shelf = [{id = "dolls", lv = 1, price = 9, red = true, sold = false}]
+	check(r.on_hold(r.shelf[0]), "one more could be bought")
+	r.counter = {what = "raise", price = 5, sold = false}
+	r.use_counter(0)
+	check(not r.on_hold(r.shelf[0]), "five from the counter, and it can't")
+	r.leave()
+	same(r.theirs, [], "so they don't get it over your head either")
 
 
 func test_fine_print_holds_up_a_red_tag() -> void:
