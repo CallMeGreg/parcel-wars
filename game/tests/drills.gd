@@ -196,6 +196,18 @@ func _slots() -> void:
 	main._show(DepotScreen.new(main))
 	await _wait(0.3)
 	var depot := main.screen as DepotScreen
+	var first := depot.your_belt._tiles[0]
+	var from := first.get_global_rect().get_center()
+	var to := depot.your_belt._tiles[1].get_global_rect().get_center()
+	_touch(0, from, true)
+	_drag(0, to, to - from)
+	_touch(0, to, false)
+	_expect(_ids(run.belt) == ["coffee", "hats"] and main.sheet == null, "dragging an equipped upgrade leaves the belt alone")
+	await _tap(first)
+	var arrows := main.sheet.find_children("*", "Btn", true, false).filter(func(b: Btn) -> bool: return b.glyph in ["left", "right"]) if main.sheet else []
+	_expect(main.sheet is ParcelCard and _button("Sell") != null and arrows.is_empty(), "equipped upgrade details offer Sell but no move controls")
+	main.close_sheet()
+	await _wait(0.3)
 	var held := func() -> Control: return depot._tray.find_children("*", "Tile", true, false)[-1]
 	await _tap(held.call())
 	await _tap(_button("Swap it in"))

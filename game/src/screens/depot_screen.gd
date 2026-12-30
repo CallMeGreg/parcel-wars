@@ -473,12 +473,7 @@ func _picked_yours(i: int, t: Tile) -> void:
 	var card := ParcelCard.new(t.id, t.lv, "you")
 	card.actions([_sale(run.belt, i)])
 	if run.belt.size() > 1:
-		var left := Btn.sign_("left", _move.bind(i, i - 1), 40.0)
-		var right := Btn.sign_("right", _move.bind(i, i + 1), 40.0)
-		left.disabled = i == 0
-		right.disabled = i >= run.belt.size() - 1
-		card.actions([left, right])
-		card.note("The order matters to a few parcels and stamps.")
+		card.note("Some parcels and stamps depend on belt order. Equipped upgrades can't be moved.")
 	main.open_sheet(card)
 
 
@@ -493,13 +488,6 @@ func _sale(pile: Array, i: int) -> Btn:
 		_changed())
 	b.price = run.worth(pile[i])
 	return b
-
-
-func _move(from: int, to: int) -> void:
-	main.close_sheet()
-	run.move_parcel(from, to)
-	App.play("slot")
-	_changed()
 
 
 func _has_slot() -> bool:
