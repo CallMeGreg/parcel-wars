@@ -15,6 +15,8 @@ func test_texts_say_their_number() -> void:
 		var p: Dictionary = Content.PARCELS[id]
 		for side: String in ["you", "them"]:
 			var changes: bool = p[side][0] != p[side][-1]
+			if id == "jumbo" and side == "you":
+				changes = false  # says "much harder" on purpose
 			same(String(p[side + "_text"]).contains("{n}"), changes, "%s for %s names its number" % [id, side])
 	for id: String in Content.STAMPS:
 		var s: Dictionary = Content.STAMPS[id]

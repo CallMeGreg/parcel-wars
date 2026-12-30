@@ -79,8 +79,8 @@ const PARCELS := {
 		them = [8, 20, 32, 43, 52], them_text = "{n}% of your shots miss."},
 
 	jumbo = {name = "Jumbo Size", rule = "Half as many. Twice as big.", price = 10, tier = 3, lean = "depends",
-		you = [90, 112, 134, 155, 175], you_text = "Half the shots, and each hits {n}% harder. Two hits to drop one.",
-		them = [40, 70, 102, 132, 162], them_text = "Half as many enemies. Each is {n}% tougher and takes two of yours."},
+		you = [90, 112, 134, 155, 175], you_text = "Two friendlies become one giant. Fewer shots, but each hits much harder.",
+		them = [40, 70, 102, 132, 162], them_text = "Half as many enemies. Each is {n}% tougher and takes out two friendlies."},
 	offers = {name = "Better Offer", rule = "Some of the fallen change sides.", price = 11, tier = 3, lean = "both",
 		you = [4, 7, 10, 13, 16], you_text = "{n}% of the enemies you drop join you.",
 		them = [1, 2, 3, 5, 6], them_text = "For everyone you lose, {n} more {enemy turns|enemies turn} up."},
