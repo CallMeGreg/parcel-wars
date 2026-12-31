@@ -105,10 +105,10 @@ only:
 
 | Chooses at random in | Clears wave 20 |
 |---|---|
-| waves 1-5 | 23% |
-| waves 6-10 | 12% |
-| waves 11-15 | 7% |
-| waves 16-20 | 8% |
+| waves 1-5 | 26% |
+| waves 6-10 | 16% |
+| waves 11-15 | 6% |
+| waves 16-20 | 10% |
 
 ## Parcels
 
@@ -183,9 +183,9 @@ the percentages as give or take four points:
 | Who | Half the runs end by | Clears wave 20 |
 |---|---|---|
 | First run: slow hands, chooses at random | wave 6 | never |
-| Good hands, no stamps, looks only at its own upgrades | wave 8 | 1 in 250 |
+| Good hands, no stamps, looks only at its own upgrades | wave 8 | 1 in 100 |
 | Good hands, six stamps at their best, looks only at its own upgrades | wave 15 | 17% |
-| The same, and weighs what the enemy gets | wave 17 | 30% |
+| The same, and weighs what the enemy gets | wave 18 | 30% |
 | The same, but leaves the enemy what helps it most | wave 12 | 2% |
 
 Most parcels are good for either side, so taking what is best for yourself already keeps it from the enemy. That is why thinking about both
