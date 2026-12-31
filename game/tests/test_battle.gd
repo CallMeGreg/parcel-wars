@@ -302,6 +302,37 @@ func test_mix_borrows_and_returns() -> void:
 	same([b.you, b.them], [{coffee = 1}, {weights = 2, coffee = 1}], "for ten seconds")
 
 
+## However angry it is: a second to step aside for each of the four, and no light on the road as long as one is on its way.
+func test_the_carrier_fires_one_missile_at_a_time() -> void:
+	for angry: bool in [false, true]:
+		var r := Run.start({seed = 2, unlocked = Content.PARCELS.keys()})
+		r.wave = 15
+		r.people = 30
+		r.theirs = belt("coffee:5") if angry else []
+		var b := Battle.new(r.setup())
+		b._next = b._spawns.size()
+		b.immune = 999.0
+		if angry:
+			b.boss.hp *= 0.3
+			b.boss.patience = -60.0
+		var shots := []
+		var both := 0
+		while b.time < 60.0:
+			b.bn = 0  # nobody hits back
+			b.step(STEP)
+			for e: Array in b.events:
+				if e[0] == Battle.Ev.THROW:
+					shots.append(b.time)
+			b.events.clear()
+			if not b.lobs.is_empty() and not b.boss.warnings.is_empty():
+				both += 1
+		var gaps := range(1, shots.size()).map(func(i: int) -> float: return shots[i] - shots[i - 1])
+		same(range(8).map(func(i: int) -> bool: return gaps[i] < 1.5), [true, true, true, false, true, true, true, false], "four and four")
+		check(gaps.min() > 0.99, "one after the other, %.2f s apart" % gaps.min())
+		same(both, 0, "never together with the light")
+		b.boss = null
+
+
 func test_the_same_wave_plays_the_same() -> void:
 	var ends := []
 	for i in 2:

@@ -151,7 +151,8 @@ Same people, other colour. Each has one trait and one answer.
 
 1. **The Forklift** (5) hides behind a stack of crates and charges down a lane.
 2. **The Convoy** (10): three trucks in three lanes, each with its own trouble. You decide the order.
-3. **The Carrier** (15): a drone the size of a house. It steals *your* parcels; shoot the thief to get it back.
+3. **The Carrier** (15): a drone the size of a house. It steals *your* parcels; shoot the thief to get it back. Its four missiles come a
+   second apart, each aimed at where you stand by then, and never while its light sweeps the lanes.
 4. **Return to Sender** (20): built from the parcels you refused. Whatever your enemies have that day, it uses. Now and then it throws one
    of them back on the road: sign for it, and the boss is hurt, the parcel is yours and the trick that came with it is gone.
 

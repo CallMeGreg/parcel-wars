@@ -1,13 +1,17 @@
 extends Boss
-## Wave 15. A courier drone the size of a house. Sweeps two lanes at once with light, bombs the third, and sends a thief for the
-## parcels on your belt.
+## Wave 15. A courier drone the size of a house. Sweeps two lanes at once with light, fires four missiles at you one after the other, and
+## sends a thief for the parcels on your belt. The light and the missiles never come together.
 
 const STAY := 18.0
+const MISSILES := 4
+const RELOAD := 1.0  ## seconds from one missile to the next, however angry it is: time to step aside
+const FLIGHT := 1.2
 
 var body: Battle.Prop
 var turn := 0
 var safe := 1
 var beam_t := 0.0
+var fired := 0
 var drift := 0.0
 
 
@@ -47,9 +51,17 @@ func step(dt: float) -> void:
 							_thief()
 						go("hover")
 					_:
-						for i in 4:
-							battle.throw(x, d, clampf(battle.squad_x + (i - 1.5) * 2.0, -4.0, 4.0), rnd(-0.3, 0.3), 1.2 + i * 0.18, 1.05, 3, true, 0)
-						go("hover")
+						fired = 0
+						go("volley")
+						_missile()
+		"volley":
+			# It thinks of something else only when the last one has landed.
+			x = move_toward(x, sin(drift) * 2.6, 3.0 * dt)
+			if fired < MISSILES:
+				if act_t >= fired * RELOAD:
+					_missile()
+			elif act_t > (MISSILES - 1) * RELOAD + FLIGHT:
+				go("hover")
 		"charge_beam":
 			x = move_toward(x, lane(safe) * -0.5, 4.0 * dt)
 			if act_t > 1.35:
@@ -70,6 +82,12 @@ func step(dt: float) -> void:
 				go("hover")
 	body.x = x
 	body.d = d
+
+
+## Aimed at where you are now. A ring shows the place until it lands.
+func _missile() -> void:
+	fired += 1
+	battle.throw(x, d, clampf(battle.squad_x + rnd(-0.4, 0.4), -4.0, 4.0), rnd(-0.3, 0.3), FLIGHT, 1.05, 3, true, 0)
 
 
 ## Takes a parcel off your belt. Shot down, the thief drops it and it is yours again; if it gets away, they get one copy of it, however
