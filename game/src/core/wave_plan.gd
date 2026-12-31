@@ -218,15 +218,20 @@ static func extras(id: String, had: int, now: int, from: float, g: RandomNumberG
 	var out := []
 	if id == "chopper":
 		if had == 0:
-			out.append({what = "copter", t = from, x = 0.0, d = Battle.FAR})
+			out.append({what = "copter", by = id, t = from, x = 0.0, d = Battle.FAR})
 		return out
 	if not EXTRA.has(id):
 		return out
 	var type: int = EXTRA[id][0]
 	for i in int(Content.value(id, "them", now)) - int(Content.value(id, "them", had)):
-		out.append({what = "foes", type = type, n = 1, x = L[g.randi() % 3] + (g.randf_range(-0.8, 0.8) if type != Content.Foe.BRUTE else 0.0), w = 1.0,
+		out.append({what = "foes", by = id, type = type, n = 1, x = L[g.randi() % 3] + (g.randf_range(-0.8, 0.8) if type != Content.Foe.BRUTE else 0.0), w = 1.0,
 			t = from + i * (2.5 if quick else float(EXTRA[id][1])), d = Battle.FAR})
 	return out
+
+
+## The parcel that brings somebody like that along.
+static func brought_by(type: int) -> String:
+	return EXTRA.keys().filter(func(id: String) -> bool: return EXTRA[id][0] == type)[0]
 
 
 ## What their belt adds to any wave.

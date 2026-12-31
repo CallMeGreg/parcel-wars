@@ -46,6 +46,8 @@ var _goose: MeshInstance3D
 var _copter: Node3D
 var _copter_rotor: MeshInstance3D
 var _copter_tail: MeshInstance3D
+var _copter_from := Vector3.ZERO  ## where theirs came over to you, and how long ago
+var _copter_t := 9.0
 var _thieves := {}  ## uid -> node
 var _bombs: Crowd
 var _flying: Crowd
@@ -148,6 +150,7 @@ func show_battle(b: Battle) -> void:
 		_goose = null
 	_joy = 9.0
 	_their_joy = 9.0
+	_copter_t = 9.0
 	_show_copter(b.you.has("chopper"))
 
 
@@ -170,6 +173,11 @@ func _show_copter(on: bool) -> void:
 	add_child(_copter)
 
 
+## Beside the squad, or still on its way there.
+func _copter_at() -> Vector3:
+	return _copter_from.lerp(Vector3(battle.copter_x, 2.9 + sin(battle.time * 3.0) * 0.12, 0.4), smoothstep(0.0, 0.8, _copter_t))
+
+
 func _hop(t: float, phase: float) -> float:
 	var u := t - phase * 0.2
 	return absf(sin(u * TAU * 1.8)) * 0.6 * (1.0 - u * 1.8) if u > 0.0 and u < 0.55 else 0.0
@@ -187,6 +195,7 @@ func tick(dt: float) -> void:
 		_react(e)
 	_joy += dt
 	_their_joy += dt
+	_copter_t += dt
 	_show_copter(battle.you.has("chopper"))
 	_marks_used = 0
 	digits.begin()
@@ -354,12 +363,12 @@ func _draw_squad(dt: float) -> void:
 		var full := b.people() >= b.room
 		digits.write(str(b.people()), Vector3(b.squad_x, 2.35 + b.squad_r * 0.10, -b.squad_r * 0.2), 0.86, Color("fff2b8") if full else Color.WHITE, stage.camera.basis)
 	if _copter and b.sn > 0:
-		var to := Vector3(b.copter_x, 2.9 + sin(b.time * 3.0) * 0.12, 0.4)
+		var to := _copter_at()
 		_copter.position = to
 		_copter.rotation.z = clampf((b.squad_x + 0.9 - b.copter_x) * -0.12, -0.4, 0.4)
 		_copter_rotor.rotate_y(dt * 31.0)
 		_copter_tail.rotate_x(dt * 40.0)
-		_shadows.lay(to.x + 0.5, 0.03, 0.0, 2.0, 1.2)
+		_shadows.lay(to.x + 0.5, 0.03, to.z - 0.4, 2.0, 1.2)
 
 
 func _draw_shots(dt: float) -> void:
@@ -406,7 +415,7 @@ func _draw_air(dt: float) -> void:
 		var z := -lerpf(l.d0, l.d, u)
 		var high: float = 1.0 + sin(u * PI) * (2.0 + l.time * 3.6)
 		if l.rocket:
-			(_bombs if l.time > 1.22 and u > 0.0 and l.d0 > 20.0 and b.them.has("chopper") else _flying).put(x, high, z, 1.25, 1.0, b.time * 5.0)
+			(_bombs if l.time > 1.22 and u > 0.0 and l.d0 > 20.0 else _flying).put(x, high, z, 1.25, 1.0, b.time * 5.0)
 		else:
 			_balls.put(x, high, z, 1.0, 1.0, b.time * 9.0)
 		_shadows.lay(x, 0.03, z, 0.6, 0.5)
@@ -597,7 +606,7 @@ func _react(e: Array) -> void:
 			_tracers.append([Vector3(e[1], 0.7, -e[2]), Vector3(e[3], 0.7, 2.0), -0.06, 2.0])
 			stage.bump(0.3)
 		Ev.TRACER:
-			_tracers.append([Vector3(e[1], 2.7, -e[2]), Vector3(e[3], 0.7, -e[4]), 0.03, 0.6])
+			_tracers.append([_copter_at() + Vector3(0, -0.2, -1.2), Vector3(e[3], 0.7, -e[4]), 0.03, 0.6])
 		Ev.REVIVE:
 			bits.burst(Bits.SPARK, Vector3(e[1], 0.5, -e[2]), 5, 2.4, [Color.WHITE, Color("9dffb0")], 0.1, 0.5, -2.0)
 		Ev.DOLL:
@@ -609,6 +618,14 @@ func _react(e: Array) -> void:
 		Ev.JOIN:
 			if e.size() > 4 and e[4] == "offer":
 				bits.burst(Bits.PAPER, Vector3(e[2], 0.8, -e[3]), 5, 2.5, BLUES, 0.14, 0.7, 3.0)
+		Ev.LENT:
+			var copter: bool = e[3] == "copter"
+			var at := Vector3(e[1], 2.9 if copter else 0.8, -e[2])
+			bits.burst(Bits.PAPER, at, 16, 4.5, BLUES, 0.24, 1.0, 3.0)
+			bits.burst(Bits.PUFF, at, 5, 2.2, [Color("dfeaff")], 0.5, 0.45, 0.0)
+			if copter and _copter == null:
+				_copter_from = at
+				_copter_t = 0.0
 		Ev.CHAOS:
 			bits.burst(Bits.PAPER, Vector3(battle.squad_x, 1.0, 0), 60, 9.0, PAPERS, 0.26, 1.6, 4.0)
 			ring(Vector3(battle.squad_x, 0, 0), 7.0, 0.7, Paint.YELLOW)

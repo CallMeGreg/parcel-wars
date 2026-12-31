@@ -46,6 +46,10 @@ coin that is still on the road flies to the squad.
 The **Special** is the one button. Kills fill it. It is a big, loud, short burst that belongs to your captain, and has a name of its own for
 each of them. In the code it is called chaos.
 
+Mix's is the one that reaches for the enemy's belt. For ten seconds everything on it works for you, and nobody on the road has anything from
+it, bosses included: hats and the like don't count, nobody is tougher or bigger than usual, and whoever came along with a parcel (the
+helicopter, marksmen, more brutes or pitchers) leaves the road. Then it all goes back, unless the parcel has dropped off their belt by then.
+
 ## The hour: a run
 
 Twenty waves in four zones, a boss every fifth. Between waves you stand in the **Depot**.
