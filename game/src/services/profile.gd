@@ -99,7 +99,6 @@ func stamp_text(id: String, level: int) -> String:
 	var now := ""
 	match id:
 		"headcount": now = "(%d in all)" % (Run.START_PEOPLE + int(Content.stamp_value(id, level)))
-		"allowance": now = "(%d in all)" % (Run.purse_of(captain) + int(Content.stamp_value(id, level)))
 		"skeet": now = "(%d in all)" % (Battle.COURIER_COINS + int(Content.stamp_value(id, level)))
 		"bubble_wrap": now = "(%s, to begin with)" % Content.PARCELS[Content.CAPTAINS[captain].parcel].name
 	return Content.stamp_text(id, level, now)

@@ -117,9 +117,9 @@ const PARCELS := {
 	ticking = {name = "Ticking Parcel", rule = "After 3 waves it takes its neighbours with it.", price = 4, tier = 6, lean = "leave",
 		you = [0, 0, 0, 0, 0], you_text = "You will want to be rid of it by then.",
 		them = [0, 0, 0, 0, 0], them_text = "Costs the enemy two more upgrades, if they still have it by then."},
-	chain = {name = "Chain Letter", rule = "Costs a tenth of the crowd every wave, then changes sides.", price = 3, tier = 6, lean = "leave",
-		you = [10, 13, 16, 19, 22], you_text = "{n}% of your people{now}, before every wave you hold it.",
-		them = [10, 13, 16, 19, 22], them_text = "{n}% fewer enemies in every wave they hold it."},
+	chain = {name = "Chain Letter", rule = "Changes sides after one wave.", price = 3, tier = 6, lean = "leave",
+		you = [10, 13, 16, 19, 22], you_text = "Lose {n}% of your friendlies every wave you hold it.",
+		them = [10, 13, 16, 19, 22], them_text = "{n}% fewer enemies."},
 }
 
 ## Where a number stops when it is lifted past the last copy: nobody can blow up twice, and whoever is slowed still has to get somewhere.
@@ -204,7 +204,7 @@ const CAPTAINS := {
 ## Stamps: what they say, and their number `you` per level.
 const STAMPS := {
 	headcount = {name = "Headcount", you = [3, 5, 8], text = "Start with {n} more people{now}."},
-	allowance = {name = "Pocket Money", you = [8, 14, 22], text = "Start with {n} extra coins{now}."},
+	allowance = {name = "Pocket Money", you = [8, 14, 22], text = "Start with {n} extra coins."},
 	sure_shot = {name = "Sure Shot", you = [8, 14, 20], text = "Your shots hit {n}% harder."},
 	light_feet = {name = "Light Feet", you = [10, 17, 24], text = "Run {n}% faster."},
 	quick_hands = {name = "Quick Hands", you = [7, 12, 17], text = "Shoot {n}% faster."},
@@ -223,7 +223,7 @@ const STAMPS := {
 	fine_print = {name = "Fine Print", you = [1, 2, 3], text = "A red-tagged parcel you don't buy reaches the enemy {n} {wave|waves} late."},
 	spare_strap = {name = "Spare Strap", you = [1, 1, 1], text = "One more slot for Your Upgrades."},
 	inside_man = {name = "Inside Man", you = [35, 55, 80], text = "The counter opens {n}% more often."},
-	bubble_wrap = {name = "Bubble Wrap", you = [1, 1, 2], text = "The first of Your Upgrades{now} counts {n} more."},
+	bubble_wrap = {name = "Bubble Wrap", you = [1, 1, 2], text = "Gain {n}× to your first upgrade slot{now}."},
 	box_fort = {name = "Box Fort", you = [5, 8, 12], text = "An Empty Box in Your Upgrades stops {n} hits a wave (a stack counts once)."},
 	recycling = {name = "Recycling", you = [30, 35, 40], text = "Parcels sell for {n}% of their price, not 20%."},
 	red_tape = {name = "Red Tape", you = [30, 45, 60], text = "Red-tagged parcels are {n}% cheaper."},

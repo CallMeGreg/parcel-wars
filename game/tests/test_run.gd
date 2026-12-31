@@ -184,12 +184,16 @@ func test_brackets_say_what_it_comes_to() -> void:
 	same(say.call("you", 5), "Your squad holds 4 more people (49 in all), and 4 join before every wave.", "a tent")
 	same(say.call("them", 0), "Enemies carry it around anyway. (Junk Mail: it takes up 2 slots.)", "a stamp that has to do with it")
 	same(r.effect("mirror", "them", 2), "2× of whatever is last in Your Upgrades. (Now 2× Family Tent: Every enemy crowd is 3 bigger.)", "a mirror they don't have yet")
-	same(r.effect("chain", "you", 1), "10% of your people (3 of 27), before every wave you hold it.", "people")
+	same([r.effect("chain", "you", 1), r.effect("chain", "them", 1)], ["Lose 10% of your friendlies every wave you hold it.", "10% fewer enemies."], "a letter does without")
 	same(r.effect("megaphone", "you", 1), "Your shots hit 0.8% harder for each of your people (22% for all 27).", "all of them together")
 	r.theirs = belt("coffee empty")
 	same(r.effect("mirror", "you", 1), "1× of the newest Enemy Upgrade. (Now Empty Box, so nothing.)", "a mirror that shows nothing")
 	r.theirs = []
 	same(r.effect("mirror", "you", 1), "1× of the newest Enemy Upgrade. (There is none yet.)", "or nobody")
+	r.belt = belt("sticker coffee")
+	r.theirs = belt("sticker")
+	same(say.call("you", 0), "The parcel to its left counts 1 more. (nothing currently)", "a sticker with nothing to its left")
+	same(say.call("them", 0), "What the enemy got just before it counts 1 more. (nothing currently)", "or with nothing before it")
 
 
 ## For a parcel that is still on the shelf or on its way, they say what it will come to. Five is the most, stickers don't simply add up, and
