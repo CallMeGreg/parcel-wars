@@ -49,8 +49,13 @@ func _shell() -> void:
 		shell = max_hp * 0.05 * int(battle.them.hats)
 
 
+## A Mix-Up has the hats too.
+func shelled() -> bool:
+	return shell > 0.0 and not battle.borrowed
+
+
 func hit(p: Battle.Prop, dmg: float) -> void:
-	if shell > 0.0:
+	if shelled():
 		shell -= dmg
 		battle.say([Battle.Ev.CLINK, p.x, p.d - p.hd])
 		return

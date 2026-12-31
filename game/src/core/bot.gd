@@ -57,7 +57,7 @@ func wants_chaos(b: Battle) -> bool:
 	for i in b.fn:
 		if b.fd[i] < 17.0:
 			near += 1
-	return near > 10 + b.wave or (b.boss != null and b.boss.act in ["stunned", "walk", "drive", "hover"] and near > 2) or b.people() < 5
+	return near > 10 + b.wave or (b.boss != null and b.boss.act in ["stunned", "walk", "drive", "hover", "volley"] and near > 2) or b.people() < 5
 
 
 ## Scores places to stand and returns the best.

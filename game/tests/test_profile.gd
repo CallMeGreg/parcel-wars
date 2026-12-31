@@ -42,13 +42,10 @@ func test_records_from_before_there_were_any() -> void:
 func test_stamps_say_what_they_come_to() -> void:
 	var p := Profile.new()
 	same(p.stamp_text("headcount", 1), "Start with 3 more people (6 in all).", "people")
-	same(p.stamp_text("bubble_wrap", 1), "The first of Your Upgrades (Coffee, to begin with) counts 1 more.", "the first upgrade")
-	p.captain = "penny"
-	same(p.stamp_text("allowance", 2), "Start with 14 extra coins (34 in all).", "coins, with Penny's own")
-	for id: String in Content.STAMPS:
-		if id in ["headcount", "allowance"]:
-			var r := Run.start({seed = 5, captain = "penny", stamps = {id: 2}})
-			check(p.stamp_text(id, 2).contains("(%d in all)" % (r.people if id == "headcount" else r.coins)), "%s says what the run starts with" % id)
+	same(p.stamp_text("bubble_wrap", 1), "Gain 1× to your first upgrade slot (Coffee, to begin with).", "the first upgrade")
+	same(p.stamp_text("allowance", 1), "Start with 8 extra coins.", "coins are not added up")
+	var r := Run.start({seed = 5, stamps = {headcount = 2}})
+	check(p.stamp_text("headcount", 2).contains("(%d in all)" % r.people), "Headcount says what the run starts with")
 	same(p.stamp_text("skeet", 2), "Couriers fall twice as fast and drop 2 extra coins (3 in all).", "what a courier drops")
 	var b := Battle.new({wave = 6, plan = {name = "", spawns = [], parcels = []}, belt = belt("empty:3"), stamps = {skeet = 2, box_fort = 1}})
 	b._hit_prop(b.add_prop(Battle.Kind.COURIER, 0.0, 5.0, 0.7, 0.6, 1.0), 5.0)

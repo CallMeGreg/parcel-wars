@@ -302,6 +302,173 @@ func test_mix_borrows_and_returns() -> void:
 	same([b.you, b.them], [{coffee = 1}, {weights = 2, coffee = 1}], "for ten seconds")
 
 
+## Twelve of all sorts on their way, with that parcel on their belt and whoever comes along with it. Nobody of yours can fall.
+func horde(id: String, copies := 5) -> Battle:
+	var b := road({captain = "mix", theirs = belt("%s:%d" % [id, copies]), their_places = 9})
+	b.add_foe(Content.Foe.THIEF, 0.0, 44.0)  # has nothing from their belt, and the last of the twelve takes its place in the arrays
+	for i in 12:
+		b.add_foe([Content.Foe.GRUNT, Content.Foe.RUNNER, Content.Foe.BRUTE][i % 3], i * 0.6 - 3.3, 44.0)
+	b.fdead[0] = 1
+	go(b, STEP)
+	for s: Dictionary in WavePlan.extras(id, 0, copies, 0.0, b.rng):
+		s.t = 0.0
+		b._more([s])
+	b.meter = 1.0
+	b.immune = 99.0
+	go(b, STEP)
+	return b
+
+
+## What an upgrade can make of those twelve: their health, what a shot does to it, how big they are, how many they take, and what they
+## leave behind when they fall.
+func look(b: Battle) -> Array:
+	b.rng.seed = 1
+	var out := []
+	for i in 12:
+		var had := b.fhp[i]
+		b.hurt(i, 1.0)
+		out.append([snappedf(had, 0.01), snappedf(had - b.fhp[i], 0.01), snappedf(b.fr[i], 0.01), b.ftouch[i]])
+	var n := b.fn
+	for i in 12:
+		b._fell(i, "shot")
+	return out + [b.booms.size(), b.coins.size(), b.fn - n]
+
+
+## Everybody and everything on the road that came along with a parcel.
+func along(b: Battle) -> Array:
+	return range(b.fn).filter(func(i: int) -> bool: return b.fdead[i] == 0 and b.fflags[i] & Battle.MAIL) \
+			+ b.props.filter(func(p: Battle.Prop) -> bool: return p.kind == Battle.Kind.COPTER and not p.gone)
+
+
+func test_a_mix_up_takes_every_upgrade_off_them() -> void:
+	var nothing := look(horde("empty"))
+	for id: String in Content.PARCELS:
+		var b := horde(id)
+		b.start_chaos()
+		same([along(b), look(b)], [[], nothing], "a horde is like any other as long as you have its %s" % id)
+		b = horde(id)
+		b.start_chaos()
+		b.chaos_t = STEP
+		go(b, STEP)
+		same(look(b), look(horde(id)), "and like before when it has %s back" % id)
+
+
+func test_their_helicopter_flies_for_you_during_a_mix_up() -> void:
+	var b := horde("chopper")
+	go(b, 3.0)
+	var p: Battle.Prop = along(b)[0]
+	p.hp = p.max_hp * 0.5
+	b.events.clear()
+	b.start_chaos()
+	go(b, 9.9)
+	var heard := b.events.map(func(e: Array) -> int: return e[0])
+	same([along(b), heard.count(Battle.Ev.THROW)], [[], 0], "it bombs nobody")
+	check(heard.has(Battle.Ev.TRACER), "and shoots at them")
+	go(b, 0.2)
+	same(along(b).size(), 1, "then it goes back")
+	check(absf(along(b)[0].hp / p.max_hp - 0.5) < 0.05, "as damaged as it was")
+
+
+func test_whoever_came_along_with_a_parcel_goes_back_with_it() -> void:
+	for id: String in WavePlan.EXTRA:
+		var b := horde(id, 2)
+		var one: int = along(b)[0]
+		b.fhp[one] *= 0.5
+		b.ftouch[one] = mini(b.ftouch[one], 2)
+		b.fstate[one] = 3 if id == "fireworks" else 0  # throws he has made
+		var worn := [0.5, b.ftouch[one], b.fstate[one]]
+		b.start_chaos()
+		b.sn = 0  # nobody shoots
+		b.back.append(99.0)
+		b._deliver(id, 2)
+		go(b, 4.0)
+		same(along(b), [], "nobody is there because of %s, and nobody comes with two more of it" % id)
+		b.chaos_t = STEP
+		go(b, 5.0)
+		var left := along(b).map(func(i: int) -> Array: return [snappedf(b.fhp[i] / b.fmax[i], 0.01), b.ftouch[i], b.fstate[i]])
+		same([left.size(), left.count(worn)], [int(Content.value(id, "them", 4)), 1], "afterwards all of them are, and one is as worn as it was")
+	var b := horde("muscle", 2)
+	b.start_chaos()
+	b.their_places = 1
+	b._deliver("party", 1)
+	b.chaos_t = STEP
+	go(b, 1.0)
+	same(along(b), [], "nobody goes back to a parcel they have lost in the meantime")
+	b = horde("goose")
+	var bites: int = b.goose.left
+	b.start_chaos()
+	same([b.goose.side, b.goose.left], [0, bites], "the goose comes over")
+	b.chaos_t = STEP
+	go(b, STEP)
+	same(b.goose.left, bites, "and gets no more bites for it")
+
+
+func test_a_wave_does_not_wait_for_those_who_are_with_you() -> void:
+	var b := Battle.new({wave = 6, people = 10, captain = "mix", meter = 1.0, theirs = belt("muscle:2"), plan = {name = "", parcels = [], spawns = [
+			{what = "foes", by = "muscle", type = Content.Foe.BRUTE, n = 1, x = 0.0, d = 50.0, t = 0.0}]}, seed = 5})
+	go(b, STEP)
+	b.start_chaos()
+	b.chaos_t = 1.0
+	go(b, 1.5)
+	same([b.won, b.fn], [true, 0], "the road is clear")
+
+
+func test_a_mix_up_starves_a_boss() -> void:
+	for w: int in Content.BOSS_WAVES:
+		var r := Run.start({seed = 2, captain = "mix", unlocked = Content.PARCELS.keys()})
+		r.wave = w
+		r.people = 20
+		var plain := Battle.new(r.setup())
+		r.theirs = belt("weights:3 hats:3")
+		var b := Battle.new(r.setup())
+		var full := b.boss.max_hp
+		b.boss.hp *= 0.5
+		b.boss.parts[0].hp *= 0.5
+		b.meter = 1.0
+		b.start_chaos()
+		var had := b.boss.parts[0].hp
+		b.boss.hit(b.boss.parts[0], 1.0)
+		var tell := func(of: Battle) -> Array: return of.boss.parts.map(func(p: Battle.Prop) -> float: return snappedf(p.max_hp, 0.1))
+		same([tell.call(b), snappedf(had - b.boss.parts[0].hp, 0.01)], [tell.call(plain), 1.0], "boss %d is as tough as one with nothing, and has no hats" % w)
+		var share := b.boss.hp / b.boss.max_hp
+		b.chaos_t = STEP
+		go(b, STEP)
+		check(is_equal_approx(b.boss.max_hp, full) and is_equal_approx(b.boss.hp / full, share), "and as tough as before when it is over")
+		b.boss = null
+		plain.boss = null
+
+
+## However angry it is: a second to step aside for each of the four, and no light on the road as long as one is on its way.
+func test_the_carrier_fires_one_missile_at_a_time() -> void:
+	for angry: bool in [false, true]:
+		var r := Run.start({seed = 2, unlocked = Content.PARCELS.keys()})
+		r.wave = 15
+		r.people = 30
+		r.theirs = belt("coffee:5") if angry else []
+		var b := Battle.new(r.setup())
+		b._next = b._spawns.size()
+		b.immune = 999.0
+		if angry:
+			b.boss.hp *= 0.3
+			b.boss.patience = -60.0
+		var shots := []
+		var both := 0
+		while b.time < 60.0:
+			b.bn = 0  # nobody hits back
+			b.step(STEP)
+			for e: Array in b.events:
+				if e[0] == Battle.Ev.THROW:
+					shots.append(b.time)
+			b.events.clear()
+			if not b.lobs.is_empty() and not b.boss.warnings.is_empty():
+				both += 1
+		var gaps := range(1, shots.size()).map(func(i: int) -> float: return shots[i] - shots[i - 1])
+		same(range(8).map(func(i: int) -> bool: return gaps[i] < 1.5), [true, true, true, false, true, true, true, false], "four and four")
+		check(gaps.min() > 0.99, "one after the other, %.2f s apart" % gaps.min())
+		same(both, 0, "never together with the light")
+		b.boss = null
+
+
 func test_the_same_wave_plays_the_same() -> void:
 	var ends := []
 	for i in 2:

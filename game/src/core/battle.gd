@@ -18,6 +18,7 @@ const MAX_SHOTS := 420
 const MAX_PEOPLE := 110
 const COURIER_COINS := 1  ## in a courier you shoot down; Clay Pigeon adds to it
 const COIN_RUSH := 45.0  ## how much faster a coin that flies to you gets every second
+const GIANT := 1.42  ## how much bigger Jumbo Size makes one of them
 
 const CELL := 0.75
 const INV := 1.0 / CELL
@@ -31,13 +32,15 @@ enum Kind { GATE, PARCEL, BARREL, WALL, ROLLER, COINS, COURIER, COPTER, BOSS }
 enum Ev {
 	KILL, HIT, CLINK, MISS, LOST, HAT_LOST, JOIN, GATE_YOU, GATE_THEM, GATE_UP, OPENED, UNCLAIMED, DELIVERED, DENIED, STOLEN, DROPPED,
 	BOOM, COIN, COIN_GOT, THROW, LAND, SNIPE, BEAM, TRACER, CHAOS, CHAOS_END, CHAOS_READY, WALL_NEAR, ROLLER_NEAR, BOSS, REVIVE, DOLL,
-	DOOR, SHOVE, HONK, LAST_STAND, GOLD, CRUSH, BLOCKED, FULL,
+	DOOR, SHOVE, HONK, LAST_STAND, GOLD, CRUSH, BLOCKED, FULL, LENT,
 }
 const DYNAMITE := 1
 const COIN := 2
 const DOLL := 4
 const REVIVE := 8
 const GOLD := 16
+const BIG := 32  ## Jumbo Size
+const MAIL := 64  ## came along with a parcel, not with the wave (see WavePlan.EXTRA)
 const RETURNED := 5  ## the state of a parcel the last boss has thrown back
 
 
@@ -62,6 +65,7 @@ class Prop:
 	var speed := 0.0
 	var gone := false
 	var holder := 0  ## the uid of the pirate who carries it
+	var tough := 1.0  ## a boss part: what their upgrades have made of its health
 	var flash := 0.0
 
 
@@ -84,6 +88,7 @@ var junk := 1
 var wrap := 0
 var their_extra := 0  ## copies they get on top of what is in the parcel
 var borrowed := false  ## Mix-Up: for a while everything on their belt is yours, and they have nothing
+var away: Array = []  ## whoever is with you for that while, as spawns: their helicopter, and the people who came along with a parcel
 ## What the belts amount to, {id: level}.
 var you := {}
 var them := {}
@@ -153,6 +158,7 @@ var fstate := PackedInt32Array()
 var fuid := PackedInt32Array()
 var fdead := PackedInt32Array()
 var faim := PackedFloat32Array()
+var ftough := PackedFloat32Array()  ## what their upgrades have made of its health, 1 for nothing
 
 # --- shots
 var bn := 0
@@ -256,7 +262,7 @@ func _init(setup: Dictionary) -> void:
 	base_hp = Tune.foe_hp(wave)
 	pace = Tune.pace(wave)
 	road = Content.ZONES[Content.zone(wave)].speed
-	for a: PackedFloat32Array in [fx, fd, fhp, fmax, fr, fwalk, fhome, fslow, fburn, fflash, fboost, ft, fphase, faim]:
+	for a: PackedFloat32Array in [fx, fd, fhp, fmax, fr, fwalk, fhome, fslow, fburn, fflash, fboost, ft, fphase, faim, ftough]:
 		a.resize(MAX_FOES)
 	for a: PackedInt32Array in [ftype, ftouch, fhat, fflags, fstate, fuid, fdead, _nxt]:
 		a.resize(MAX_FOES)
@@ -314,10 +320,14 @@ func counted(side: String) -> Dictionary:
 	return out
 
 
+## What is on their belt, whoever it works for at the moment.
+func _theirs() -> Dictionary:
+	return Belts.effective(theirs, _held())
+
+
 func _add_up() -> void:
-	var held := _held()
-	you = Belts.effective(held, theirs, wrap)
-	them = Belts.effective(theirs, held)
+	you = Belts.effective(_held(), theirs, wrap)
+	them = _theirs()
 	if borrowed:
 		for id: String in them:
 			you[id] = int(you.get(id, 0)) + int(them[id])
@@ -352,12 +362,15 @@ func _change(dress := true) -> void:
 		if came > 0:
 			say([Ev.JOIN, came, squad_x, 0.5, "tent"])
 	if you.has("goose") and not was.has("goose"):
-		_new_goose(0, int(mine("goose")))
-	if them.has("goose") and not were.has("goose"):
-		_new_goose(1, int(yours("goose")))
+		if borrowed and goose.get("left", 0) > 0:
+			goose.side = 0  # theirs, with the bites it has left
+		else:
+			_new_goose(0, int(mine("goose")))
 	# Theirs: whoever is still far away puts it on, and everyone who comes after them.
 	if not dress:
 		return
+	if them.has("goose") and not were.has("goose"):
+		_new_goose(1, int(yours("goose")))
 	for i in fn:
 		if fdead[i] == 1 or fd[i] < DRESSED or ftype[i] == Content.Foe.THIEF:
 			continue
@@ -374,6 +387,7 @@ func _change(dress := true) -> void:
 		if h_hp > o.hp:
 			fhp[i] *= h_hp / o.hp
 			fmax[i] *= h_hp / o.hp
+			ftough[i] *= h_hp / o.hp
 
 
 ## Does somebody without it have it now, after its share went from `a` to `b`?
@@ -422,12 +436,12 @@ func _sign_for(id: String, lv: int) -> void:
 ## Theirs now. `alone`: nobody comes along with it.
 func _deliver(id: String, lv: int, alone := false) -> void:
 	delivered.append(id)
-	var had: int = them.get(id, 0)
+	var had: int = _theirs().get(id, 0)
 	fell.append_array(Belts.push(theirs, their_places, id, lv, junk))
 	theirs[-1].age = -1
 	_change()
 	# People who come by mail are on their way at once.
-	var now: int = them.get(id, 0)
+	var now: int = _theirs().get(id, 0)
 	if now > had and not alone:
 		_more(WavePlan.extras(id, had, now, time + 0.5, rng, true))
 
@@ -554,6 +568,9 @@ func _spawn() -> void:
 	while _next < _spawns.size() and _spawns[_next].t <= time:
 		var s: Dictionary = _spawns[_next]
 		_next += 1
+		if borrowed and s.has("by"):
+			away.append(s.duplicate())
+			continue
 		match s.what:
 			"foes": spawn_group(s)
 			"gate": add_gate(s.x, s.d, s.value, s.get("top", 0))
@@ -567,7 +584,7 @@ func _spawn() -> void:
 				var r := add_prop(Kind.ROLLER, s.x, s.d, 1.35, 0.8, 1.0)
 				r.speed = 5.0
 				say([Ev.ROLLER_NEAR, s.x])
-			"copter": add_copter()
+			"copter": add_copter(s.x, s.d, s.get("left", 1.0))
 
 
 func add_prop(kind: int, x: float, d: float, hw: float, hd: float, hp: float) -> Prop:
@@ -603,12 +620,15 @@ func add_parcel(x: float, d: float, id: String, lv := 0) -> Prop:
 	return p
 
 
-func add_copter() -> void:
-	var p := add_prop(Kind.COPTER, 0.0, FAR, 0.8, 0.8, pace * 5.0)
+## `left` is the share of its health it still has.
+func add_copter(x := 0.0, d := FAR, left := 1.0) -> void:
+	var p := add_prop(Kind.COPTER, x, d, 0.8, 0.8, pace * 5.0)
+	p.hp *= left
 	p.t = 2.0
 
 
-## A group of foes: {type, n, x, w (width), d, shape}. The horde's parcels decide how many really come and what they wear.
+## A group of foes: {type, n, x, w (width), d, shape}. The horde's parcels decide how many really come and what they wear. Whoever comes
+## along with one says `by` which, and after a Mix-Up what is `left` of their health, how many they still `touch` and the `state` they were in.
 func spawn_group(s: Dictionary) -> void:
 	var type: int = s.type
 	var n: int = s.n
@@ -626,7 +646,12 @@ func spawn_group(s: Dictionary) -> void:
 		var row := i / across
 		var in_row := mini(across, n - row * across)
 		var x: float = s.x + (float(i % across) - (in_row - 1) * 0.5) * gap + rng.randf_range(-0.08, 0.08)
-		add_foe(type, x, s.d + row * gap * 0.95 + rng.randf_range(-0.12, 0.12))
+		var j := add_foe(type, x, s.d + row * gap * 0.95 + rng.randf_range(-0.12, 0.12))
+		if j >= 0 and s.has("by"):
+			fflags[j] |= MAIL
+			fhp[j] *= s.get("left", 1.0)
+			ftouch[j] = s.get("touch", ftouch[j])
+			fstate[j] = s.get("state", 0)
 
 
 func add_foe(type: int, x: float, d: float, minor := false) -> int:
@@ -643,7 +668,7 @@ func add_foe(type: int, x: float, d: float, minor := false) -> int:
 	fhp[i] = hp
 	fmax[i] = hp
 	var plain := type == Content.Foe.GRUNT or type == Content.Foe.RUNNER
-	var big := 1.42 if them.has("jumbo") and plain else 1.0
+	var big := GIANT if them.has("jumbo") and plain else 1.0
 	fr[i] = float(stats.r) * big
 	_biggest = maxf(_biggest, fr[i])
 	fwalk[i] = float(stats.walk) * rng.randf_range(0.92, 1.08)
@@ -655,6 +680,7 @@ func add_foe(type: int, x: float, d: float, minor := false) -> int:
 	ft[i] = rng.randf_range(0.4, 1.6)
 	fphase[i] = rng.randf()
 	faim[i] = 0.0
+	ftough[i] = h_hp if type != Content.Foe.THIEF else 1.0
 	ftype[i] = type
 	ftouch[i] = int(stats.touch) * (2 if big > 1.0 else 1)
 	fhat[i] = 1 if rng.randf() < h_hats and type != Content.Foe.THIEF else 0
@@ -668,6 +694,8 @@ func add_foe(type: int, x: float, d: float, minor := false) -> int:
 			flags |= REVIVE
 	if rng.randf() < h_party:
 		flags |= COIN
+	if big > 1.0:
+		flags |= BIG
 	fflags[i] = flags
 	fstate[i] = 0
 	fuid[i] = _uid
@@ -1082,7 +1110,7 @@ func _rocket(x: float, d: float, dmg: float) -> void:
 func hurt(j: int, dmg: float, lucky := false, blast_ := false) -> void:
 	if fdead[j] == 1:
 		return
-	if fhat[j] > 0:
+	if fhat[j] > 0 and not borrowed:
 		fhat[j] = 0
 		fflash[j] = 0.12
 		say([Ev.CLINK, fx[j], fd[j]])
@@ -1126,7 +1154,7 @@ func _fell(j: int, how: String, lucky := false) -> void:
 	var x := fx[j]
 	var d := fd[j]
 	var type := ftype[j]
-	var flags := fflags[j]
+	var flags := fflags[j] if not borrowed else 0
 	say([Ev.KILL, x, d, type, how, lucky, flags])
 	if meter < 1.0 and chaos_t <= 0.0:
 		meter += (4.0 if type == Content.Foe.BRUTE else 1.0) / meter_need
@@ -1704,7 +1732,7 @@ func _lobs(dt: float) -> void:
 		lobs.remove_at(i)
 		say([Ev.LAND, l.x, l.d, l.r, l.rocket])
 		_blast_people(l.x, l.d, l.r, l.take, "throw")
-		if l.bounce > 0:
+		if l.bounce > 0 and not borrowed:
 			throw(l.x, l.d, clampf(l.x + signf(squad_x - l.x + 0.01) * 1.9, -4.0, 4.0), 0.0, 0.7, l.r * 0.85, maxi(l.take - 1, 1), l.rocket, l.bounce - 1)
 
 
@@ -1850,10 +1878,47 @@ func start_chaos() -> bool:
 	chaos_t = chaos_len
 	air_t = 0.0
 	if captain == "mix":
-		borrowed = true
-		_change()
+		_mix_up(true)
 	say([Ev.CHAOS, captain])
 	return true
+
+
+## A Mix-Up begins or ends. As long as it lasts, what they have is yours, and nobody on the road has anything from it, a boss neither: they
+## are as tough and as big as they would be without, what they wear doesn't count (see `borrowed`), and whoever came along with a parcel
+## is `away`. Then everything is as before. Only those whose parcel has dropped off their belt stay away, and whoever came in the meantime
+## has nothing.
+func _mix_up(on: bool) -> void:
+	borrowed = on
+	_change(on)
+	for i in fn:
+		if on and fflags[i] & MAIL:
+			away.append({what = "foes", by = WavePlan.brought_by(ftype[i]), type = ftype[i], n = 1, x = fhome[i], d = FAR, left = fhp[i] / fmax[i],
+				touch = ftouch[i], state = fstate[i] if ftype[i] == Content.Foe.PITCHER else 0})
+			fdead[i] = 1
+			say([Ev.LENT, fx[i], fd[i], "person"])
+			continue
+		var k := 1.0 / ftough[i] if on else ftough[i]
+		fhp[i] *= k
+		fmax[i] *= k
+		if fflags[i] & BIG:
+			fr[i] = float(Content.FOES[ftype[i]].r) * (1.0 if on else GIANT)
+			ftouch[i] = 1 if on else 2
+	if boss:
+		boss.feed(not on)
+	for p in props:
+		if on and p.kind == Kind.COPTER and not p.gone:
+			away.append({what = "copter", by = "chopper", left = p.hp / p.max_hp})
+			p.gone = true
+			say([Ev.LENT, p.x, p.d, "copter"])
+	if on:
+		return
+	var back_again := away.filter(func(s: Dictionary) -> bool: return them.has(s.by))
+	for i in back_again.size():
+		var s: Dictionary = back_again[i]
+		# The helicopter takes off from your side, the others come over the hill again.
+		s.merge({t = time, x = copter_x, d = 1.0} if s.what == "copter" else {t = time + i * 0.4}, true)
+	_more(back_again)
+	away = []
 
 
 func _chaos(dt: float) -> void:
@@ -1879,8 +1944,7 @@ func _chaos(dt: float) -> void:
 	if chaos_t <= 0.0:
 		chaos_t = 0.0
 		if borrowed:
-			borrowed = false
-			_change(false)
+			_mix_up(false)
 		say([Ev.CHAOS_END])
 
 
@@ -1907,6 +1971,7 @@ func _sweep() -> void:
 		ft[i] = ft[fn]
 		fphase[i] = fphase[fn]
 		faim[i] = faim[fn]
+		ftough[i] = ftough[fn]
 		ftype[i] = ftype[fn]
 		ftouch[i] = ftouch[fn]
 		fhat[i] = fhat[fn]
@@ -1932,6 +1997,7 @@ func _finish(dt: float) -> void:
 	if not over:
 		end_t = 0.0
 		return
+	away.clear()  # there is nobody left to go back to
 	end_t += dt
 	# A boss gets the time to come down, and the last coins the time to arrive.
 	if end_t > (2.0 if boss else 1.1) and coins.is_empty():

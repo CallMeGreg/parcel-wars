@@ -233,7 +233,7 @@ func _sender(dt: float) -> void:
 	r.rotation_degrees = r.rotation_degrees.lerp(Vector3(right, 0, out), 1.0 - exp(-18.0 * dt))
 	l.rotation_degrees = l.rotation_degrees.lerp(Vector3(left, 0, -out), 1.0 - exp(-18.0 * dt))
 	(_parts.jaw as Node3D).rotation_degrees.x = jaw
-	_glow(_bodies, clampf(b.body.flash * 8.0, 0.0, 0.42), Color("ffe071") if b.shell > 0.0 else Color.WHITE)
+	_glow(_bodies, clampf(b.body.flash * 8.0, 0.0, 0.42), Color("ffe071") if b.shelled() else Color.WHITE)
 	view.shadow(boss.x + 0.5, -boss.d - 0.3, 6.4 * size, 4.4 * size, true)
 
 

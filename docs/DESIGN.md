@@ -46,6 +46,10 @@ coin that is still on the road flies to the squad.
 The **Special** is the one button. Kills fill it. It is a big, loud, short burst that belongs to your captain, and has a name of its own for
 each of them. In the code it is called chaos.
 
+Mix's is the one that reaches for the enemy's belt. For ten seconds everything on it works for you, and nobody on the road has anything from
+it, bosses included: hats and the like don't count, nobody is tougher or bigger than usual, and whoever came along with a parcel (the
+helicopter, marksmen, more brutes or pitchers) leaves the road. Then it all goes back, unless the parcel has dropped off their belt by then.
+
 ## The hour: a run
 
 Twenty waves in four zones, a boss every fifth. Between waves you stand in the **Depot**.
@@ -101,10 +105,10 @@ only:
 
 | Chooses at random in | Clears wave 20 |
 |---|---|
-| waves 1-5 | 23% |
-| waves 6-10 | 12% |
-| waves 11-15 | 7% |
-| waves 16-20 | 8% |
+| waves 1-5 | 26% |
+| waves 6-10 | 16% |
+| waves 11-15 | 6% |
+| waves 16-20 | 10% |
 
 ## Parcels
 
@@ -151,7 +155,8 @@ Same people, other colour. Each has one trait and one answer.
 
 1. **The Forklift** (5) hides behind a stack of crates and charges down a lane.
 2. **The Convoy** (10): three trucks in three lanes, each with its own trouble. You decide the order.
-3. **The Carrier** (15): a drone the size of a house. It steals *your* parcels; shoot the thief to get it back.
+3. **The Carrier** (15): a drone the size of a house. It steals *your* parcels; shoot the thief to get it back. Its four missiles come a
+   second apart, each aimed at where you stand by then, and never while its light sweeps the lanes.
 4. **Return to Sender** (20): built from the parcels you refused. Whatever your enemies have that day, it uses. Now and then it throws one
    of them back on the road: sign for it, and the boss is hurt, the parcel is yours and the trick that came with it is gone.
 
@@ -178,9 +183,9 @@ the percentages as give or take four points:
 | Who | Half the runs end by | Clears wave 20 |
 |---|---|---|
 | First run: slow hands, chooses at random | wave 6 | never |
-| Good hands, no stamps, looks only at its own upgrades | wave 8 | 1 in 250 |
+| Good hands, no stamps, looks only at its own upgrades | wave 8 | 1 in 100 |
 | Good hands, six stamps at their best, looks only at its own upgrades | wave 15 | 17% |
-| The same, and weighs what the enemy gets | wave 17 | 30% |
+| The same, and weighs what the enemy gets | wave 18 | 30% |
 | The same, but leaves the enemy what helps it most | wave 12 | 2% |
 
 Most parcels are good for either side, so taking what is best for yourself already keeps it from the enemy. That is why thinking about both

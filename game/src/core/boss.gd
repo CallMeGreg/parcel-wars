@@ -16,6 +16,7 @@ var act := "enter"  ## what it is doing; the view picks its pose from this
 var act_t := 0.0
 var parts: Array[Battle.Prop] = []
 var patience := 80.0  ## seconds until it starts to hurry
+var tough := 1.0  ## what their upgrades have made of its health
 ## Danger that is about to happen: {x, w, t, time, kind}. The view paints it on the road.
 var warnings: Array = []
 
@@ -24,6 +25,7 @@ static func make(id_: String, battle_: Battle) -> Boss:
 	var b: Boss = load("res://src/core/bosses/%s.gd" % id_).new()
 	b.id = id_
 	b.battle = battle_
+	b.tough = b.fed()
 	b.begin()
 	return b
 
@@ -71,18 +73,34 @@ func fall() -> void:
 	battle.say([Battle.Ev.BOSS, "fall", x, d])
 
 
-## Seconds of a good squad's fire, turned into health. A boss is fed by their belt: every parcel on it makes it tougher.
+## Seconds of a good squad's fire, turned into health.
 func health(seconds: float) -> float:
-	var fed := 0
+	return Tune.pace(battle.wave) * seconds * fed()
+
+
+## A boss is fed by their belt: every parcel on it makes it tougher.
+func fed() -> float:
+	var n := 0
 	for id_: String in battle.them:
 		if Bot.VALUE[id_][1] > 0:
-			fed += int(battle.them[id_])
-	return Tune.pace(battle.wave) * seconds * battle.h_hp * (1.0 + 0.025 * fed)
+			n += int(battle.them[id_])
+	return battle.h_hp * (1.0 + 0.025 * n)
+
+
+## A Mix-Up takes that away and gives it back. The share of its health that is left stays the same.
+func feed(on: bool) -> void:
+	for p in parts:
+		var k := p.tough if on else 1.0 / p.tough
+		p.hp *= k
+		p.max_hp *= k
+	hp *= tough if on else 1.0 / tough
+	max_hp *= tough if on else 1.0 / tough
 
 
 func part(name: String, px: float, pd: float, hw: float, hd: float, health_: float) -> Battle.Prop:
 	var p := battle.add_prop(Battle.Kind.BOSS, px, pd, hw, hd, health_)
 	p.id = name
+	p.tough = fed()
 	parts.append(p)
 	return p
 

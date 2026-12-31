@@ -491,7 +491,7 @@ func now(id: String, side: String, copies: int, at := -1) -> String:
 			return _now_is(shows, side, told[twin].lv, told[twin].plus) if twin >= 0 else _now_is(shows, side, told[at].lv + told[at].plus)
 		"sticker":
 			if at == 0:
-				return "(Now nothing is there.)"
+				return "(nothing currently)"
 			var before: Dictionary = told[at - 1]
 			if before.id in ["empty", "ticking"]:
 				return "(Now %s, so nothing.)" % Content.PARCELS[before.id].name
@@ -513,7 +513,6 @@ func now(id: String, side: String, copies: int, at := -1) -> String:
 	var n := Content.value(id, side, copies)
 	match id:
 		"hats": return "(%d of %d)" % [roundi(people * (n if n <= 100.0 else n - 100.0) / 100.0), people]
-		"chain": return "(%d of %d)" % [mini(ceili(people * n / 100.0), people - 1), people]
 		"megaphone": return "(%d%% for all %d)" % [roundi(people * n), people]
 		"tent": return "(%d in all)" % _limit(Belts.effective(own, other, wrap))
 	return ""
