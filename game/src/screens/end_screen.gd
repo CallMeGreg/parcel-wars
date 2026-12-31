@@ -8,6 +8,8 @@ var _news := {}
 var _queue: Array[Callable] = []  ## news that has not been shown yet; each makes its box
 var _page := 0
 var _root := Kit.column(12)
+var _frame: MarginContainer
+var _parts := {}  ## what the result is made of, while it is the page: verdict, card, loyal, go
 var _won := false
 var _stamp_t := -1.0
 
@@ -20,10 +22,10 @@ func _init(main_: Main, only_picks_ := false) -> void:
 
 func _ready() -> void:
 	var i := App.insets
-	var gap := maxi(16, roundi((size.x - 440.0) * 0.5))
-	var m := Kit.pad(Fit.of(_root), gap, roundi(maxf(i.y, 10.0)) + 12, gap, roundi(maxf(i.w, 12.0)) + 8)
-	m.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(m)
+	_frame = Kit.pad(Fit.of(_root), 16, roundi(maxf(i.y, 10.0)) + 12, 16, roundi(maxf(i.w, 12.0)) + 8)
+	_frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_frame)
+	resized.connect(_lay_out)
 	if only_picks:
 		_picks()
 		return
@@ -37,8 +39,39 @@ func _ready() -> void:
 
 
 func _clear() -> void:
+	_parts = {}
 	for c in _root.get_children():
 		c.queue_free()
+	_lay_out()
+
+
+## Keeps the page in the middle, also when the screen is turned. A win has more to show than fits under each other on a wide screen, so
+## there the card stands beside the rest.
+func _lay_out() -> void:
+	var wide := _won and not _parts.is_empty() and size.x > size.y
+	var gap := maxi(16, roundi((size.x - (860.0 if wide else 440.0)) * 0.5))
+	_frame.add_theme_constant_override("margin_left", gap)
+	_frame.add_theme_constant_override("margin_right", gap)
+	if _parts.is_empty():
+		return
+	for part: Control in _parts.values():
+		if part.get_parent():
+			part.get_parent().remove_child(part)
+	for c in _root.get_children():
+		c.queue_free()
+	if not wide:
+		for part: Control in [Kit.space(true), _parts.verdict, _parts.card, Kit.space(true), _parts.loyal, Kit.space(true), _parts.go]:
+			_root.add_child(part)
+		return
+	var both := Kit.row(24)
+	both.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for side: Array in [[_parts.card], [_parts.verdict, _parts.loyal, _parts.go]]:
+		var c := Kit.column(18, BoxContainer.ALIGNMENT_CENTER)
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for part: Control in side:
+			c.add_child(part)
+		both.add_child(c)
+	_root.add_child(both)
 
 
 func _draw() -> void:
@@ -50,15 +83,16 @@ func _draw() -> void:
 
 func _result() -> void:
 	var run := App.run
-	_clear()
-	_root.add_child(Kit.space(true))
 	var verdict := Verdict.new("DELIVERED" if _won else "WASTED", Paint.BLUE_DARK if _won else Paint.RED_DARK)
-	_root.add_child(verdict)
 	var card := DepotScreen.Card.new(Paint.PAPER)
-	var c := Kit.column(6)
-	c.add_child(Kit.label("All twenty waves" if _won else "Wave %d" % run.wave, Kit.HEAD, 34, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
-	c.add_child(Kit.label("Your best yet" if _news.best else ("Best: wave %d" % App.profile.best if App.profile.wins == 0 else "%d of %d runs delivered" % [App.profile.wins, App.profile.runs]),
+	var head := Kit.column(2 if _won else 6)
+	head.add_child(Kit.label(("Wave %d Cleared" if _won else "Wave %d") % run.wave, Kit.HEAD, 34, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
+	head.add_child(Kit.label("Your best yet" if _news.best else ("Best: wave %d" % App.profile.best if App.profile.wins == 0 else "%d of %d runs delivered" % [App.profile.wins, App.profile.runs]),
 			Kit.BOLD, 17, Paint.RED_DARK if _news.best else Color(Paint.INK, 0.65), HORIZONTAL_ALIGNMENT_CENTER))
+	var c := Kit.column(10 if _won else 6)
+	c.add_child(head)
+	if _won:
+		c.add_child(_who(run))
 	var g := GridContainer.new()
 	g.columns = 2
 	g.add_theme_constant_override("h_separation", 18)
@@ -79,19 +113,46 @@ func _result() -> void:
 		belts.add_child(t)
 	c.add_child(belts)
 	card.add_child(Kit.pad(c, 16, 12, 16, 14))
-	_root.add_child(card)
-	_root.add_child(Kit.space(true))
 	var loyal := Loyalty.new(_news.had, _news.punched)
-	_root.add_child(loyal)
-	_root.add_child(Kit.space(true))
-	var b := Btn.make("Continue", "blue", 26.0, _next)
-	_root.add_child(b)
+	_parts = {verdict = verdict, card = card, loyal = loyal, go = Btn.make("Continue", "blue", 26.0, _next)}
+	_lay_out()
 	await get_tree().create_timer(0.35).timeout
 	if is_instance_valid(verdict):
 		verdict.slam()
 	await get_tree().create_timer(0.7).timeout
 	if is_instance_valid(loyal):
 		loyal.punch()
+
+
+## Whose run it was, and the stamps that were on its envelope.
+func _who(run: Run) -> Control:
+	var row := Kit.row(18, BoxContainer.ALIGNMENT_CENTER)
+	var captain := Kit.column(-2, BoxContainer.ALIGNMENT_CENTER)
+	captain.add_child(_portrait(run.captain, 112.0))
+	captain.add_child(Kit.label(Content.CAPTAINS[run.captain].name, Kit.HEAD, 25, Paint.INK, HORIZONTAL_ALIGNMENT_CENTER))
+	row.add_child(captain)
+	var ids := run.stamps.keys()
+	if ids.is_empty():
+		return row
+	# Up to three are large, in one line. More of them share two.
+	var few := ids.size() <= 3
+	var in_line := 3 if few else ceili(ids.size() * 0.5)
+	var stamps := Kit.column(8, BoxContainer.ALIGNMENT_CENTER)
+	for from in range(0, ids.size(), in_line):
+		var line := Kit.row(8, BoxContainer.ALIGNMENT_CENTER)
+		for id: String in ids.slice(from, from + in_line):
+			line.add_child(StampTile.make(id, run.stamps[id], 58.0 if few else 48.0))
+		stamps.add_child(line)
+	row.add_child(stamps)
+	return row
+
+
+func _portrait(id: String, s: float) -> TextureRect:
+	var pic := TextureRect.new()
+	pic.texture = Kit.icon("captain_" + id)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.custom_minimum_size = Vector2(s, s)
+	return pic
 
 
 func _next() -> void:
@@ -175,11 +236,7 @@ func _news_page() -> void:
 func _new_captain(id: String) -> Control:
 	var info: Dictionary = Content.CAPTAINS[id]
 	var row := Kit.row(12)
-	var pic := TextureRect.new()
-	pic.texture = Kit.icon("captain_" + id)
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.custom_minimum_size = Vector2(76, 76)
-	row.add_child(pic)
+	row.add_child(_portrait(id, 76.0))
 	var c := Kit.column(0, BoxContainer.ALIGNMENT_CENTER)
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c.add_child(Kit.words("%s joins you" % info.name, Kit.HEAD, 24))
